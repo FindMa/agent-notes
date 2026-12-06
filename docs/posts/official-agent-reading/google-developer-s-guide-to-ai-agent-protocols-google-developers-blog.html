@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>AI 智能体（agent）协议开发者指南 — Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-developer-s-guide-to-ai-agent-protocols-google-developers-blog" class="back">← 专题目录</a><a href="https://developers.googleblog.com/developers-guide-to-ai-agent-protocols/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">AI 智能体（agent）协议开发者指南 — Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-11"><span>六种智能体协议如何分工？<span class="map-english" lang="en">ADK</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-11"><span>接数据与找专家</span><span class="map-note">区分工具接入与智能体通信</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-11"><span>MCP工具发现</span><span class="map-note">服务器公布工具，智能体自动发现；维护团队更新工具定义。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>A2A能力发现</span><span class="map-note">在/.well-known/agent-card.json发布名称、能力和端点。</span></a></li><li><a class="map-leaf" href="#reading-19"><span>多专家查询取舍</span><span class="map-note">RemoteA2aAgent每轮路由一个远程智能体；多方查询可用a2a-sdk。</span></a></li></ul></li><li><a class="map-branch" href="#reading-24"><span>下单与付款授权</span><span class="map-note">统一交易并记录批准依据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-24"><span>UCP统一模式</span><span class="map-note">强类型请求与响应统一购物流程，适用于REST、MCP等传输。</span></a></li><li><a class="map-leaf" href="#reading-30"><span>AP2授权扩展</span><span class="map-note">AP2作为UCP扩展，为结账加入密码学授权证明与审计轨迹。</span></a></li><li><a class="map-leaf" href="#reading-31"><span>超限等待签署</span><span class="map-note">付款授权绑定购物车及金额；超限时保持未签署，等待管理人员批准。</span></a></li></ul></li><li><a class="map-branch" href="#reading-37"><span>界面与事件流</span><span class="map-note">分别定义界面和流式交互</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-37"><span>十八种组件</span><span class="map-note">A2UI用声明式JSON，从18种安全组件基本构件组合布局。</span></a></li><li><a class="map-leaf" href="#reading-38"><span>结构数据分离</span><span class="map-note">组件列表通过ID引用；数据独立发送，由客户端渲染为原生UI。</span></a></li><li><a class="map-leaf" href="#reading-46"><span>标准化事件流</span><span class="map-note">AG-UI将框架原始事件转为SSE，前端监听文本、工具调用等类型事件。</span></a></li></ul></li><li><a class="map-branch" href="#reading-67"><span>按需求接入</span><span class="map-note">渐进采用现有实现</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-67"><span>从数据访问起步</span><span class="map-note">多数智能体先用MCP；再按通信、交易、支付及界面需求添加协议。</span></a></li><li><a class="map-leaf" href="#reading-34"><span>AP2集成现状</span><span class="map-note">AP2目前为v0.1，类型由独立软件包提供，未内置于ADK核心。</span></a></li><li><a class="map-leaf" href="#reading-41"><span>原生测试界面</span><span class="map-note">adk web原生渲染A2UI组件，无需自建渲染器即可测试输出。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">AI 智能体（agent）协议开发者指南</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 3 月 18 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/search/?author=Shubham+Saboo">Shubham Saboo</a> 高级 AI 产品经理</span><a></a><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/search/?author=Kristopher+Overholt">Kristopher Overholt</a> 开发者关系工程师</span><a></a><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="agent_protocol_banner" loading="lazy" src="media/30d7b5b4f69385be1f9ffcb2.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">AI 智能体（agent）开发领域不断扩展，其中充斥着各种缩写：MCP、A2A、UCP、AP2、A2UI 和 AG-UI，这还只是其中几个。如果你曾看着这份协议清单，觉得眼前像是一堵由相互竞争的标准砌成的墙，那么你并不孤单。为了帮助你理解它们的价值，我们将演示每种协议的作用，让你不必为智能体接触的每一个工具、API 和前端组件分别编写并维护定制集成代码（custom integration code）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">我们将使用智能体开发套件（Agent Development Kit，ADK），为一家餐厅构建一个执行多步骤任务的供应链智能体（supply chain agent），把这些协议付诸实践。这个场景很适合作为测试案例，因为批发采购食材需要查询库存数据库（inventory databases）、与远程供应商智能体通信、执行安全交易，并呈现交互式仪表盘（interactive dashboards）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">我们将从一个凡事都产生幻觉（hallucination）的裸大语言模型（LLM）开始，然后逐一加入协议，直到它能够查询真实库存、获取专业报价、下单、授权付款，并呈现交互式、流式更新的仪表盘（streaming dashboards）。</span></p><h3 id="1.-model-context-protocol-(mcp)"><span class="zh-trans" lang="zh-CN" id="reading-9">1. 模型上下文协议（Model Context Protocol，MCP）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-10">先来看构建智能体（agent）时遇到的第一道障碍：将它连接到你的系统和数据。如果你的厨房管理智能体需要查询库存或给供应商发邮件，通常就必须针对相应的 API 编写定制集成代码（custom integration code）。如果某项服务有 12 个端点（endpoints），那么仅仅为了这一项服务，你就得编写并维护 12 个定制工具。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">模型上下文协议（Model Context Protocol，MCP）为数百个服务器提供统一的标准连接模式，从而免去这些繁琐的工作。服务器公布自己提供的工具，你的智能体（agent）会自动发现这些工具。而且，由于 MCP 服务器由构建这些系统的团队维护，你的智能体始终能够获取最新的工具定义，无须你编写或更新任何集成代码。<a href="https://modelcontextprotocol.io/" class="reference" title="Model Context Protocol (MCP)">↗</a></span><a><b></b></a></p>
+</div>
+<div>
+<div>
+<img alt="diagram-1-mcp" loading="lazy" src="media/e4671c30b0cbf2a03fa547f0.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-12">ADK 通过 <a href="https://google.github.io/adk-docs/mcp/">McpToolset</a> 为此提供一等支持（first-class support）。我们的厨房管理智能体（agent）现在不必从头编写一大堆 API 请求，就能使用数据库 MCP 工具箱（<a href="https://google.github.io/adk-docs/integrations/mcp-toolbox-for-databases/">MCP Toolbox for Databases</a>）读取真实的 PostgreSQL 数据库，通过 <a href="https://google.github.io/adk-docs/integrations/notion/">Notion MCP</a> 查询食谱，并使用 <a href="https://google.github.io/adk-docs/integrations/mailgun/">Mailgun MCP</a> 向供应商发送邮件来采取行动。</span><a></a><a></a><a></a><a></a></p>
+</div> <div>
+<pre><code>from google.adk.agents import Agent
+from google.adk.tools.mcp_tool import McpToolset
+from google.adk.tools.mcp_tool.mcp_session_manager import StdioConnectionParams
+from google.adk.tools.toolbox_toolset import ToolboxToolset
+from mcp import StdioServerParameters
+
+# 1. Inventory database - MCP Toolbox for Databases (PostgreSQL, SQLite, BigQuery, etc.)
+inventory_tools = ToolboxToolset(server_url=TOOLBOX_URL)
+
+# 2. Kitchen SOPs and recipes - Notion MCP (read menus, ingredient lists, supplier contacts)
+notion_tools = McpToolset(connection_params=StdioConnectionParams(
+    server_params=StdioServerParameters(
+        command="npx", args=["-y", "@notionhq/notion-mcp-server"],
+        env={"NOTION_TOKEN": NOTION_TOKEN}),
+    timeout=30))
+
+# 3. Email suppliers about orders - Mailgun MCP (send confirmations, track delivery)
+mailgun_tools = McpToolset(connection_params=StdioConnectionParams(
+    server_params=StdioServerParameters(
+        command="npx", args=["-y", "@mailgun/mcp-server"],
+        env={"MAILGUN_API_KEY": MAILGUN_API_KEY}),
+    timeout=30))
+
+kitchen_agent = Agent(
+    model="gemini-3-flash-preview",
+    name="kitchen_manager",
+    instruction="You manage a restaurant kitchen. Check inventory, look up recipes, email suppliers.",
+    tools=[inventory_tools, notion_tools, mailgun_tools],
+)</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-13">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-14">你可以浏览 ADK 中完整的 MCP 集成生态，了解有哪些集成可用。<a href="https://google.github.io/adk-docs/integrations/?topic=mcp" class="reference" title="MCP integrations in ADK">↗</a></span><a></a></p><h3 id="2.-agent2agent-protocol-(a2a)"><span class="zh-trans" lang="zh-CN" id="reading-15">2. 智能体（agent）间协议（Agent2Agent Protocol，A2A）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-16">有了 MCP 处理数据访问，接下来的挑战就是专业知识。你的厨房管理智能体（agent）能够查询库存，却不知道当天的批发价格、供应商的质量等级或配送时间窗口（delivery windows）。这些知识掌握在不同的远程智能体手中，它们可能由不同团队构建，采用不同框架，并运行在不同服务器上。在某些情况下，原始数据可能根本不会通过 API 开放，却可以通过智能体接口（agentic interface）提供。没有标准协议，你就必须为每个远程智能体编写并维护定制集成代码，并在远程智能体每次发生变更时重新部署。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-17">智能体（agent）间协议（Agent2Agent，A2A）将智能体彼此发现和通信的方式标准化。每个 A2A 智能体都会在一个约定的 URL（well-known URL）——<code>/.well-known/agent-card.json</code>——发布一张智能体卡片（Agent Card），描述其名称、能力和端点（endpoint）。完整规范请参阅 A2A 协议文档。<a href="https://a2a-protocol.org/" class="reference" title="Agent2Agent (A2A) protocol">↗</a><a href="https://a2a-protocol.org/latest/specification/" class="reference" title="A2A protocol docs">↗</a></span><a></a><code></code><a></a></p>
+</div>
+<div>
+<div>
+<img alt="diagram-2-a2a" loading="lazy" src="media/0a6dbc92127327aa58400f96.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">我们的厨房管理智能体（agent）会获取这些卡片，了解每个远程智能体的作用，然后在运行时（runtime）将查询路由到合适的智能体。添加新的远程智能体只需添加一个新的 URL，无须手动修改代码或重新部署。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-19">ADK 的 <code>RemoteA2aAgent</code> 每轮（turn）会将请求路由到一个远程智能体（agent）。当一项查询涉及多个远程智能体，例如同时查询价格、质量和配送信息时，你可以直接使用 <code>a2a-sdk</code>，这也是我们在这里采用的方法。</span><code></code><code></code></p>
+</div> <div>
+<pre><code># An A2A agent serves an Agent Card at /.well-known/agent-card.json:
+# {
+#   "name": "pricing_agent",
+#   "description": "Checks today's wholesale market prices for food items.",
+#   "skills": [{"id": "pricing", "name": "Price Check",
+#               "description": "Check current wholesale market prices"}],
+#   "url": "http://pricing-agent:8001/",
+#   "version": "1.0.0"
+# }
+
+# EXPOSE: Turn any ADK agent into an A2A service
+from google.adk.a2a.utils.agent_to_a2a import to_a2a
+app = to_a2a(pricing_agent, port=8001)
+
+# DISCOVER: Resolve the Agent Card and create a client - just a URL
+from a2a.client.client_factory import ClientFactory
+client = await ClientFactory.connect("http://pricing-agent:8001")
+card = await client.get_card()
+print(f"{card.name} - {card.description}")
+# -&gt; "pricing_agent - Checks today's wholesale market prices for food items."
+
+# CALL: Send a message via the A2A protocol
+from a2a.client.helpers import create_text_message_object
+msg = create_text_message_object(content="What's today's wholesale price for salmon?")
+async for response in client.send_message(msg):
+    ...  # response is a Task (with artifacts) or a direct Message</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-20">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-21">试用 A2A 示例，看看发现（discovery）与通信（communication）模式在实际运行中的表现。<a href="https://github.com/a2aproject/a2a-samples" class="reference" title="A2A samples">↗</a></span><a></a></p><h3 id="3.-universal-commerce-protocol-(ucp)"><span class="zh-trans" lang="zh-CN" id="reading-22">3. 通用商务协议（Universal Commerce Protocol，UCP）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-23">你的智能体（agent）现在能够发现供应商并获取报价。但到了真正下单的时候，每家供应商都有不同的 API。如果你的智能体需要从 5 家批发分销商采购食材，你就得集成 5 种不同的结账流程（checkout flows）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">通用商务协议（Universal Commerce Protocol，UCP）通过强类型的请求与响应模式（strongly typed request and response schemas），将购物生命周期（shopping lifecycle）标准化为模块化能力（modular capabilities）；这些模式在任何底层传输方式下都保持一致。你的智能体（agent）通过统一模式与每家供应商交互，无须为它们分别构建定制集成。无论连接是通过 REST、模型上下文协议（Model Context Protocol，MCP）、智能体间协议（Agent2Agent，A2A），还是面向浏览器流程的嵌入式协议（Embedded Protocols，EP）建立，这一点都成立。<a href="https://ucp.dev/" class="reference" title="Universal Commerce Protocol (UCP)">↗</a></span><a></a></p>
+</div>
+<div>
+<div>
+<img alt="diagram-3-ucp" loading="lazy" src="media/c04e9e16a80ca6cc88cec32e.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">我们的厨房管理智能体（agent）可以使用与 A2A 中相同的约定 URL 模式（well-known URL pattern）——<code>/.well-known/ucp</code>——发现供应商的商品目录（catalog），然后构造一个带类型的结账请求（typed checkout request）并完成订单。由于 UCP 也支持标准 REST API，它可以与你的项目已经使用的任何 HTTP 客户端配合工作。无须专有 SDK（proprietary SDK）。</span><code></code></p>
+</div> <div>
+<pre><code>import httpx, uuid
+from ucp_sdk.models.discovery.profile_schema import UcpDiscoveryProfile
+from ucp_sdk.models.schemas.shopping.checkout_create_req import CheckoutCreateRequest
+from ucp_sdk.models.schemas.shopping.types.line_item_create_req import LineItemCreateRequest
+from ucp_sdk.models.schemas.shopping.types.item_create_req import ItemCreateRequest
+from ucp_sdk.models.schemas.shopping.payment_create_req import PaymentCreateRequest
+
+# DISCOVER: Parse the supplier's UCP profile
+async with httpx.AsyncClient() as c:
+    profile = UcpDiscoveryProfile.model_validate(
+        (await c.get("http://example-wholesale:8182/.well-known/ucp")).json())
+
+# ORDER: Build a typed checkout request
+checkout_req = CheckoutCreateRequest(
+    currency="USD",
+    line_items=[
+        LineItemCreateRequest(quantity=10, item=ItemCreateRequest(id="salmon")),
+        LineItemCreateRequest(quantity=3,  item=ItemCreateRequest(id="olive_oil")),
+    ],
+    payment=PaymentCreateRequest(),
+)
+
+# SEND: Create checkout + complete (with required UCP headers)
+# UCP-Agent header should point to your agent's capability profile
+headers = {"UCP-Agent": 'profile="https://kitchen.example/agent"',
+           "Idempotency-Key": str(uuid.uuid4()), "Request-Id": str(uuid.uuid4())}
+async with httpx.AsyncClient() as c:
+    checkout = (await c.post("http://example-wholesale:8182/checkout-sessions",
+        json=checkout_req.model_dump(mode="json", by_alias=True, exclude_none=True),
+        headers=headers)).json()
+    headers["Idempotency-Key"] = str(uuid.uuid4())  # New Idempotency-Key per operation
+    order = (await c.post(
+        f"http://example-wholesale:8182/checkout-sessions/{checkout['id']}/complete",
+        headers=headers)).json()</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-26">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-27">UCP 示例仓库（samples repository）包含一个使用 ADK 构建的 AI 购物助手，它将 UCP 与 A2A 结合起来，实现端到端购物工作流（end-to-end shopping workflows）。<a href="https://github.com/Universal-Commerce-Protocol/samples/tree/main/a2a" class="reference" title="AI-powered shopping assistant">↗</a></span><a></a></p><h3 id="4.-agent-payments-protocol-(ap2)"><span class="zh-trans" lang="zh-CN" id="reading-28">4. 智能体（agent）支付协议（Agent Payments Protocol，AP2）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-29">在上一节中，我们的厨房管理智能体（agent）获得了向供应商下单的能力。但这笔支出是谁授权的？没有任何记录说明设定了哪些限额、批准了哪些商家，或授权何时到期。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-30">智能体（agent）支付协议（Agent Payments Protocol，AP2）通过带类型的授权书（typed mandates）补上这一缺失的层：授权书提供不可否认的意图证明（non-repudiatable proof of intent），并对每笔交易强制执行可配置的防护约束（configurable guardrails）。UCP 负责你订购什么以及向谁订购，而 AP2 负责谁批准了这笔采购，并提供审计轨迹（audit trail）。两者协同工作：AP2 作为扩展接入 UCP，为结账流程（checkout flow）加入密码学授权证明（cryptographic proof of authorization）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-31">你可以配置智能体（agent）必须遵守的防护约束（guardrails），让交易处于控制之下。你通过定义 <code>IntentMandate</code> 来指定允许交易的商家，并设置自动批准的支出限额。随后，智能体生成一份绑定到特定购物车及金额的 <code>PaymentMandate</code>。如果订单超过限额，这份授权书（mandate）会保持未签署状态，直到管理人员明确批准。最后，由 <code>PaymentReceipt</code> 完结审计轨迹（audit trail）。</span><code></code><code></code><code></code></p>
+</div>
+<div>
+<div>
+<img alt="diagram-4-ap2" loading="lazy" src="media/036435d5ffcbb4e33ca6c817.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">以下代码片段使用官方仓库中的真实 AP2 类型（types），展示从意图（intent）、经过已签署授权书（signed mandate）、直至收据（receipt）的完整授权流程。</span></p>
+</div> <div>
+<pre><code>from ap2.types.mandate import IntentMandate, PaymentMandate, PaymentMandateContents
+from ap2.types.payment_request import PaymentCurrencyAmount, PaymentItem, PaymentResponse
+from ap2.types.payment_receipt import PaymentReceipt, Success
+
+# The restaurant owner configures guardrails
+intent = IntentMandate(
+    natural_language_description="10 lbs salmon, 3 bottles olive oil",
+    merchants=["Example Wholesale"],    # ONLY these suppliers
+    requires_refundability=True,            # must be refundable
+    user_cart_confirmation_required=False,  # auto-approve under limit
+    intent_expiry="2026-02-23T20:00:00Z",   # expires in 1 hour
+)
+
+# Agent creates a PaymentMandate binding payment to the intent
+mandate = PaymentMandate(payment_mandate_contents=PaymentMandateContents(
+    payment_mandate_id="abc123",
+    payment_details_id="order-001",
+    payment_details_total=PaymentItem(
+        label="10 lbs salmon + 3 bottles olive oil",
+        amount=PaymentCurrencyAmount(currency="USD", value=294.00)),
+    payment_response=PaymentResponse(request_id="order-001", method_name="CARD"),
+    merchant_agent="Example Wholesale",
+))
+
+# Manager signs (simulated - real AP2 uses JWT/biometric on secure device)
+mandate.user_authorization = "signed_hash_abc123"
+
+# PaymentReceipt closes the audit trail
+receipt = PaymentReceipt(
+    payment_mandate_id="abc123", payment_id="PAY-001",
+    amount=PaymentCurrencyAmount(currency="USD", value=294.00),
+    payment_status=Success(merchant_confirmation_id="ORD-A1B2C3"),
+)
+# IntentMandate -&gt; PaymentMandate (signed) -&gt; PaymentReceipt
+# Full audit trail: what was intended, authorized, and paid</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-33">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-34">AP2 目前处于 v0.1 版本，其类型（types）以独立软件包的形式提供，并未内置于 ADK 核心。你可以在 AP2 仓库中了解该协议及其参考实现（reference implementation）。<a href="https://github.com/google-agentic-commerce/AP2" class="reference" title="AP2 repo">↗</a></span><a></a></p><h3 id="5.-agent-to-user-interface-protocol-(a2ui)"><span class="zh-trans" lang="zh-CN" id="reading-35">5. 智能体（agent）到用户界面协议（Agent-to-User Interface Protocol，A2UI）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-36">到这里，我们的厨房管理智能体（agent）已经能够查询库存、获取报价、下单和授权付款。但所有结果都以纯文本（plain text）返回，而有时文字并不足以满足需要。当你的智能体需要呈现库存仪表盘（inventory dashboard）、订单表单（order form）或供应商比较时，通常必须为每一种界面分别构建前端组件（frontend component）。每增加一项 UI 需求，就意味着要编写并维护更多前端代码。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-37">智能体（agent）到用户界面协议（Agent-to-User Interface Protocol，A2UI）让智能体能够从固定的组件目录（catalog）中动态组合出新布局，从而解决这一问题。它采用声明式 JSON 格式（declarative JSON format），仅由 18 种安全的组件基本构件（component primitives）组成，例如行（rows）、列（columns）和文本字段（text fields）。<a href="https://a2ui.org/" class="reference" title="Agent-to-User Interface Protocol (A2UI)">↗</a></span><a></a></p>
+</div>
+<div>
+<div>
+<img alt="diagram-5-a2ui" loading="lazy" src="media/63639c8712707c8989ed2109.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">A2UI 将 UI 结构（UI structure）与底层数据分离。智能体（agent）先发送一份扁平的组件列表（flat list of components），组件之间通过 ID 相互引用，再发送一份独立的数据载荷（data payload）。客户端的渲染器（renderer）使用 Lit、Flutter 或 Angular 等框架，将这份 JSON 转换为原生 UI（native UI）。</span></p>
+</div> <div>
+<pre><code># This is what the agent sends. A renderer (Lit, Flutter, Angular) turns it into native UI.
+
+a2ui_messages = [
+    # 1. Create a rendering surface
+    {"beginRendering": {"surfaceId": "default", "root": "card"}},
+
+    # 2. Send the component tree (flat list, ID references - not nested)
+    {"surfaceUpdate": {"surfaceId": "default", "components": [
+        {"id": "card", "component": {"Card": {"child": "col"}}},
+        {"id": "col", "component": {"Column": {"children": {"explicitList": ["title", "price", "buy"]}}}},
+        {"id": "title", "component": {"Text": {"usageHint": "h3", "text": {"path": "name"}}}},
+        {"id": "price", "component": {"Text": {"text": {"path": "price"}}}},
+        {"id": "buy", "component": {"Button": {"child": "btn-label", "action": {"name": "purchase",
+            "context": [{"key": "item", "value": {"path": "name"}}]}}}},
+        {"id": "btn-label", "component": {"Text": {"text": {"literalString": "Buy Now"}}}},
+    ]}},
+
+    # 3. Send the data (separate from structure - update data without resending components)
+    {"dataModelUpdate": {"surfaceId": "default", "contents": [
+        {"key": "name",  "valueString": "Fresh Atlantic Salmon"},
+        {"key": "price", "valueString": "$24.00/lb"},
+    ]}},
+]</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-39">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">现在，智能体（agent）可以根据请求，使用同样的 18 种基本构件（primitives）组合出截然不同的界面。在这里，向同一个智能体发送 3 个提示（prompts），就能生成库存核对清单、订单表单和供应商比较界面；它们全部由 <code>CheckBox</code>、<code>TextField</code>、<code>DateTimeInput</code> 和 <code>Card</code> 等组件构成，无须额外的前端代码。</span><code></code><code></code><code></code><code></code></p>
+</div>
+<div>
+<div>
+<img alt="widgets-a2ui" loading="lazy" src="media/8bb84cc7f237598f57bfe3ee.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-41">在开发过程中，ADK 的 Web 界面（web interface，<code>adk web</code>）可以原生渲染 A2UI 组件（components），因此，你无需构建自定义渲染器（custom renderer），就能测试智能体（agent）的用户界面（UI）输出。<a href="https://google.github.io/adk-docs/runtime/web-interface/" class="reference" title="ADK's web interface">↗</a></span><a></a><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-42">浏览 A2UI 示例（samples），了解更多组件模式（component patterns）；也可以试用 <a href="https://a2ui-composer.ag-ui.com/">A2UI Widget Builder</a>，以交互方式组合布局（layouts）。<a href="https://github.com/google/A2UI/tree/main/samples" class="reference" title="A2UI samples">↗</a></span><a></a><a></a></p><h3 id="6.-agent-user-interaction-protocol-(ag-ui)"><span class="zh-trans" lang="zh-CN" id="reading-43">6. 智能体（agent）与用户交互协议（Agent-User Interaction Protocol，AG-UI）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-44">传统的 REST API 返回响应（response）后，工作就结束了。智能体（agent）则不同。它们会以流式方式逐步输出文本，在响应过程中调用工具（tools），有时还会暂停，等待人类输入。这使得将智能体连接到前端（frontend）比进行一次标准 API 调用更复杂。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-45">你可以自行处理这些问题。ADK 提供了一个原生的 <code>/run_sse</code> 端点（endpoint），可直接以流式方式传输事件（events）；只需几十行前端（frontend）代码，就足以解析事件流（stream）并渲染工具调用（tool calls）。但这些解析代码属于样板代码（boilerplate），每次事件格式发生变化，它们都会失效。</span><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-46">智能体（agent）与用户交互协议（Agent-User Interaction Protocol，AG-UI）消除了这些样板代码（boilerplate）。它充当中间件（middleware），将原始框架事件（raw framework events）转换为标准化的服务器发送事件流（SSE stream）。你的前端（frontend）只需监听 <code>TEXT_MESSAGE_CONTENT</code> 或 <code>TOOL_CALL_START</code> 等带类型的事件（typed events），无需关心这些事件由哪个智能体框架产生。<a href="https://docs.ag-ui.com/" class="reference" title="Agent-User Interaction Protocol (AG-UI)">↗</a></span><a></a><code></code><code></code></p>
+</div>
+<div>
+<div>
+<img alt="diagram-6-ag-ui" loading="lazy" src="media/f795cbb53e95d53f92cac0cf.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-47">要将我们的厨房管理智能体（agent）转换为 AG-UI 流式端点（streaming endpoint），我们用 <code>ag_ui_adk</code> 包（package）对它进行封装，并将其挂载到 FastAPI 应用中：</span><code></code></p>
+</div> <div>
+<pre><code>from ag_ui_adk import ADKAgent, add_adk_fastapi_endpoint
+from fastapi import FastAPI
+
+# Wrap the agent, create the app, mount the endpoint
+ag_ui_agent = ADKAgent(adk_agent=kitchen_mgr, app_name="kitchen", user_id="chef")
+app = FastAPI()
+add_adk_fastapi_endpoint(app, ag_ui_agent, path="/")
+# Run with: uvicorn module:app
+
+# The SSE stream emits typed events:
+#   RUN_STARTED
+#   TOOL_CALL_START    toolCallName="check_inventory"
+#   TOOL_CALL_RESULT   content="3 lbs in stock, REORDER NEEDED"
+#   TOOL_CALL_END
+#   TEXT_MESSAGE_CONTENT  delta="Based on "
+#   TEXT_MESSAGE_CONTENT  delta="current inventory..."
+#   RUN_FINISHED</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-48">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">浏览 AG-UI 示例（examples），了解更多流式传输模式（streaming patterns）的实际用法。<a href="https://www.copilotkit.ai/examples" class="reference" title="AG-UI examples">↗</a></span><a></a></p><h2 id="putting-it-all-together:-the-agent-in-action"><span class="zh-trans" lang="zh-CN" id="reading-50">整合所有协议：智能体（agent）的实际运行</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-51">有了全部 6 种协议（protocols），我们最初那个尚未配备这些协议的大语言模型（bare LLM），已经成为一个颇有能力的智能体（agent）：它可以查看实际库存、发现供应商、下单、授权付款，并以流式方式传输交互式仪表盘（interactive dashboards）。当用户发送一条调用智能体全部功能的请求时，过程如下：</span></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-52">“检查我们的三文鱼库存，获取今天的批发价格和品质等级；如果库存不足，就向 Example Wholesale 订购 10 磅（lbs），并授权付款。”</span><i></i></blockquote>
+</div>
+<div>
+<div>
+<img alt="厨房管理智能体（agent）_整体概览" loading="lazy" src="media/d50443d7170dfc7921d89ec9.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-53">智能体（agent）使用不同的协议（protocols）来处理请求的各个阶段：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-54">阶段 1：收集信息</span><b></b></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-55">首先，检查库存。MCP 查询库存数据库（inventory database），获取三文鱼的库存信息（<code>check_inventory</code>）。</span><b></b><code></code></li><li><span class="zh-trans" lang="zh-CN" id="reading-56">库存不足。当前行情如何？A2A 查询远程的定价和品质智能体（agents）（<code>ask_agent</code>）。</span><b></b><code></code></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-57">阶段 2：完成交易</span><b></b></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-58">价格合适，那就下单。UCP 向 Example Wholesale 发送结账请求（checkout request）（<code>place_order</code>）。</span><b></b><code></code></li><li><span class="zh-trans" lang="zh-CN" id="reading-59">但这是谁批准的？AP2 在已配置的防护规则（guardrails）范围内，通过支付授权书（payment mandate）为订单提供授权保障（<code>authorize_payment</code>）。</span><b></b><code></code></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-60">阶段 3：呈现结果</span><b></b></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-61">现在，向用户展示发生了什么。A2UI 根据结果组合交互式组件（interactive widgets）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-62">将所有内容以流式方式传输到前端（frontend）。AG-UI 实时传递工具调用（tool calls）和文本响应（text responses）。</span><b></b></li></ul>
+</div>
+<div>
+<video controls="" poster="media/de87565ff7bc92994d6ab240.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/Kitchen-Manager-Agent.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-63">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-64">6 种协议（protocols），各自解决不同的问题，全部通过同一个智能体（agent）协同工作。</span></p><h2 id="tips-for-working-with-these-protocols"><span class="zh-trans" lang="zh-CN" id="reading-65">使用这些协议（protocols）的建议</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-66">了解每种协议（protocol）解决什么问题：MCP 将智能体（agents）连接到工具（tools）和数据。A2A 将智能体连接到其他智能体。UCP 将商业交易（commerce）标准化。AP2 处理支付授权（payment authorization）。A2UI 定义要渲染（render）什么。AG-UI 定义如何以流式方式传输这些内容。理解这些边界，有助于保持架构（architecture）清晰。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-67">按需添加协议（protocols）：你不必在第一天就为智能体（agent）配齐全部 6 种协议。大多数智能体最初使用 MCP 来访问数据（data access）。随着需求增长——涉及多智能体通信（multi-agent communication）、商业交易（commerce）、支付（payments）、丰富的用户界面（rich UI）和流式传输（streaming）——再引入能够解决相应具体问题的协议。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-68">不要从零开始：在使用某种协议（protocol）进行构建之前，先查看是否有 ADK 集成（integration）、官方软件开发工具包（SDK）和示例代码（sample code）。这些协议发展很快，官方工具（tooling）会处理那些你不想自行重新实现的细节。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-69">尽早采用标准（standards）：这些协议（protocols）仍在逐步成熟，但它们确立的模式——通过约定的 URL（well-known URLs）进行发现（discovery）、带类型的请求／响应模式（typed request/response schemas）、标准事件流（standard event streams）——能够让你的智能体（agent）与不断发展的工具（tools）、服务（services）及其他智能体生态系统（ecosystem）兼容。</span><b></b></p><h2 id="get-started-now"><span class="zh-trans" lang="zh-CN" id="reading-70">立即开始</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-71">本文中的每个代码示例（code sample）都使用 <a href="https://google.github.io/adk-docs/">ADK</a>。搭建你的第一个智能体（agent），将它连接到 <a href="https://google.github.io/adk-docs/tools-custom/mcp-tools/">MCP</a> 服务器（server），再以此为起点逐步添加协议（protocols）。浏览 <a href="https://google.github.io/adk-docs/integrations/">ADK Integrations</a>，查看目前已有哪些工具（tools）和服务（services）可用。本指南各处都提供了各项协议文档（documentation）和示例（samples）的链接。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-72">我们迫不及待地想看到你会构建出什么。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-73">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-74"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-75"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-76"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-77"><a href="https://developers.googleblog.com/search/?content_type_categories=Best+Practices">最佳实践（Best Practices）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-78"><a href="https://developers.googleblog.com/search/?tag=Explore">探索</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-79"><a href="https://developers.googleblog.com/search/?tag=Influence">影响力（Influence）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-80"><a href="https://developers.googleblog.com/search/?tag=Learn">学习</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/announcing-adk-for-java-100-building-the-future-of-ai-agents-in-java/"></a><span class="zh-trans" lang="zh-CN" id="reading-81">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-82">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/plan-mode-now-available-in-gemini-cli/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-83">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-84">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-85">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-86">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-87">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-88">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-89">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-90">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-91">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-92">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

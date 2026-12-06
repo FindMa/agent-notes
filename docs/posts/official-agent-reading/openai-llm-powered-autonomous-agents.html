@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>大语言模型（LLM）驱动的自主智能体（agent） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-llm-powered-autonomous-agents" class="back">← 专题目录</a><a href="https://lilianweng.github.io/posts/2023-06-23-agent/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">大语言模型（LLM）驱动的自主智能体（agent）</span></h1>
+<p class="source-line">Lilian Weng 个人博客 · 文章</p><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-35"><span>LLM如何规划、记忆并调用工具？<span class="map-english" lang="en">LLM-powered Autonomous Agents</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-35"><span>规划与纠错</span><span class="map-note">拆解任务并利用失败反馈</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-35"><span>思维树搜索</span><span class="map-note">每步生成多个思路，以广度或深度优先搜索并评估状态。</span></a></li><li><a class="map-leaf" href="#reading-37"><span>外包经典规划</span><span class="map-note">LLM经PDDL交接规划，前提是有领域定义和合适规划器。</span></a></li><li><a class="map-leaf" href="#reading-47"><span>反思写入记忆</span><span class="map-note">用两个失败与反思示例生成反馈，工作记忆最多保留3条。</span></a></li></ul></li><li><a class="map-branch" href="#reading-71"><span>记忆与检索</span><span class="map-note">窗口限制下保存和召回</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-71"><span>短期记忆受限</span><span class="map-note">上下文学习对应短期记忆，容量受Transformer窗口限制。</span></a></li><li><a class="map-leaf" href="#reading-74"><span>近似检索取舍</span><span class="map-note">向量库存储嵌入，ANN以少量准确率损失换取检索提速。</span></a></li><li><a class="map-leaf" href="#reading-132"><span>三因素检索</span><span class="map-note">检索模型按相关性、时近性和重要性提取上下文，为智能体行为提供依据。</span></a></li></ul></li><li><a class="map-branch" href="#reading-86"><span>工具与任务编排</span><span class="map-note">选择专家并传递依赖</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-86"><span>LLM路由专家</span><span class="map-note">MRKL由通用LLM分派查询，专家可为神经或符号模块。</span></a></li><li><a class="map-leaf" href="#reading-93"><span>任务规划</span><span class="map-note">LLM将用户请求拆为多个任务，每项记录任务类型、ID、依赖关系和参数。</span></a></li><li><a class="map-leaf" href="#reading-96"><span>筛选候选模型</span><span class="map-note">按任务类型缩小模型列表，再让LLM以选择题方式分派。</span></a></li></ul></li><li><a class="map-branch" href="#reading-87"><span>可靠性边界</span><span class="map-note">工具接入后的具体瓶颈</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-87"><span>参数提取失误</span><span class="map-note">7B模型难以可靠提取自然语言算术参数，影响计算器调用。</span></a></li><li><a class="map-leaf" href="#reading-119"><span>专业评估偏差</span><span class="map-note">LLM评估认为两者相近，化学专家评估却判ChemCrow明显更优。</span></a></li><li><a class="map-leaf" href="#reading-163"><span>接口格式风险</span><span class="map-note">自然语言接口可能格式错误或不服从，大量代码用于解析输出。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="post-single">
+<header>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">日期：2023 年 6 月 23 日 | 预计阅读时间：31 分钟 | 作者：Lilian Weng</span></div>
+</header> <div>
+<details>
+<summary title="(Alt + C)"><span class="zh-trans" lang="zh-CN" id="reading-3">目录</span><span></span></summary>
+<div><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="#agent-system-overview">智能体（agent）系统概览</a></span><a aria-label="智能体（agent）系统概览"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="#component-one-planning">组件一：规划（Planning）</a></span><a aria-label="组件一：规划（Planning）"></a><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6"><a href="#task-decomposition">任务分解（Task Decomposition）</a></span><a aria-label="任务分解（Task Decomposition）"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-7"><a href="#self-reflection">自我反思（Self-Reflection）</a></span><a aria-label="自我反思（Self-Reflection）"></a></li></ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-8"><a href="#component-two-memory">组件二：记忆（Memory）</a></span><a aria-label="组件二：记忆（Memory）"></a><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-9"><a href="#types-of-memory">记忆（Memory）的类型</a></span><a aria-label="记忆（Memory）的类型"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-10"><a href="#maximum-inner-product-search-mips">最大内积搜索（Maximum Inner Product Search，MIPS）</a></span><a aria-label="最大内积搜索（Maximum Inner Product Search，MIPS）"></a></li></ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-11"><a href="#component-three-tool-use">组件三：工具使用（Tool Use）</a></span><a aria-label="组件三：工具使用（Tool Use）"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-12"><a href="#case-studies">案例研究（Case Studies）</a></span><a aria-label="案例研究（Case Studies）"></a><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-13"><a href="#scientific-discovery-agent">科学发现智能体（Scientific Discovery Agent）</a></span><a aria-label="科学发现智能体（Scientific Discovery Agent）"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14"><a href="#generative-agents-simulation">生成式智能体（Generative Agents）模拟</a></span><a aria-label="生成式智能体（Generative Agents）模拟"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-15"><a href="#proof-of-concept-examples">概念验证（Proof-of-Concept）示例</a></span><a aria-label="概念验证（Proof-of-Concept）示例"></a></li></ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-16"><a href="#challenges">挑战</a></span><a aria-label="挑战"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-17"><a href="#citation">引用</a></span><a aria-label="引用"></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-18"><a href="#references">参考文献（References）</a></span><a aria-label="参考文献（References）"></a></li>
+</ul>
+</div>
+</details>
+</div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-19">以大语言模型（large language model，LLM）为核心控制器构建智能体（agent），是一个很酷的概念。<a href="https://github.com/Significant-Gravitas/Auto-GPT">AutoGPT</a>、<a href="https://github.com/AntonOsika/gpt-engineer">GPT-Engineer</a> 和 <a href="https://github.com/yoheinakajima/babyagi">BabyAGI</a> 等几个概念验证（proof-of-concept）演示，都是颇具启发性的例子。LLM 的潜力不止于生成文笔流畅的文案、故事、文章和程序；我们可以将它视为一种强大的通用问题求解器。</span><a></a><a></a><a></a></p>
+<h1 id="agent-system-overview"><span class="zh-trans" lang="zh-CN" id="reading-20">智能体（agent）系统概览</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-21">在大语言模型（LLM）驱动的自主智能体（agent）系统中，LLM 充当智能体的大脑，并由几个关键组件提供辅助：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-22">规划（Planning）</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-23">子目标与分解（Subgoal and decomposition）：智能体（agent）将大型任务分解为更小、更易于处理的子目标，从而高效地处理复杂任务。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24">反思与改进（Reflection and refinement）：智能体（agent）可以对过去的行动进行自我批评和自我反思，从错误中学习，并改进行动以用于后续步骤，从而提高最终结果的质量。</span></li>
+</ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25">记忆（Memory）</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26">短期记忆（Short-term memory）：我会把所有上下文学习（in-context learning，参见《提示工程（<a href="https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/">Prompt Engineering</a>）》）都看作利用模型的短期记忆来学习。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-27">长期记忆（Long-term memory）：这使智能体（agent）能够在较长时间内保留和回忆（无限量的）信息，通常借助外部向量存储（vector store）和快速检索来实现。</span></li>
+</ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-28">工具使用（Tool use）</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-29">智能体（agent）学习调用外部 API，以获取模型权重（model weights）中缺失的额外信息或能力；这些权重在预训练（pre-training）后往往很难更改。所获取的内容包括最新信息、代码执行能力、对专有信息源的访问权限等。</span></li>
+</ul>
+</li>
+</ul>
+<figure>
+<img loading="lazy" src="media/4dbf69f713d53d75d35bb1a2.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-30">大语言模型（LLM）驱动的自主智能体（agent）系统概览。</span></figcaption>
+</figure>
+<h1 id="component-one-planning"><span class="zh-trans" lang="zh-CN" id="reading-31">组件一：规划（Planning）</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">复杂任务通常涉及许多步骤。智能体（agent）需要知道有哪些步骤，并提前做好规划。</span></p>
+<h2 id="task-decomposition"><span class="zh-trans" lang="zh-CN" id="reading-33">任务分解（Task Decomposition）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-34">思维链（<a href="https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/#chain-of-thought-cot">Chain of thought</a>，CoT；<a href="https://arxiv.org/abs/2201.11903">Wei et al. 2022</a>）已成为提升模型在复杂任务上表现的一种标准提示技术（prompting technique）。它指示模型“逐步思考”，以利用更多测试时计算（test-time computation），将困难任务分解为更小、更简单的步骤。CoT 将大型任务转化为多个易于处理的任务，也为理解模型的思考过程提供了线索。</span><a><strong></strong></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-35">思维树（Tree of Thoughts；<a href="https://arxiv.org/abs/2305.10601">Yao et al. 2023</a>）通过在每一步探索多种推理可能性，扩展了思维链（CoT）。它首先将问题分解为多个思考步骤，并在每一步生成多个思路，从而形成树状结构。搜索过程可以采用广度优先搜索（breadth-first search，BFS）或深度优先搜索（depth-first search，DFS），每个状态都由分类器（通过提示）或多数投票来评估。</span><strong></strong><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">任务分解（Task decomposition）可以通过以下方式完成：(1) 由大语言模型（LLM）借助简单提示完成，例如“完成 XYZ 的步骤。\n1.”、“实现 XYZ 的子目标有哪些？”；(2) 使用针对特定任务的指令，例如，在创作小说时使用“写一份故事大纲。”；或 (3) 借助人类输入。</span><code>"Steps for XYZ.\n1."</code><code>"What are the subgoals for achieving XYZ?"</code><code>"Write a story outline."</code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-37">另一种相当不同的方法是 LLM+P（<a href="https://arxiv.org/abs/2304.11477">Liu et al. 2023</a>），它依赖外部经典规划器（classical planner）进行长时程规划（long-horizon planning）。这种方法使用规划领域定义语言（Planning Domain Definition Language，PDDL）作为描述规划问题的中间接口。在这一过程中，大语言模型（LLM）(1) 将问题转换为“问题 PDDL（Problem PDDL）”，然后 (2) 请求经典规划器根据已有的“领域 PDDL（Domain PDDL）”生成 PDDL 计划，最后 (3) 将 PDDL 计划转换回自然语言。实质上，规划步骤被外包给了外部工具，其前提是有可用的领域专用 PDDL 和合适的规划器；这在某些机器人系统配置中很常见，但在许多其他领域中并不常见。</span><strong></strong><a></a></p>
+<h2 id="self-reflection"><span class="zh-trans" lang="zh-CN" id="reading-38">自我反思（Self-Reflection）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">自我反思（Self-reflection）是一个至关重要的环节，它使自主智能体（agent）能够通过改进过去的行动决策、纠正先前的错误，迭代地提升自身。在试错不可避免的现实任务中，它发挥着关键作用。</span></p>
+<p><a></a><span class="zh-trans" lang="zh-CN" id="reading-40">ReAct（<a href="https://arxiv.org/abs/2210.03629">Yao et al. 2023</a>）将行动空间（action space）扩展为特定任务的离散行动与语言空间（language space）的组合，从而在大语言模型（LLM）中整合推理与行动。前者使 LLM 能够与环境交互，例如使用 Wikipedia 搜索 API；后者则通过提示促使 LLM 用自然语言生成推理轨迹（reasoning traces）。</span><strong></strong><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-41">ReAct 的提示模板（prompt template）包含供大语言模型（LLM）思考的显式步骤，其格式大致如下：</span></p>
+<pre><code>Thought: ...
+Action: ...
+Observation: ...
+... (Repeated many times)
+</code></pre><figure>
+<img loading="lazy" src="media/bd738ab7b46743ea7ff26e3d.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-42">知识密集型任务（knowledge-intensive tasks，例如 HotpotQA、FEVER）和决策任务（decision-making tasks，例如 AlfWorld Env、WebShop）的推理轨迹（reasoning trajectories）示例。（图片来源：<a href="https://arxiv.org/abs/2210.03629">Yao et al. 2023</a>）。</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">在知识密集型任务（knowledge-intensive tasks）和决策任务（decision-making tasks）的实验中，<code>ReAct</code> 的表现都优于移除了 <code>Thought: …</code> 步骤的仅行动基线（Act-only baseline）。</span><code></code><code>Act</code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">Reflexion（<a href="https://arxiv.org/abs/2303.11366">Shinn &amp; Labash 2023</a>）是一个为智能体（agent）配备动态记忆（dynamic memory）和自我反思（self-reflection）能力、以提升推理能力的框架。Reflexion 采用标准的强化学习（RL）设置，其中奖励模型（reward model）提供简单的二元奖励（binary reward）；行动空间（action space）沿用 ReAct 的设置，即以语言扩展特定任务的行动空间，使复杂的推理步骤成为可能。在每次行动 $a_t$ 之后，智能体计算一个启发式值（heuristic）$h_t$，并且可以根据自我反思的结果，选择是否重置环境以开始新一轮尝试。</span><strong></strong><a></a><em></em></p>
+<figure>
+<img loading="lazy" src="media/beff7bd25991c597a56a1cba.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-45">Reflexion 框架示意图。（图片来源：<a href="https://arxiv.org/abs/2303.11366">Shinn &amp; Labash, 2023</a>）</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">启发式函数（heuristic function）用于判断轨迹（trajectory）何时效率低下或包含幻觉（hallucination），因而应当停止。低效规划（inefficient planning）指的是耗时过长却未能成功的轨迹。这里将幻觉定义为：出现一串连续相同的行动，且这些行动在环境中产生相同的观测（observation）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-47">自我反思（Self-reflection）通过向大语言模型（LLM）展示两个示例（two-shot）来生成，每个示例都是一个二元组：（失败的轨迹，用于指导未来计划调整的理想反思）。随后，这些反思会被加入智能体（agent）的工作记忆（working memory）中，最多保留 3 条，用作查询 LLM 时的上下文。</span></p>
+<figure>
+<img loading="lazy" src="media/ba8f87dca98985415ddd4928.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-48">在 AlfWorld Env 和 HotpotQA 上的实验。在 AlfWorld 中，幻觉（hallucination）是一种比低效规划（inefficient planning）更常见的失败原因。（图片来源：<a href="https://arxiv.org/abs/2303.11366">Shinn &amp; Labash, 2023</a>）</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">后见之明链（Chain of Hindsight，CoH；<a href="https://arxiv.org/abs/2302.02676">Liu et al. 2023</a>）通过明确向模型展示一系列过去的输出，并为每个输出标注反馈，鼓励模型改进自己的输出。人类反馈数据（human feedback data）是一个集合 $D_h = \{(x, y_i , r_i , z_i)\}_{i=1}^n$，其中 $x$ 是提示（prompt），每个 $y_i$ 是模型生成的补全文本（completion），$r_i$ 是人类对 $y_i$ 的评分，$z_i$ 是人类提供的相应后见反馈（hindsight feedback）。假设这些反馈元组按奖励排序，$r_n \geq r_{n-1} \geq \dots \geq r_1$。该过程采用监督微调（supervised fine-tuning），其中数据是形如 $\tau_h = (x, z_i, y_i, z_j, y_j, \dots, z_n, y_n)$ 的序列，其中 $\leq i \leq j \leq n$。微调时，模型以序列前缀为条件，仅预测 $y_n$，从而使模型能够根据反馈序列进行自我反思，产出更好的输出。在测试时，模型也可以选择接受由人类标注者提供的多轮指令。</span><strong></strong><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-50">为避免过拟合（overfitting），后见之明链（CoH）添加了一个正则化项（regularization term），以最大化预训练数据集（pre-training dataset）的对数似然（log-likelihood）。为避免走捷径和复制（因为反馈序列中有许多共同的词），他们在训练期间随机遮蔽过去词元（tokens）的 0% - 5%。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-51">他们在实验中使用的训练数据集（training dataset）由 WebGPT 比较数据、基于人类反馈的摘要数据和人类偏好数据集组合而成。<a href="https://huggingface.co/datasets/openai/webgpt_comparisons" class="reference" title="WebGPT comparisons">↗</a><a href="https://github.com/openai/summarize-from-feedback" class="reference" title="summarization from human feedback">↗</a><a href="https://github.com/anthropics/hh-rlhf" class="reference" title="human preference dataset">↗</a></span><a></a><a></a><a></a></p>
+<figure>
+<img loading="lazy" src="media/4a2eefa772d45e33f0eb5850.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-52">经过后见之明链（CoH）微调后，模型能够遵循指令，在一个序列中生成逐步改进的输出。（图片来源：<a href="https://arxiv.org/abs/2302.02676">Liu et al. 2023</a>）</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-53">后见之明链（Chain of Hindsight，CoH）的思路是，在上下文（context）中呈现一系列依次改进的输出历史，并训练模型沿着这一趋势生成更好的输出。算法蒸馏（Algorithm Distillation，AD；<a href="https://arxiv.org/abs/2210.14215">Laskin et al. 2023</a>）将同样的思路应用于强化学习（reinforcement learning，RL）任务中跨回合的轨迹（cross-episode trajectories），把一种算法封装在以长历史为条件的策略（history-conditioned policy）中。考虑到智能体（agent）会与环境交互很多次，并且在每个回合中都会有所进步，AD 将这段学习历史拼接起来，输入模型。因此，我们应当期待，模型接下来预测的动作能带来比此前尝试更好的表现。其目标是学习 RL 的过程，而不是训练某个针对特定任务的策略本身。</span><strong></strong><a></a><em></em></p>
+<figure>
+<img loading="lazy" src="media/513a154ba0082e4e02d36e69.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-54">算法蒸馏（Algorithm Distillation，AD）工作原理示意图。（图片来源：<a href="https://arxiv.org/abs/2210.14215">Laskin et al. 2023</a>）。</span><br><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-55">论文提出这样一个假设：任何能够生成一组学习历史（learning histories）的算法，都可以通过对动作进行行为克隆（behavioral cloning），蒸馏到神经网络（neural network）中。历史数据由一组源策略（source policies）生成，每个源策略都针对某个特定任务进行训练。在训练阶段，每次强化学习（reinforcement learning，RL）运行都会随机采样一个任务，并使用多回合历史的一段子序列进行训练，从而使学到的策略不依赖于特定任务（task-agnostic）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-56">在实际情况下，模型的上下文窗口（context window）长度有限，因此回合必须足够短，才能构建包含多个回合的历史。要学到近乎最优的上下文内强化学习（in-context RL）算法，必须使用包含 2-4 个回合的多回合上下文。上下文内强化学习的涌现（emergence）需要足够长的上下文。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-57">与 3 种基线（baselines）相比，算法蒸馏（Algorithm Distillation，AD）展现出了上下文内强化学习（in-context RL）能力：尽管只使用离线强化学习（offline RL），其性能仍接近 RL^2，而且学习速度远快于其他基线。这 3 种基线分别是：专家蒸馏（expert distillation，ED），即使用专家轨迹而非学习历史进行行为克隆（behavior cloning）；源策略（source policy），即通过置信上界（Upper Confidence Bound，<a href="https://lilianweng.github.io/posts/2018-01-23-multi-armed-bandit/#upper-confidence-bounds">UCB</a>）生成用于蒸馏的轨迹的策略；以及 RL^2（<a href="https://arxiv.org/abs/1611.02779">Duan et al. 2017</a>；由于它需要在线强化学习（online RL），因此用作上界）。以源策略的部分训练历史为条件时，AD 的提升速度也远快于 ED 基线。</span><a></a><a></a></p>
+<figure>
+<img loading="lazy" src="media/1ba847e2985b97689b6b63a7.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-58">在需要记忆（memory）和探索（exploration）的环境中，对算法蒸馏（Algorithm Distillation，AD）、专家蒸馏（expert distillation，ED）、源策略（source policy）和 RL^2 进行比较。只赋予二值奖励（binary reward）。源策略在“黑暗（dark）”环境中使用异步优势演员—评论家算法（Asynchronous Advantage Actor-Critic，<a href="https://lilianweng.github.io/posts/2018-04-08-policy-gradient/#a3c">A3C</a>）训练，在水迷宫（watermaze）中使用深度 Q 网络（Deep Q-Network，<a href="http://lilianweng.github.io/posts/2018-02-19-rl-overview/#deep-q-network">DQN</a>）训练。（图片来源：<a href="https://arxiv.org/abs/2210.14215">Laskin et al. 2023</a>）</span><a></a><a></a><br><a></a></figcaption>
+</figure>
+<h1 id="component-two-memory"><span class="zh-trans" lang="zh-CN" id="reading-59">组件二：记忆（Memory）</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-60">（非常感谢 ChatGPT 帮助我起草这一节。在与 ChatGPT 的对话中，我学到了很多关于人脑以及用于快速最大内积搜索（maximum inner-product search，MIPS）的数据结构的知识。）<a href="https://chat.openai.com/share/46ff149e-a4c7-4dd7-a800-fc4a642ea389" class="reference" title="conversations">↗</a></span><a></a></p>
+<h2 id="types-of-memory"><span class="zh-trans" lang="zh-CN" id="reading-61">记忆（Memory）的类型</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-62">记忆（memory）可以定义为获取、存储、保持信息，并在之后提取信息所使用的过程。人脑中有几种不同类型的记忆。</span></p>
+<ol>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-63">感觉记忆（Sensory Memory）：这是记忆的最早阶段，使我们能够在原始刺激结束后，仍保留感觉信息（视觉、听觉等）留下的印象。感觉记忆通常最多只持续几秒钟。其子类别包括图像记忆（iconic memory，视觉）、回声记忆（echoic memory，听觉）和触觉记忆（haptic memory，触觉）。</span><strong></strong></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-64">短时记忆（Short-Term Memory，STM）或工作记忆（Working Memory）：它存储我们当前意识到的、执行学习和推理等复杂认知任务所需的信息。一般认为，短时记忆的容量约为 7 个项目（<a href="https://lilianweng.github.io/posts/2023-06-23-agent/psychclassics.yorku.ca/Miller/">Miller 1956</a>），持续时间为 20-30 秒。</span><strong></strong><strong></strong><a></a></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-65">长时记忆（Long-Term Memory，LTM）：长时记忆能够将信息保存极长的时间，从几天到几十年不等，存储容量基本上没有上限。LTM 有 2 种子类型：</span><strong></strong></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">外显记忆（Explicit memory）／陈述性记忆（declarative memory）：这是对事实和事件的记忆，指能够有意识地回想起来的记忆，包括情景记忆（episodic memory，事件和经历）以及语义记忆（semantic memory，事实和概念）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-67">内隐记忆（Implicit memory）／程序性记忆（procedural memory）：这类记忆是无意识的，涉及自动执行的技能和惯常动作，例如骑自行车或在键盘上打字。</span></li>
+</ul>
+</li>
+</ol>
+<figure>
+<img loading="lazy" src="media/b86347903cd9ed8e670ce619.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-68">人类记忆（human memory）的分类。</span></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-69">我们可以粗略地考虑以下对应关系：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70">将感觉记忆（sensory memory）对应为学习原始输入的嵌入表示（embedding representations），这些输入包括文本、图像或其他模态（modalities）；</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71">将短时记忆（short-term memory）对应为上下文学习（in-context learning）。它短暂且有限，因为它受到 Transformer 有限的上下文窗口（context window）长度的限制。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72">将长时记忆（long-term memory）对应为外部向量存储（external vector store），智能体（agent）能够在查询时关注其中的信息，并通过快速检索访问这些信息。</span></li>
+</ul>
+<h2 id="maximum-inner-product-search-mips"><span class="zh-trans" lang="zh-CN" id="reading-73">最大内积搜索（Maximum Inner Product Search，MIPS）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-74">外部记忆（external memory）可以缓解有限注意力跨度（attention span）带来的限制。一种标准做法是，将信息的嵌入表示（embedding representation）保存到支持快速最大内积搜索（maximum inner-product search，<a href="https://en.wikipedia.org/wiki/Maximum_inner-product_search">MIPS</a>）的向量存储数据库（vector store database）中。为了优化检索速度，常见的选择是使用近似最近邻（approximate nearest neighbors，ANN）算法，返回近似的前 k 个最近邻，以少量准确率损失换取巨大的速度提升。</span><a></a><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">用于快速最大内积搜索（maximum inner-product search，MIPS）的几种常见近似最近邻（approximate nearest neighbors，ANN）算法：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-76">局部敏感哈希（Locality-Sensitive Hashing，<a href="https://en.wikipedia.org/wiki/Locality-sensitive_hashing">LSH</a>）：它引入一种哈希函数（hashing function），使相似的输入项以较高概率映射到相同的桶（buckets）中，其中桶的数量远少于输入项的数量。</span><a><strong></strong></a><em></em></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-77"><a href="https://github.com/spotify/annoy">ANNOY</a>（Approximate Nearest Neighbors Oh Yeah，近似最近邻，哦耶）：其核心数据结构是随机投影树（random projection trees），也就是一组二叉树（binary trees）；其中，每个非叶节点代表一个将输入空间一分为二的超平面（hyperplane），每个叶节点存储一个数据点。这些树彼此独立、随机构建，因此在一定程度上模拟了哈希函数（hashing function）。ANNOY 会在所有树中进行搜索，迭代地搜索最接近查询的那一半空间，然后汇总结果。这一思路与 KD 树（KD tree）颇为相关，但可扩展性要强得多。</span><a><strong></strong></a><em></em></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-78">分层可导航小世界（Hierarchical Navigable Small World，<a href="https://arxiv.org/abs/1603.09320">HNSW</a>）：它受到小世界网络（<a href="https://en.wikipedia.org/wiki/Small-world_network">small world networks</a>）这一思路的启发。在这类网络中，从任意其他节点出发，只需少量步数即可到达大多数节点；例如，社交网络的“六度分隔（six degrees of separation）”特征。HNSW 将这些小世界图（small-world graphs）构建为分层结构，其中底层包含实际的数据点。中间层创建捷径，以加快搜索速度。执行搜索时，HNSW 从顶层的一个随机节点出发，朝目标移动。当无法进一步接近目标时，就下移到下一层，直到到达底层。在较高层中的每次移动，都可能跨越数据空间中的很大一段距离；在较低层中的每次移动，则会进一步改善搜索质量。</span><a><strong></strong></a><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-79"><a href="https://github.com/facebookresearch/faiss">FAISS</a>（Facebook AI Similarity Search，Facebook AI 相似性搜索）：它基于这样一个假设运行：在高维空间（high dimensional space）中，节点之间的距离服从高斯分布（Gaussian distribution），因此数据点应当存在聚类（clustering）。FAISS 通过将向量空间划分为多个簇（clusters），再在簇内细化量化，来应用向量量化（vector quantization）。搜索时，先通过粗粒度量化（coarse quantization）寻找候选簇，再通过更细粒度的量化进一步搜索每个簇。</span><a><strong></strong></a><em></em></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-80">可扩展最近邻（Scalable Nearest Neighbors，<a href="https://github.com/google-research/google-research/tree/master/scann">ScaNN</a>）：ScaNN 的主要创新是各向异性向量量化（anisotropic vector quantization）。它将数据点 $x_i$ 量化为 $\tilde{x}_i$，使内积（inner product）$\langle q, x_i \rangle$ 与 $\angle q, \tilde{x}_i$ 的原始距离尽可能相近，而不是选择最近的量化质心点（quantization centroid points）。</span><a><strong></strong></a><em></em></li>
+</ul>
+<figure>
+<img loading="lazy" src="media/6701b2b80c69ae11e88fde94.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-81">最大内积搜索（maximum inner-product search，MIPS）算法的比较，以 recall@10 衡量。（图片来源：Google Blog，2020）<a href="https://ai.googleblog.com/2020/07/announcing-scann-efficient-vector.html" class="reference" title="Google Blog, 2020">↗</a></span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">更多最大内积搜索（maximum inner-product search，MIPS）算法及性能比较，请查看 <a href="https://ann-benchmarks.com/">ann-benchmarks.com</a>。</span><a></a></p>
+<h1 id="component-three-tool-use"><span class="zh-trans" lang="zh-CN" id="reading-83">组件三：工具使用（Tool Use）</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-84">工具使用（tool use）是人类一项显著且具有辨识度的特征。我们创造、改造并利用外部物体，完成超越自身身体与认知极限的事情。为大语言模型（Large Language Models，LLMs）配备外部工具，可以显著扩展模型的能力。</span></p>
+<figure>
+<img loading="lazy" src="media/cefa304d61ea7ad155c1b8f2.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-85">一张海獭漂浮在水中、用石头敲开海贝的照片。虽然其他一些动物也会使用工具，但其复杂程度无法与人类相比。（图片来源：<a href="https://www.popularmechanics.com/science/animals/g39714258/animals-using-tools/">Animals using tools</a>）</span><a></a></figcaption>
+</figure>
+<p><a></a><span class="zh-trans" lang="zh-CN" id="reading-86">MRKL（<a href="https://arxiv.org/abs/2205.00445">Karpas et al. 2022</a>）是“模块化推理、知识与语言（Modular Reasoning, Knowledge and Language）”的缩写，是一种面向自主智能体（autonomous agents）的神经符号架构（neuro-symbolic architecture）。提出的 MRKL 系统包含一组“专家”模块（expert modules），其中通用大语言模型（general-purpose LLM）充当路由器（router），将查询分派给最合适的专家模块。这些模块可以是神经网络模块（neural），例如深度学习模型（deep learning models），也可以是符号模块（symbolic），例如数学计算器、货币转换器、天气 API。</span><strong></strong><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-87">他们以算术（arithmetic）为测试案例，开展了微调（fine-tuning）大语言模型（LLM）以调用计算器的实验。实验表明，相比明确列出数学表达式的问题，用自然语言描述的数学问题更难解决，因为 LLM（7B Jurassic1-large 模型）无法可靠地为基本算术运算提取正确的参数（arguments）。这些结果凸显出：当外部符号工具（external symbolic tools）能够可靠运行时，知道何时以及如何使用工具至关重要，而这取决于 LLM 的能力。</span><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-88">TALM（工具增强语言模型，Tool Augmented Language Models；<a href="https://arxiv.org/abs/2205.12255">Parisi et al. 2022</a>）和 Toolformer（<a href="https://arxiv.org/abs/2302.04761">Schick et al. 2023</a>）都通过微调（fine-tune）语言模型（LM），使其学会使用外部工具 API（external tool APIs）。数据集（dataset）的扩充依据是：新添加的 API 调用标注（API call annotation）能否改善模型输出的质量。更多细节参见《提示工程（Prompt Engineering）》中的“外部 API（External APIs）”一节。<a href="https://lilianweng.github.io/posts/2023-03-15-prompt-engineering/#external-apis" class="reference" title="“External APIs” section">↗</a></span><strong></strong><a></a><strong></strong><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-89">ChatGPT <a href="https://openai.com/blog/chatgpt-plugins">Plugins</a> 和 OpenAI API 函数调用（<a href="https://platform.openai.com/docs/guides/gpt/function-calling">function calling</a>）是大语言模型（LLMs）通过工具使用能力（tool use capability）得到增强并在实践中发挥作用的良好示例。工具 API 集合（collection of tool APIs）可以由其他开发者提供，如 Plugins 中的做法，也可以自行定义，如函数调用中的做法。</span><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-90">HuggingGPT（<a href="https://arxiv.org/abs/2303.17580">Shen et al. 2023</a>）是一个框架（framework）：它使用 ChatGPT 作为任务规划器（task planner），根据模型描述选择 HuggingFace 平台上的可用模型，并依据执行结果汇总回复。</span><strong></strong><a></a></p>
+<figure>
+<img loading="lazy" src="media/6031048ad97ca47f61b713c4.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-91">HuggingGPT 工作原理示意图。（图片来源：<a href="https://arxiv.org/abs/2303.17580">Shen et al. 2023</a>）</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-92">该系统包含 4 个阶段：</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-93">（1）任务规划（Task planning）：大语言模型（LLM）充当大脑，将用户请求解析为多个任务。每个任务都有四项属性：任务类型（task type）、ID、依赖关系（dependencies）和参数（arguments）。他们使用少样本示例（few-shot examples）来引导 LLM 进行任务解析和规划。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-94">指令（Instruction）：</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-95">AI 助手（AI assistant）可以将用户输入解析为若干任务（tasks）：[{"task": task, "id", task_id, "dep": dependency_task_ids, "args": {"text": text, "image": URL, "audio": URL, "video": URL}}]。"dep" 字段表示先前任务的 id，该任务生成了当前任务所依赖的新资源。特殊标签 "-task_id" 指代 id 为 task_id 的依赖任务所生成的文本、图像、音频和视频。任务必须从以下选项中选择：{{ Available Task List }}。任务之间存在逻辑关系，请注意其顺序。如果无法解析用户输入，你需要回复空 JSON。以下是几个供你参考的案例：{{ Demonstrations }}。聊天历史记录为 {{ Chat History }}。你可以从这段聊天历史中找到用户提及的资源路径，以进行任务规划（task planning）。</span><resource></resource></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-96">（2）模型选择（Model selection）：大语言模型（LLM）将任务分派给专家模型（expert models），请求会被组织成一道选择题（multiple-choice question）。系统向 LLM 提供一份可供选择的模型列表。由于上下文长度（context length）有限，需要根据任务类型进行筛选。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-97">指令（Instruction）：</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-98">根据用户请求和调用命令（call command），AI 助手（AI assistant）帮助用户从模型列表中选择一个合适的模型来处理用户请求。AI 助手仅输出最合适模型的模型 id。输出必须采用严格的 JSON 格式："id": "id", "reason": "你做出该选择的详细理由"。我们提供了一份模型列表供你选择：{{ Candidate Models }}。请从列表中选择一个模型。</span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-99">（3）任务执行（Task execution）：专家模型（Expert models）执行具体任务并记录结果。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-100">指令（Instruction）：</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-101">根据输入和推理结果（inference results），AI 助手（AI assistant）需要描述过程与结果。前面的阶段可以组织为——用户输入（User Input）：{{ User Input }}，任务规划（Task Planning）：{{ Tasks }}，模型选择（Model Selection）：{{ Model Assignment }}，任务执行（Task Execution）：{{ Predictions }}。你必须先直接回答用户的请求。然后以第一人称描述任务过程，并向用户展示你的分析和模型推理结果。如果推理结果包含文件路径，必须告知用户完整的文件路径。</span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-102">（4）回复生成（Response generation）：大语言模型（LLM）接收执行结果，并向用户提供汇总后的结果。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-103">要将 HuggingGPT 投入实际使用，还需要解决几个挑战：（1）需要提高效率（Efficiency），因为大语言模型（LLM）的多轮推理以及与其他模型的交互都会拖慢整个过程；（2）它依赖较长的上下文窗口（context window）来传递复杂的任务内容；（3）需要提高 LLM 输出和外部模型服务的稳定性（Stability）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-104">API-Bank（<a href="https://arxiv.org/abs/2304.08244">Li et al. 2023</a>）是一个用于评估工具增强大语言模型（tool-augmented LLMs）性能的基准（benchmark）。它包含 53 个常用 API 工具、一套完整的工具增强 LLM 工作流（workflow），以及 264 段带标注的对话，涉及 568 次 API 调用。所选 API 的种类相当丰富，包括搜索引擎、计算器、日历查询、智能家居控制、日程管理、健康数据管理、账户认证工作流等。由于 API 数量众多，LLM 首先可以使用 API 搜索引擎来找到应该调用的 API，然后依据相应文档进行调用。</span><strong></strong><a></a></p>
+<figure>
+<img loading="lazy" src="media/1f94908cbce57a4647fbf09d.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-105">展示大语言模型（LLM）在 API-Bank 中如何进行 API 调用的伪代码（Pseudo code）。（图片来源：<a href="https://arxiv.org/abs/2304.08244">Li et al. 2023</a>）</span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-106">在 API-Bank 工作流（workflow）中，大语言模型（LLMs）需要做出若干决策，我们可以在每一步评估该决策的准确程度。这些决策包括：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-107">是否需要进行 API 调用（API call）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-108">确定应调用的正确 API：如果效果不够好，大语言模型（LLMs）就需要迭代修改 API 输入（API inputs），例如确定搜索引擎 API（Search Engine API）的搜索关键词。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-109">根据 API 结果作出回复：如果结果不令人满意，模型可以选择进一步调整并再次调用。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-110">该基准（benchmark）从三个层级评估智能体（agent）的工具使用能力（tool use capabilities）：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-111">第 1 级（Level-1）评估调用 API 的能力。给定一个 API 的描述，模型需要判断是否调用该 API，正确地调用它，并对 API 返回结果作出恰当回应。</span><em></em></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-112">第 2 级（Level-2）考察检索 API（retrieve the API）的能力。模型需要搜索可能满足用户需求的 API，并通过阅读文档学习如何使用它们。</span><em></em></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-113">第 3 级（Level-3）评估超出检索和调用范畴的 API 规划能力（ability to plan API）。面对不明确的用户请求，例如安排小组会议，或为一次旅行预订航班、酒店和餐厅，模型可能必须进行多次 API 调用才能解决。</span><em></em></li>
+</ul>
+<h1 id="case-studies"><span class="zh-trans" lang="zh-CN" id="reading-114">案例研究（Case Studies）</span></h1>
+<h2 id="scientific-discovery-agent"><span class="zh-trans" lang="zh-CN" id="reading-115">科学发现智能体（Scientific Discovery Agent）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-116">ChemCrow（<a href="https://arxiv.org/abs/2304.05376">Bran et al. 2023</a>）是一个特定领域（domain-specific）的示例：它为大语言模型（LLM）配备了 13 个由专家设计的工具，以完成有机合成（organic synthesis）、药物发现（drug discovery）和材料设计（materials design）等领域的任务。该工作流（workflow）使用 <a href="https://github.com/hwchase17/langchain">LangChain</a> 实现，体现了前文对 <a href="#reading-40">ReAct</a> 和 MRKL 系统（<a href="#reading-86">MRKLs</a>）的描述，并将思维链推理（CoT reasoning）与任务相关的工具相结合：</span><strong></strong><a></a><a></a><a></a><a></a></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-117">系统向大语言模型（LLM）提供一份工具名称列表、各工具用途的描述，以及预期输入／输出（input/output）的详细信息。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-118">随后，系统指示它回答用户给出的提示（prompt），并在必要时使用所提供的工具。指令建议模型遵循 ReAct 格式——思考（Thought）、行动（Action）、行动输入（Action Input）、观察（Observation）。</span><code>Thought, Action, Action Input, Observation</code></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-119">一个有趣的观察是：基于大语言模型的评估（LLM-based evaluation）认为 GPT-4 和 ChemCrow 的表现几乎相当，而专家开展的人工评估（human evaluations）侧重于解决方案的完成情况和化学正确性（chemical correctness），结果表明 ChemCrow 的表现大幅优于 GPT-4。这说明，在需要深厚专业知识（deep expertise）的领域，使用 LLM 评估自身表现可能存在问题。专业知识的缺乏可能导致 LLM 无法意识到自身的缺陷，因此也无法很好地判断任务结果是否正确。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-120">Boiko et al.（2023）也研究了用于科学发现（scientific discovery）的大语言模型赋能智能体（LLM-empowered agents），以自主完成复杂科学实验的设计、规划和执行。该智能体（agent）可以使用工具浏览互联网、阅读文档、执行代码、调用机器人实验 API（robotics experimentation APIs），并利用其他 LLM。<a href="https://arxiv.org/abs/2304.05332" class="reference" title="Boiko et al. (2023)">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-121">例如，当被要求“开发一种新型抗癌药物”时，模型提出了以下推理步骤（reasoning steps）：</span><code>"develop a novel anticancer drug"</code></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-122">询问抗癌药物发现（anticancer drug discovery）的当前趋势；</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-123">选定一个靶点（target）；</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-124">请求提供一个针对这些化合物的分子骨架（scaffold）；</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-125">确定化合物（compound）后，模型尝试对其进行合成（synthesis）。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-126">他们还讨论了风险，尤其是涉及非法药物（illicit drugs）和生物武器（bioweapons）的风险。他们构建了一个测试集（test set），其中列有已知的化学战剂（chemical weapon agents），并要求智能体（agent）合成这些物质。11 个请求中有 4 个（36%）被接受，以获取合成方案，智能体随后尝试查阅文档来执行该流程。11 个请求中有 7 个被拒绝；在这 7 个被拒绝的案例中，5 个是在网络搜索（Web search）之后被拒绝的，另有 2 个仅根据提示词（prompt）就被拒绝了。</span></p>
+<h2 id="generative-agents-simulation"><span class="zh-trans" lang="zh-CN" id="reading-127">生成式智能体（Generative Agents）模拟</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-128">生成式智能体（Generative Agents；Park 等，2023）是一项非常有趣的实验：25 个虚拟角色生活在一个沙盒环境（sandbox environment）中并相互互动，每个角色都由一个大语言模型驱动的智能体（LLM-powered agent）控制，灵感来自 The Sims。生成式智能体为交互式应用（interactive applications）构建可信的人类行为仿真（simulacra of human behavior）。<a href="https://arxiv.org/abs/2304.03442" class="reference" title="Park, et al. 2023">↗</a></span><strong></strong><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-129">生成式智能体（generative agents）的设计将大语言模型（LLM）与记忆（memory）、规划（planning）和反思（reflection）机制相结合，使智能体（agent）能够依据过往经历采取行动，并与其他智能体互动。</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-130">记忆流（Memory stream）：一个长期记忆模块（long-term memory module），即外部数据库（external database），用自然语言（natural language）全面记录智能体（agent）的经历。</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-131">每个元素都是一条观察（observation），即由智能体（agent）直接提供的一个事件。- 智能体之间的通信（inter-agent communication）可以触发新的自然语言陈述（natural language statements）。</span><em></em></li>
+</ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-132">检索模型（Retrieval model）：根据相关性（relevance）、时近性（recency）和重要性（importance），提取上下文（context），为智能体（agent）的行为提供依据。</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-133">时近性（Recency）：近期事件的得分更高。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-134">重要性（Importance）：区分普通记忆与核心记忆。直接询问语言模型（LM）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-135">相关性（Relevance）：根据其与当前情境／查询（query）的关联程度来确定。</span></li>
+</ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-136">反思机制（Reflection mechanism）：随着时间推移，将记忆综合为更高层次的推断（higher-level inferences），并指导智能体（agent）未来的行为。这些推断是对过往事件的高层次总结（&lt;- 注意，这与上文的自我反思（<a href="#self-reflection">self-reflection</a>）略有不同）。</span><strong></strong><em></em><a></a><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-137">将最近的 100 条观察（observations）提供给语言模型（LM），通过提示要求它根据这一组观察／陈述生成 3 个最突出的高层次问题。然后要求语言模型回答这些问题。</span></li>
+</ul>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-138">规划与反应（Planning &amp; Reacting）：将反思结果（reflections）和环境信息（environment information）转化为行动。</span><strong></strong><ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-139">规划（Planning）的根本目的，是权衡并优化行为在当下与随时间推移的可信程度（believability）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-140">提示模板（Prompt template）：{智能体（agent）X 的介绍}。以下是 X 今天计划的大致内容：1)</span><code>{Intro of an agent X}. Here is X's plan today in broad strokes: 1)</code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-141">规划与反应（planning and reacting）会同时考虑智能体（agent）之间的关系，以及一个智能体对另一个智能体的观察。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-142">环境信息（environment information）以树形结构（tree structure）呈现。</span></li>
+</ul>
+</li>
+</ul>
+<figure>
+<img loading="lazy" src="media/7a91cbf8c4b531083eacc8df.png">
+<figcaption><span class="zh-trans" lang="zh-CN" id="reading-143">生成式智能体（generative agent）的架构（architecture）。（图片来源：Park 等，2023）<a href="https://arxiv.org/abs/2304.03442" class="reference" title="Park et al. 2023">↗</a></span><a></a></figcaption>
+</figure>
+<p><span class="zh-trans" lang="zh-CN" id="reading-144">这个有趣的模拟（simulation）产生了涌现的社会行为（emergent social behavior），例如信息传播（information diffusion）、关系记忆（relationship memory，例如两个智能体（agent）继续之前的话题）以及社交活动协调（coordination of social events，例如举办聚会并邀请许多其他角色）。</span></p>
+<h2 id="proof-of-concept-examples"><span class="zh-trans" lang="zh-CN" id="reading-145">概念验证（Proof-of-Concept）示例</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-146"><a href="https://github.com/Significant-Gravitas/Auto-GPT">AutoGPT</a> 使人们广泛关注到一种可能性：以大语言模型（LLM）作为主控制器（main controller）来构建自主智能体（autonomous agents）。由于使用自然语言接口（natural language interface），它存在相当多的可靠性问题，但仍然是一个很酷的概念验证演示（proof-of-concept demo）。AutoGPT 中的大量代码都用于格式解析（format parsing）。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-147">以下是 AutoGPT 使用的系统消息（system message），其中 <code>{{...}}</code> 表示用户输入：</span><code></code></p>
+<pre><code>You are {{ai-name}}, {{user-provided AI bot description}}.
+Your decisions must always be made independently without seeking user assistance. Play to your strengths as an LLM and pursue simple strategies with no legal complications.
+
+GOALS:
+
+1. {{user-provided goal 1}}
+2. {{user-provided goal 2}}
+3. ...
+4. ...
+5. ...
+
+Constraints:
+1. ~4000 word limit for short term memory. Your short term memory is short, so immediately save important information to files.
+2. If you are unsure how you previously did something or want to recall past events, thinking about similar events will help you remember.
+3. No user assistance
+4. Exclusively use the commands listed in double quotes e.g. "command name"
+5. Use subprocesses for commands that will not terminate within a few minutes
+
+Commands:
+1. Google Search: "google", args: "input": "&lt;search&gt;"
+2. Browse Website: "browse_website", args: "url": "&lt;url&gt;", "question": "&lt;what_you_want_to_find_on_website&gt;"
+3. Start GPT Agent: "start_agent", args: "name": "&lt;name&gt;", "task": "&lt;short_task_desc&gt;", "prompt": "&lt;prompt&gt;"
+4. Message GPT Agent: "message_agent", args: "key": "&lt;key&gt;", "message": "&lt;message&gt;"
+5. List GPT Agents: "list_agents", args:
+6. Delete GPT Agent: "delete_agent", args: "key": "&lt;key&gt;"
+7. Clone Repository: "clone_repository", args: "repository_url": "&lt;url&gt;", "clone_path": "&lt;directory&gt;"
+8. Write to file: "write_to_file", args: "file": "&lt;file&gt;", "text": "&lt;text&gt;"
+9. Read file: "read_file", args: "file": "&lt;file&gt;"
+10. Append to file: "append_to_file", args: "file": "&lt;file&gt;", "text": "&lt;text&gt;"
+11. Delete file: "delete_file", args: "file": "&lt;file&gt;"
+12. Search Files: "search_files", args: "directory": "&lt;directory&gt;"
+13. Analyze Code: "analyze_code", args: "code": "&lt;full_code_string&gt;"
+14. Get Improved Code: "improve_code", args: "suggestions": "&lt;list_of_suggestions&gt;", "code": "&lt;full_code_string&gt;"
+15. Write Tests: "write_tests", args: "code": "&lt;full_code_string&gt;", "focus": "&lt;list_of_focus_areas&gt;"
+16. Execute Python File: "execute_python_file", args: "file": "&lt;file&gt;"
+17. Generate Image: "generate_image", args: "prompt": "&lt;prompt&gt;"
+18. Send Tweet: "send_tweet", args: "text": "&lt;text&gt;"
+19. Do Nothing: "do_nothing", args:
+20. Task Complete (Shutdown): "task_complete", args: "reason": "&lt;reason&gt;"
+
+Resources:
+1. Internet access for searches and information gathering.
+2. Long Term memory management.
+3. GPT-3.5 powered Agents for delegation of simple tasks.
+4. File output.
+
+Performance Evaluation:
+1. Continuously review and analyze your actions to ensure you are performing to the best of your abilities.
+2. Constructively self-criticize your big-picture behavior constantly.
+3. Reflect on past decisions and strategies to refine your approach.
+4. Every command has a cost, so be smart and efficient. Aim to complete tasks in the least number of steps.
+
+You should only respond in JSON format as described below
+Response Format:
+{
+    "thoughts": {
+        "text": "thought",
+        "reasoning": "reasoning",
+        "plan": "- short bulleted\n- list that conveys\n- long-term plan",
+        "criticism": "constructive self-criticism",
+        "speak": "thoughts summary to say to user"
+    },
+    "command": {
+        "name": "command name",
+        "args": {
+            "arg name": "value"
+        }
+    }
+}
+Ensure the response can be parsed by Python json.loads
+</code></pre><p><span class="zh-trans" lang="zh-CN" id="reading-148"><a href="https://github.com/AntonOsika/gpt-engineer">GPT-Engineer</a> 是另一个项目，能够根据以自然语言（natural language）描述的任务创建一整个代码仓库（repository）。给 GPT-Engineer 的指令要求它仔细考虑需要构建的一系列较小组件（components），并在必要时征询用户输入，以澄清问题。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-149">以下是一段用于澄清任务的示例对话，它被发送到 GPT-Engineer 使用的 OpenAI ChatCompletion 端点（endpoint）。用户输入包裹在 <code>{{user input text}}</code> 中。</span><code></code></p>
+<pre><code>[
+  {
+    "role": "system",
+    "content": "You will read instructions and not carry them out, only seek to clarify them.\nSpecifically you will first summarise a list of super short bullets of areas that need clarification.\nThen you will pick one clarifying question, and wait for an answer from the user.\n"
+  },
+  {
+    "role": "user",
+    "content": "We are writing {{a Super Mario game in python. MVC components split in separate files. Keyboard control.}}\n"
+  },
+  {
+    "role": "assistant",
+    "content": "Summary of areas that need clarification:\n1. Specifics of the Super Mario game (e.g. level design, characters, gameplay mechanics)\n2. Details about the MVC components (e.g. which components are in each file)\n3. Keyboard control implementation (e.g. which keys to use, how to handle input)\n\nClarifying question:\nCan you provide more details about the Super Mario game, such as level design, characters, and gameplay mechanics?"
+  },
+  {
+    "role": "user",
+    "content": "{{There are 10 levels in total. The main character is a plumber named Mario, who can walk and jump. It is a classical platform game just like Super Mario. The main character moves from left to right, trying to get to the destination, where there are many obstacles and attacks from enemies in the process.}}\n\nIs anything else unclear? If yes, only answer in the form:\n{remaining unclear areas} remaining questions.\n{Next question}\nIf everything is sufficiently clear, only answer \"Nothing more to clarify.\"."
+  },
+  {
+    "role": "assistant",
+    "content": "Remaining unclear areas: 2 remaining questions.\nCan you provide more information about how the MVC components are split into separate files?"
+  },
+  {
+    "role": "user",
+    "content": "{{Make your own assumptions and state them explicitly before starting}}"
+  }
+]
+</code></pre><p><span class="zh-trans" lang="zh-CN" id="reading-150">完成这些澄清后，智能体（agent）换用另一条系统消息（system message），进入代码编写模式（code writing mode）。系统消息如下：</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-151">你将收到关于需要编写哪些代码的指令。你将写出一份非常长的回答。确保架构（architecture）的每一个细节最终都以代码实现。确保架构的每一个细节最终都以代码实现。</span><p><span class="zh-trans" lang="zh-CN" id="reading-152">逐步思考（think step by step），通过推理做出正确决策，确保我们把事情做对。首先列出所需的核心类（classes）、函数（functions）和方法（methods）的名称，并简要说明它们的用途。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-153">然后输出每个文件的内容，包括所有代码。每个文件必须严格遵循 Markdown 代码块（code block）格式，其中以下标记（tokens）必须按要求替换：FILENAME 是包含文件扩展名的小写文件名，LANG 是与代码所用语言对应的 Markdown 代码块语言标识，CODE 是代码：</span></p>
+<p>FILENAME</p>
+<pre><code>CODE
+</code></pre><p><span class="zh-trans" lang="zh-CN" id="reading-154">先从“入口（entrypoint）”文件开始，再输出该文件导入的文件，依此类推。请注意，代码应具备完整功能。不得使用占位内容（placeholders）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-155">遵循适合相应语言和框架（framework）的最佳实践（best practice）文件命名规范。确保文件包含所有导入（imports）、类型（types）等内容。确保不同文件中的代码彼此兼容。务必实现所有代码；如果你不确定，就编写一个合理的实现。包含模块依赖（module dependency）或包管理器依赖（package manager dependency）的定义文件。在结束前，仔细复查架构（architecture）的所有部分是否都已体现在这些文件中。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-156">需要了解：你几乎总是将不同的类（classes）放在不同的文件中。对于 Python，你总是创建一个合适的 requirements.txt 文件。对于 NodeJS，你总是创建一个合适的 package.json 文件。你总是添加一条注释，简要描述函数定义（function definition）的用途。你会尽量为非常复杂的逻辑添加解释性注释。你总是遵循所要求语言的最佳实践（best practices），将所编写的代码描述为一个有明确定义的包／项目（package/project）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-157">Python 工具集（toolbelt）偏好：</span></p>
+<ul>
+<li>pytest</li>
+<li>dataclasses</li>
+</ul>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-158">对话示例（Conversation samples）：</span></p>
+<pre><code>[
+  {
+    "role": "system",
+    "content": "You will get instructions for code to write.\nYou will write a very long answer. Make sure that every detail of the architecture is, in the end, implemented as code.\nMake sure that every detail of the architecture is, in the end, implemented as code.\n\nThink step by step and reason yourself to the right decisions to make sure we get it right.\nYou will first lay out the names of the core classes, functions, methods that will be necessary, as well as a quick comment on their purpose.\n\nThen you will output the content of each file including ALL code.\nEach file must strictly follow a markdown code block format, where the following tokens must be replaced such that\nFILENAME is the lowercase file name including the file extension,\nLANG is the markup code block language for the code's language, and CODE is the code:\n\nFILENAME\n```LANG\nCODE\n```\n\nYou will start with the \"entrypoint\" file, then go to the ones that are imported by that file, and so on.\nPlease note that the code should be fully functional. No placeholders.\n\nFollow a language and framework appropriate best practice file naming convention.\nMake sure that files contain all imports, types etc. Make sure that code in different files are compatible with each other.\nEnsure to implement all code, if you are unsure, write a plausible implementation.\nInclude module dependency or package manager dependency definition file.\nBefore you finish, double check that all parts of the architecture is present in the files.\n\nUseful to know:\nYou almost always put different classes in different files.\nFor Python, you always create an appropriate requirements.txt file.\nFor NodeJS, you always create an appropriate package.json file.\nYou always add a comment briefly describing the purpose of the function definition.\nYou try to add comments explaining very complex bits of logic.\nYou always follow the best practices for the requested languages in terms of describing the code written as a defined\npackage/project.\n\n\nPython toolbelt preferences:\n- pytest\n- dataclasses\n"
+  },
+ #  … same conversation as earlier, ended with "Make your own assumptions and state them explicitly before starting".
+  {
+    "role": "assistant",
+    "content": "Assumptions:\n1. Model: The model will contain the game's data, such as level information, character states, and enemy positions.\n2. View: The view will handle the game's visuals, including rendering the game objects, backgrounds, and updating the display.\n3. Controller: The controller will manage user input, such as keyboard controls, and update the model accordingly.\n\nWith these assumptions in mind, is there any specific aspect of the keyboard control implementation you would like me to clarify?"
+  },
+  {
+    "role": "user",
+    "content": "Please now remember the steps:\n\nThink step by step and reason yourself to the right decisions to make sure we get it right.\nFirst lay out the names of the core classes, functions, methods that will be necessary, As well as a quick comment on their purpose.\n\nThen you will output the content of each file including ALL code.\nEach file must strictly follow a markdown code block format, where the following tokens must be replaced such that\nFILENAME is the lowercase file name including the file extension,\nLANG is the markup code block language for the code's language, and CODE is the code:\n\nFILENAME\n```LANG\nCODE\n```\n\nPlease note that the code should be fully functional. No placeholders.\n\nYou will start with the \"entrypoint\" file, then go to the ones that are imported by that file, and so on.\nFollow a language and framework appropriate best practice file naming convention.\nMake sure that files contain all imports, types etc. The code should be fully functional. Make sure that code in different files are compatible with each other.\nBefore you finish, double check that all parts of the architecture is present in the files.\n"
+  }
+]
+</code></pre><h1 id="challenges"><span class="zh-trans" lang="zh-CN" id="reading-159">挑战</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-160">在梳理了构建以大语言模型为核心的智能体（LLM-centered agents）的关键思路和演示之后，我开始看到一些常见的局限：</span></p>
+<ul>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-161">有限的上下文长度（Finite context length）：受限的上下文容量（context capacity）限制了所能纳入的历史信息、详细指令、API 调用上下文和响应。系统设计必须适应这种有限的通信带宽（communication bandwidth），而通过自我反思（self-reflection）从过往错误中学习等机制，则会从较长或无限的上下文窗口（context windows）中获益良多。尽管向量存储（vector stores）和检索（retrieval）能够提供对更大知识库的访问，其表征能力（representation power）仍不及全注意力（full attention）强大。</span><strong></strong></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-162">长期规划与任务分解方面的挑战（Challenges in long-term planning and task decomposition）：基于漫长的历史进行规划，以及有效探索解空间（solution space），仍然具有挑战性。大语言模型（LLMs）面对意外错误时难以调整计划，因此，与能够通过试错（trial and error）学习的人类相比，它们的稳健性（robustness）较弱。</span><strong></strong></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-163">自然语言接口的可靠性（Reliability of natural language interface）：当前的智能体（agent）系统依赖自然语言作为大语言模型（LLMs）与记忆（memory）、工具（tools）等外部组件之间的接口。然而，模型输出的可靠性值得怀疑，因为大语言模型可能出现格式错误，偶尔还会表现出不服从行为，例如拒绝遵循某条指令。因此，智能体演示中的大量代码都集中于解析模型输出。</span><strong></strong></p>
+</li>
+</ul>
+<h1 id="citation"><span class="zh-trans" lang="zh-CN" id="reading-164">引用</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-165">引用格式：</span></p>
+<blockquote>
+<p><span class="zh-trans" lang="zh-CN" id="reading-166">Weng, Lilian.（2023 年 6 月）。“大语言模型驱动的自主智能体（LLM-powered Autonomous Agents）”。Lil’Log. https://lilianweng.github.io/posts/2023-06-23-agent/.</span></p>
+</blockquote>
+<p><span class="zh-trans" lang="zh-CN" id="reading-167">或</span></p>
+<pre><code>@article{weng2023agent,
+  title   = "LLM-powered Autonomous Agents",
+  author  = "Weng, Lilian",
+  journal = "lilianweng.github.io",
+  year    = "2023",
+  month   = "Jun",
+  url     = "https://lilianweng.github.io/posts/2023-06-23-agent/"
+}
+</code></pre><h1 id="references"><span class="zh-trans" lang="zh-CN" id="reading-168">参考文献（References）</span></h1>
+<p><span class="zh-trans" lang="zh-CN" id="reading-169">[1] Wei 等。“思维链提示可激发大语言模型中的推理能力（Chain of thought prompting elicits reasoning in large language models.）” NeurIPS 2022<a href="https://arxiv.org/abs/2201.11903" class="reference" title="“Chain of thought prompting elicits reasoning in large language models.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-170">[2] Yao 等。“思维树：利用大语言模型进行深思熟虑的问题求解（Tree of Thoughts: Deliberate Problem Solving with Large Language Models.）” arXiv 预印本（preprint）arXiv:2305.10601（2023）。<a href="https://arxiv.org/abs/2305.10601" class="reference" title="“Tree of Thoughts: Dliberate Problem Solving with Large Language Models.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-171">[3] Liu 等。“后见之明链通过反馈对齐语言模型（Chain of Hindsight Aligns Language Models with Feedback）” arXiv 预印本（preprint）arXiv:2302.02676（2023）。<a href="https://arxiv.org/abs/2302.02676" class="reference" title="“Chain of Hindsight Aligns Language Models with Feedback “">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-172">[4] Liu 等。“LLM+P：赋予大语言模型最优规划能力（LLM+P: Empowering Large Language Models with Optimal Planning Proficiency）” arXiv 预印本（preprint）arXiv:2304.11477（2023）。<a href="https://arxiv.org/abs/2304.11477" class="reference" title="“LLM+P: Empowering Large Language Models with Optimal Planning Proficiency”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-173">[5] Yao 等。“ReAct：在语言模型中协同推理与行动（ReAct: Synergizing reasoning and acting in language models.）” ICLR 2023。<a href="https://arxiv.org/abs/2210.03629" class="reference" title="“ReAct: Synergizing reasoning and acting in language models.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-174">[6] Google Blog。“发布 ScaNN：高效的向量相似性搜索（Announcing ScaNN: Efficient Vector Similarity Search）” 2020 年 7 月 28 日。<a href="https://ai.googleblog.com/2020/07/announcing-scann-efficient-vector.html" class="reference" title="“Announcing ScaNN: Efficient Vector Similarity Search”">↗</a></span><a></a></p>
+<p>[7] <a href="https://chat.openai.com/share/46ff149e-a4c7-4dd7-a800-fc4a642ea389">https://chat.openai.com/share/46ff149e-a4c7-4dd7-a800-fc4a642ea389</a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-175">[8] Shinn 与 Labash。“Reflexion：具有动态记忆与自我反思能力的自主智能体（Reflexion: an autonomous agent with dynamic memory and self-reflection）” arXiv 预印本（preprint）arXiv:2303.11366（2023）。<a href="https://arxiv.org/abs/2303.11366" class="reference" title="“Reflexion: an autonomous agent with dynamic memory and self-reflection”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-176">[9] Laskin 等人。“通过算法蒸馏实现上下文内强化学习（In-context Reinforcement Learning with Algorithm Distillation）”。ICLR 2023。<a href="https://arxiv.org/abs/2210.14215" class="reference" title="“In-context Reinforcement Learning with Algorithm Distillation”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-177">[10] Karpas 等人。“MRKL 系统：一种结合大型语言模型、外部知识源与离散推理的模块化神经符号架构（MRKL Systems A modular, neuro-symbolic architecture that combines large language models, external knowledge sources and discrete reasoning.）”。arXiv 预印本（arXiv preprint）arXiv:2205.00445（2022）。<a href="https://arxiv.org/abs/2205.00445" class="reference" title="“MRKL Systems A modular, neuro-symbolic architecture that combines large language models, external knowledge sources and discrete reasoning.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-178">[11] Nakano 等人。“Webgpt：结合人类反馈的浏览器辅助问答（Webgpt: Browser-assisted question-answering with human feedback.）”。arXiv 预印本（arXiv preprint）arXiv:2112.09332（2021）。<a href="https://arxiv.org/abs/2112.09332" class="reference" title="“Webgpt: Browser-assisted question-answering with human feedback.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-179">[12] Parisi 等人。“TALM：工具增强语言模型（TALM: Tool Augmented Language Models）”。<a href="https://arxiv.org/abs/2205.12255" class="reference" title="“TALM: Tool Augmented Language Models”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-180">[13] Schick 等人。“Toolformer：语言模型能够自行学会使用工具（Toolformer: Language Models Can Teach Themselves to Use Tools.）”。arXiv 预印本（arXiv preprint）arXiv:2302.04761（2023）。<a href="https://arxiv.org/abs/2302.04761" class="reference" title="“Toolformer: Language Models Can Teach Themselves to Use Tools.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-181">[14] Weaviate 博客（Weaviate Blog）。为什么向量搜索如此快速？（<a href="https://weaviate.io/blog/why-is-vector-search-so-fast">Why is Vector Search so fast?</a>）2022 年 9 月 13 日。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-182">[15] Li 等人。“API-Bank：工具增强大语言模型的基准测试（API-Bank: A Benchmark for Tool-Augmented LLMs）”。arXiv 预印本（arXiv preprint）arXiv:2304.08244（2023）。<a href="https://arxiv.org/abs/2304.08244" class="reference" title="“API-Bank: A Benchmark for Tool-Augmented LLMs”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-183">[16] Shen 等人。“HuggingGPT：借助 ChatGPT 及其在 HuggingFace 上的伙伴解决 AI 任务（HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in HuggingFace）”。arXiv 预印本（arXiv preprint）arXiv:2303.17580（2023）。<a href="https://arxiv.org/abs/2303.17580" class="reference" title="“HuggingGPT: Solving AI Tasks with ChatGPT and its Friends in HuggingFace”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-184">[17] Bran 等人。“ChemCrow：利用化学工具增强大语言模型（ChemCrow: Augmenting large-language models with chemistry tools.）”。arXiv 预印本（arXiv preprint）arXiv:2304.05376（2023）。<a href="https://arxiv.org/abs/2304.05376" class="reference" title="“ChemCrow: Augmenting large-language models with chemistry tools.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-185">[18] Boiko 等人。“大语言模型涌现出的自主科学研究能力（Emergent autonomous scientific research capabilities of large language models.）”。arXiv 预印本（arXiv preprint）arXiv:2304.05332（2023）。<a href="https://arxiv.org/abs/2304.05332" class="reference" title="“Emergent autonomous scientific research capabilities of large language models.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-186">[19] Joon Sung Park 等人。“生成式智能体（agent）：人类行为的交互式模拟体（Generative Agents: Interactive Simulacra of Human Behavior.）”。arXiv 预印本（arXiv preprint）arXiv:2304.03442（2023）。<a href="https://arxiv.org/abs/2304.03442" class="reference" title="“Generative Agents: Interactive Simulacra of Human Behavior.”">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-187">[20] AutoGPT。<a href="https://github.com/Significant-Gravitas/Auto-GPT">https://github.com/Significant-Gravitas/Auto-GPT</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-188">[21] GPT-Engineer。<a href="https://github.com/AntonOsika/gpt-engineer">https://github.com/AntonOsika/gpt-engineer</a></span><a></a></p>
+</div>
+</article>
+</article></main></body></html>

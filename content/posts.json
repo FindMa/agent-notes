@@ -1,5 +1,12 @@
 [
   {
+    "slug": "official-agent-reading",
+    "title": "Agent 官方资料学习",
+    "description": "从 6 份主线材料读起，串起模型调用、工具、记忆、沙箱与评测。按专题选读 Google、Anthropic、OpenAI 及相关作者的中文资料，每篇附可跳转的思维导图。",
+    "date": "2026-12-07",
+    "kind": "topic"
+  },
+  {
     "slug": "anthropic-engineering",
     "title": "Anthropic Engineering 专题",
     "description": "30 篇 Anthropic Engineering 中文译文，按智能体架构、Harness、上下文、工具、评测、安全和生产实践分为 7 类，每篇附官方原文。",

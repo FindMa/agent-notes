@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>智能体（agent）新动态：ADK、Agent Engine 与 A2A 的增强功能 - Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-what-s-new-with-agents-adk-agent-engine-and-a2a-enhancements-google-develop" class="back">← 专题目录</a><a href="https://developers.googleblog.com/agents-adk-agent-engine-a2a-enhancements-google-io/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">智能体（agent）新动态：ADK、Agent Engine 与 A2A 的增强功能 - Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-11"><span>如何开发、管理并互联智能体？<span class="map-english" lang="en">ADK / Agent Engine / A2A</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-11"><span>ADK 开发版本</span><span class="map-note">两种语言的发布阶段</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-11"><span>Python 稳定版</span><span class="map-note">Python ADK v1.0.0 正式发布，达到可投入生产标准。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>Java 首个版本</span><span class="map-note">Java ADK 首发 v0.1.0，将开发能力扩展到 Java 生态。</span></a></li></ul></li><li><a class="map-branch" href="#reading-16"><span>Agent Engine 管理</span><span class="map-note">控制台查看部署与运行</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-16"><span>集中管理入口</span><span class="map-note">Cloud 控制台 UI 支持管理已部署智能体、列出会话和调试。</span></a></li><li><a class="map-leaf" href="#reading-18"><span>指标与追踪</span><span class="map-note">可查看请求数、CPU 使用率、部署详情及追踪记录。</span></a></li></ul></li><li><a class="map-branch" href="#reading-23"><span>A2A 通信增强</span><span class="map-note">轻量交互与身份认证</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-23"><span>无状态交互</span><span class="map-note">支持无需会话管理的场景，使通信更轻量。</span></a></li><li><a class="map-leaf" href="#reading-24"><span>认证要求规范</span><span class="map-note">借鉴 OpenAPI 认证模式，规范智能体间认证要求的表达。</span></a></li><li><a class="map-leaf" href="#reading-26"><span>官方 Python SDK</span><span class="map-note">提供 A2A 交互与构建工具，便于集成到 Python 智能体。</span></a></li></ul></li><li><a class="map-branch" href="#reading-29"><span>跨平台接入</span><span class="map-note">伙伴产品的具体支持</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-29"><span>Auth0 认证示例</span><span class="map-note">开源示例展示用 A2A 与 Auth for GenAI 远程认证智能体。</span></a></li><li><a class="map-leaf" href="#reading-31"><span>微软构建与调用</span><span class="map-note">Azure AI Foundry 支持构建，Copilot Studio 可调用 A2A 智能体。</span></a></li><li><a class="map-leaf" href="#reading-32"><span>Joule 将支持 A2A</span><span class="map-note">SAP 正为 Joule 加入 A2A 支持，届时可编排 SAP 生态内的智能体，并在 Joule 界面调用 A2A 智能体，例如用 Google ADK 构建的智能体。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-1"><a href="https://developers.googleblog.com/search/?product_categories=Cloud">云（Cloud）</a></span><a></a></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-2">智能体（agent）新动态：ADK、Agent Engine 与 A2A 的增强功能</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3">2025 年 5 月 20 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/search/?author=Polong+Lin">Polong Lin</a> 产品经理（Product Manager）</span><a></a><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="https://developers.googleblog.com/search/?author=Holt+Skinner">Holt Skinner</a> 云端 AI（Cloud AI）开发者布道师（Developer Advocate）</span><a></a><span></span><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="智能体（agent）新动态：ADK、Agent Engine 与 A2A 的增强功能 - Google I/O" loading="lazy" src="media/d7a9079af0ed82f1bba3c4f3.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">在 Google，我们设想的未来是：智能体（agent）不仅是工具，更是协作伙伴，与我们一同解决复杂挑战、简化工作流（workflow），并开启新的可能。我们相信，为开发者提供一个兼具灵活性、可信赖性和全面能力的平台，是实现这一潜力的关键。今天，我们很高兴分享旗下各项产品的一系列重大更新。这些更新体现了上述愿景，旨在帮助你以前所未有的便捷程度和强大能力构建并管理智能体。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">这些增强功能着重提供强健的开发工具（development tools）、直观的管理界面（management interfaces），以及无缝的智能体（agent）间通信（agent-to-agent communications），为下一代 AI 驱动的解决方案奠定更坚实的基础。</span></p><h2 id="building-with-confidence-and-flexibility:-agent-development-kit-(adk)"><br><span class="zh-trans" lang="zh-CN" id="reading-9">满怀信心、灵活构建：智能体（agent）开发套件（Agent Development Kit，ADK）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-10">为了让你能够构建既稳定又具适应性的复杂智能体（agent），我们为智能体开发套件（Agent Development Kit，ADK）加入了重大的创新功能。<a href="http://google.github.io/adk-docs" class="reference" title="Agent Development Kit (ADK)">↗</a></span><a></a></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-11">Python ADK v1.0.0：为可投入生产的智能体（agent）提供稳定性
+我们很高兴宣布，Python 智能体开发套件（Agent Development Kit）的 v1.0.0 稳定版正式发布。这一里程碑意味着 Python ADK 现已达到可投入生产（production-ready）的标准，为开发者提供了可靠、强健的平台，让他们能够满怀信心地构建智能体，并将其部署到线上环境（live environments）。我们已收到正在使用智能体开发套件的客户给出的出色反馈，其中包括 Renault Group、Box 和 Revionics。<a href="http://github.com/google/adk-python" class="reference" title="v1.0.0 stable release">↗</a></span><b><i></i></b><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-12"><a href="http://www.github.com/google/adk-java">Java ADK</a> v0.1.0：将智能体（agent）能力扩展到 Java 生态系统（Java Ecosystem）
+为了扩大覆盖范围，我们还推出了 Java ADK v0.1.0 的首个版本。这一进展将 ADK 的强大能力与灵活性带给 Java 开发者，让他们能够利用这些能力满足自身的智能体开发需求。</span><b><i></i></b><a></a></li></ul><p><br><span class="zh-trans" lang="zh-CN" id="reading-13">要开始使用 Java ADK，你可以将以下依赖项（dependency）添加到你的 Maven 项目中：</span></p>
+</div> <div>
+<pre><code>&lt;dependency&gt;
+    &lt;groupId&gt;com.google.adk&lt;/groupId&gt;
+    &lt;artifactId&gt;google-adk&lt;/artifactId&gt;
+    &lt;version&gt;0.1.0&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+<div>
+        XML
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-14">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<h2 id="intuitive-control-and-management:-the-agent-engine-ui"><span class="zh-trans" lang="zh-CN" id="reading-15">直观的控制与管理：Agent Engine 用户界面（UI）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-16"><a href="https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview">Vertex AI Agent Engine</a> 帮助开发者在生产环境（production）中部署、管理智能体（agent），并扩展其规模。我们很高兴现在推出 Agent Engine 用户界面（UI），以更直接、更集中的方式简化智能体生命周期（agent lifecycle）管理。这个易于使用的界面可从 Google Cloud 控制台（console）访问，提供全面的仪表盘（dashboard），供你查看和管理已部署的智能体、列出会话（sessions）、追踪（trace）和调试（debug）操作，以及监控智能体。这种简化后的方式显著改善了开发与管理流程，让你拥有更强的控制能力，并更深入地了解智能体的行为与性能。<a href="https://console.cloud.google.com/vertex-ai/agents/agent-engines" class="reference" title="accessible within the Google Cloud console">↗</a></span><a></a><a></a></p>
+</div>
+<div>
+<video controls="" poster="media/0534f592d109e8571dda658b.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/AE_console_UI_demo.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-18">Agent Engine 用户界面（UI）：你可以在这里检查已部署的智能体（agent），查看指标（metrics，例如请求数和 CPU 使用率）与会话（sessions），检查部署详情（deployment details），并深入分析追踪记录（traces）。</span></div>
+</div> <div>
+<h2 id="seamless-and-secure-collaboration:-advancing-the-agent2agent-(a2a)-protocol"><span class="zh-trans" lang="zh-CN" id="reading-19">无缝且安全的协作：推进智能体（agent）间协议（Agent2Agent，A2A）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-20">要让智能体（agent）真正成为不可或缺的伙伴，它们就需要彼此有效、安全地通信。我们正与合作伙伴持续改进智能体间协议（Agent2Agent，A2A），以支持你的智能体之间进行更复杂、更可靠的交互。</span></p><p></p><h3 id="more-lightweight-and-secure-interactions"><span class="zh-trans" lang="zh-CN" id="reading-21">更轻量、更安全的交互（Interactions）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-22">更新后的 A2A 协议规范（protocol specification）（v0.2）
+我们已推出 A2A 协议规范的 0.2 版本，其中包含以下关键增强功能：<a href="https://google.github.io/A2A/specification/" class="reference" title="Updated A2A protocol specification (v0.2)">↗</a></span><a><b></b></a></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-23">支持无状态交互（stateless interactions）：此次更新简化了不需要会话管理（session management）的场景下的开发，使通信更高效、更轻量。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-24">标准化身份验证（Standardized authentication）：我们基于类似 OpenAPI 的身份验证模式（authentication schema），正式规范了身份验证方案（authentication schemes）。这确保了智能体（agent）之间能够清晰地传达身份验证要求，从而提升智能体间交互（agent-to-agent interactions）的安全性与可靠性。</span></li></ul><h3 id="simplifying-integration-with-the-a2a-python-sdk"><span class="zh-trans" lang="zh-CN" id="reading-25">使用 <a href="https://github.com/google/A2A-python">A2A Python 软件开发套件（SDK）</a>简化集成（Integration）</span><b><br></b><a><b></b></a></h3><p><span class="zh-trans" lang="zh-CN" id="reading-26">为了让开发者更容易利用 A2A 协议（protocol），我们正在发布 A2A 官方 Python 软件开发套件（Software Development Kit，SDK）。这个专用 SDK 提供了你与 A2A 交互及使用 A2A 进行构建所需的工具，让你能够更轻松地将这些强大的通信能力集成到基于 Python 的智能体（agent）中。</span></p><h3 id="growing-ecosystem-momentum-with-new-a2a-partners"><span class="zh-trans" lang="zh-CN" id="reading-27">新的 A2A 合作伙伴推动生态系统（Ecosystem）加速发展</span><b><br></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-28">业界对 A2A 的采用正在迅速加速。我们已经看到，一些平台开始推出用于构建、部署和保障 A2A 智能体（agent）安全的增强能力，这将帮助建立未来复杂多智能体系统（multi-agent systems）所需的基础设施（infrastructure）。与此同时，企业正在为现有智能体加入 A2A 支持，使它们能够与这个快速增长的生态系统（ecosystem）中的其他智能体无缝通信。近期更新包括：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-29">Auth0 正在推出示例开源智能体（agent），展示如何使用 A2A 和 Auth0 的 <a href="https://auth0.com/ai">Auth for GenAI</a> 对智能体进行远程身份验证（remotely authenticate），从而实现安全的多智能体通信（multi-agent communication）。<a href="https://auth0.com/blog/auth0-google-a2a" class="reference" title="launching sample open source agents">↗</a></span><a></a><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-30">Box AI 智能体（agent）通过提取日期、合同条款等关键细节，将扫描件和图像之类的非结构化内容（unstructured content）转化为可用于采取行动的数据（actionable data）。通过采用 A2A 协议（protocol），Box AI 智能体可以与外部智能体安全协作，直接在内容所在之处完成复杂的跨系统流程（multi-system processes）。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-31">Microsoft 宣布，Azure AI Foundry 支持该协议（protocol），可用于构建 A2A 智能体（agent），同时 Microsoft Copilot Studio 具备调用任何 A2A 智能体的能力。Microsoft 还展示了如何借助 Microsoft Entra Agent ID 和 Microsoft Graph 调用多个 A2A 智能体，将 A2A 用于提升工作效率的应用场景（workplace productivity use cases）。<a href="https://www.microsoft.com/en-us/microsoft-cloud/blog/2025/05/07/empowering-multi-agent-apps-with-the-open-agent2agent-a2a-protocol/" class="reference" title="announced">↗</a><a href="https://techcommunity.microsoft.com/blog/microsoft-entra-blog/announcing-microsoft-entra-agent-id-secure-and-manage-your-ai-agents/3827392" class="reference" title="showcased">↗</a></span><a></a><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-32">SAP 正在为其 AI 助手（AI assistant）Joule 加入对 A2A 协议（protocol）的支持。这将使 Joule 能够编排（orchestrate）SAP 生态系统（ecosystem）内的智能体（agent），并在 Joule 用户界面（user interface）中调用 A2A 智能体，例如使用 Google ADK 构建的智能体，从而让用户能够访问多个系统中的智能体，无需切换上下文（context）即可完成更多任务。<a href="https://architecture.learning.sap.com/docs/ref-arch/e5eb3b9b1d/8" class="reference" title="adding support for A2A protocol">↗</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-33">Zoom 宣布支持 A2A 协议（protocol）及 Agentspace 集成（integration），推动其开放平台（open platform）上的多智能体（agent）协作（multi-agent collaboration）。<a href="https://www.zoom.com/en/blog/zoom-google-a2a-protocol" class="reference" title="announced">↗</a></span><a></a></li></ul><h2 id="building-the-future-together"><br><span class="zh-trans" lang="zh-CN" id="reading-34">携手构建未来</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-35">我们对这些更新感到无比兴奋，并相信它们将帮助你构建更复杂、更可靠、更具影响力的智能体（agent）解决方案。ADK、Agent Engine 和 A2A 协议（protocol）的这些进步，旨在为你提供一个全面且灵活的平台，将你最具雄心的智能体驱动项目（agent-driven projects）变为现实。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-36">我们期待看到你接下来构建的成果。</span></p><p></p><p><span class="zh-trans" lang="zh-CN" id="reading-37">🚀 深入探索，开始构建</span><b></b></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-38"><a href="https://github.com/google/adk-python">Python ADK（v1.0.0）</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-39"><a href="https://github.com/google/adk-java">Java ADK（v0.1.0）</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-40"><a href="https://github.com/google/a2a">A2A Python 软件开发套件（SDK）</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-41"><a href="https://cloud.google.com/vertex-ai/generative-ai/docs/agent-engine/overview">探索 Agent Engine</a></span><a></a></li></ul><p><br><span class="zh-trans" lang="zh-CN" id="reading-42">🗣️ 加入讨论，获取支持</span><b></b></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-43"><a href="https://github.com/google/adk-python/discussions">ADK GitHub 讨论区（Discussions）</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-44"><a href="https://github.com/google/a2a/discussions">A2A GitHub 讨论区（Discussions）</a></span><a></a></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-45"><a href="https://www.reddit.com/r/agentdevelopmentkit">Reddit 上的 ADK</a></span><a></a></li></ul><p><br><span class="zh-trans" lang="zh-CN" id="reading-46">💡 了解更多，获取灵感</span><b></b></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-47"><a href="https://google.github.io/A2A/specification">A2A 协议规范（Protocol Specification）（v0.2）</a></span><a></a></li></ul><p><br><span class="zh-trans" lang="zh-CN" id="reading-48">从 5 月 22 日起，前往 <a href="https://io.google/2025/?utm_source=blogpost&amp;utm_medium=pr&amp;utm_campaign=event&amp;utm_content=">io.google</a> 查看这项公告以及 Google I/O 2025 的全部更新。</span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-49">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-50"><a href="https://developers.googleblog.com/search/?product_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-51"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-52"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-53"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-54"><a href="https://developers.googleblog.com/search/?content_type_categories=Industry+Trends">行业趋势（Industry Trends）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-55"><a href="https://developers.googleblog.com/search/?tag=Google%20Cloud%20Console">Google Cloud 控制台（Console）</a></span><a></a></li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=ADK">ADK</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-56"><a href="https://developers.googleblog.com/search/?tag=Agentic%20AI">智能体式 AI（Agentic AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57"><a href="https://developers.googleblog.com/search/?tag=agent-to-agent">智能体（agent）间（agent-to-agent）</a></span><a></a></li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=A2A">A2A</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=Agent%20Engine">Agent Engine</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=Google%20I/O%202025">Google I/O 2025</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=python">python</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/search/?tag=java">java</a>
+</li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/google-ai-studio-native-code-generation-agentic-tools-upgrade/"></a><span class="zh-trans" lang="zh-CN" id="reading-58">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-59">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/build-train-recommender-system-keras-jax/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-60">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-61">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-62">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-63">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-64">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-65">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-66">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/all-the-news-from-the-google-io-2026-developer-keynote/">
+<div aria-label="Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯">
+<picture>
+<img alt="Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯" loading="lazy" src="media/e9ff8ffeb3543fe815d9f2b1.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-67">云（Cloud） Web AI 活动（Events）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-68">Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-69">2026 年 5 月 19 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-70">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-71">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-72">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/speeding-up-ai-bringing-google-colossus-to-pytorch-via-gcsfs-and-rapid-bucket/">
+<div aria-label="加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch">
+<picture>
+<img alt="加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch" loading="lazy" src="media/e9beff9efa3399df95cd9862.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-73">云（Cloud） 云（Cloud） 公告（Announcements） 探索（Explore）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-74">加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-75">2026 年 4 月 29 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

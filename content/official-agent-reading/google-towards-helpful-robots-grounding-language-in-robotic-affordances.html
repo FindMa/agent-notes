@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>迈向有用的机器人：将语言植根（Grounding）于机器人的可供性（Robotic Affordances） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-towards-helpful-robots-grounding-language-in-robotic-affordances" class="back">← 专题目录</a><a href="https://research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">迈向有用的机器人：将语言植根（Grounding）于机器人的可供性（Robotic Affordances）</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-10"><span>机器人如何选出能执行的动作？<span class="map-english" lang="en">PaLM-SayCan</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-10"><span>技能选择</span><span class="map-note">结合任务相关性与可行性</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-10"><span>Say与Can分工</span><span class="map-note">语言模型评分动作是否有助任务，可供性函数判断能否执行。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>两种概率相乘</span><span class="map-note">将技能对任务的适合度与当前状态下的可行性概率相乘。</span></a></li><li><a class="map-leaf" href="#reading-18"><span>逐步选取技能</span><span class="map-note">结合语言模型与价值函数概率选下一技能，重复至任务完成。</span></a></li></ul></li><li><a class="map-branch" href="#reading-16"><span>可供性训练</span><span class="map-note">学习当前状态的成功概率</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-16"><span>技能与稀疏奖励</span><span class="map-note">每项技能含策略、语言描述和可供性函数；成功奖励1，否则0。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>策略与价值训练</span><span class="map-note">图像行为克隆训练策略，时序差分强化学习训练价值函数。</span></a></li></ul></li><li><a class="map-branch" href="#reading-13"><span>决策约束</span><span class="map-note">限定输出并展示评分</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-13"><span>限定候选回应</span><span class="map-note">让语言模型评分预选选项，将输出限制在这些回应中。</span></a></li><li><a class="map-leaf" href="#reading-14"><span>三类评分可见</span><span class="map-note">每一步展示候选技能的语言、可供性及综合评分。</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>厨房实测</span><span class="map-note">验证复杂指令规划表现</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>101条复杂指令</span><span class="map-note">厨房评估覆盖机器人与环境状态、语言复杂度及时间跨度。</span></a></li><li><a class="map-leaf" href="#reading-27"><span>规划成功率84%</span><span class="map-note">PaLM结合SayCan，在101条测试指令中规划成功率为84%。</span></a></li><li><a class="map-leaf" href="#reading-26"><span>错误减少一半</span><span class="map-note">相比无可供性的PaLM及FLAN，PaLM-SayCan错误减少一半。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<div>
+<section>
+<div>
+<div>
+<div>
+<div>
+<picture>
+<img alt="迈向有用的机器人：将语言植根（Grounding）于机器人的可供性（Robotic Affordances）" loading="lazy" src="media/1a669ab26b1008af0c46ed6c.gif">
+</picture>
+</div>
+</div>
+<div>
+</div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-2">2022 年 8 月 16 日</span></p><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-3">作者：Brian Ichter 和 Karol Hausman，Google Research Brain Team 研究科学家</span></p></div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-4">快捷链接</span></h2>
+<ul>
+<li>
+<section id="js-quicklinks-share__list-1c5e5308">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-1c5e5308" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-1c5e5308">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">过去几年，我们见证了机器学习（machine learning）在机器人技术（robotics）应用方面的显著进展。然而，如今的机器人系统只能执行非常简短、硬编码（hard-coded）的命令，例如“拿起一个苹果”，因为它们往往在任务和奖励明确时表现最好。它们难以学会执行长时程任务（long-horizon tasks），也难以对抽象目标进行推理，例如用户提出的“我刚锻炼完，你能给我拿点健康的零食吗？”<a href="https://ai.googleblog.com/2021/04/multi-task-robotic-reinforcement.html" class="reference" title="only very short, hard-coded commands">↗</a></span><a></a></p>
+<p><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">与此同时，近年来语言模型（language models，LMs）训练方面的进展，催生了能够执行多种语言理解和生成任务、且表现令人瞩目的系统。然而，由于训练过程本身的性质，这些语言模型从根本上缺乏与物理世界的接地关联（grounding）：语言模型通常既不与环境交互，也不观察自身回应所产生的结果。这可能导致它生成一些指令，而在物理情境中，让机器人完成这些指令可能不合逻辑、不切实际，或不安全。例如，当收到“我把饮料洒了，你能帮忙吗？”这一提示时，语言模型 <a href="https://arxiv.org/abs/2005.14165">GPT-3</a> 回答：“你可以试试用吸尘器。”这项建议对机器人而言可能不安全，或根本无法执行。向 <a href="https://ai.googleblog.com/2021/10/introducing-flan-more-generalizable.html">FLAN</a> 语言模型提出同样的问题时，它却为饮料洒出而道歉：“对不起，我不是故意把它洒出来的。”这并不是一个很有用的回应。因此，我们问自己：是否有一种有效的方法，能够将先进的语言模型与机器人学习算法（robot learning algorithms）结合起来，发挥二者的优势？<a href="https://ai.googleblog.com/2022/04/pathways-language-model-palm-scaling-to.html" class="reference" title="impressive results">↗</a></span><a></a><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">在《按我能做的做，而非按我说的做：将语言植根于机器人的可供性》（<a href="https://arxiv.org/pdf/2204.01691.pdf">Do As I Can, Not As I Say: Grounding Language in Robotic Affordances</a>）中，我们介绍了一种与 <a href="https://everydayrobots.com/">Everyday Robots</a> 合作开发的新方法。该方法利用先进语言模型所蕴含的知识，使机器人这样的物理智能体（physical agent）能够遵循高层文本指令（high-level textual instructions），执行与物理世界相联系的任务，同时将语言模型植根于特定现实情境中可行的任务。我们将这一方法称为 PaLM-SayCan，并通过把机器人置于真实的厨房环境中、向它们下达用自然语言（natural language）表达的任务来评估这一方法。对于跨越较长时间的复杂、抽象任务，例如“我刚锻炼完，请给我拿点零食和一杯饮料，帮助我恢复”，我们观察到了具有很强可解释性（interpretability）的结果。具体而言，我们证明，与未接地的基线方法（non-grounded baselines）相比，将语言模型植根于现实世界使错误几乎减少了一半。我们也很高兴发布一套机器人仿真环境（<a href="https://github.com/google-research/google-research/tree/master/saycan">robot simulation setup</a>），供研究社区测试这一方法。</span><a></a><a></a><a></a></p>
+<!--<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;"><tbody><tr><td style="text-align: center;"><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiDPcAdVqfjN-MlZBReHgIIvgqxdSIOZyEjWah6Ew0AuCFMtWIsFxitUrM46AyJi0aAGGWK1UnfNr6NUHfERZzd5McwlwUga6LlgLN2V-nr1xm2SstBttDz_yLk94ugEACy5ia6E7dfyrV31eCWP8RQmzfx9PTNdoEc40AkPdyqPgJWPoEDI_z9TTk0aQ/s720/image4.gif" target="_blank" rel="noopener noreferrer"><img border="0" data-original-height="405" data-original-width="720" src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiDPcAdVqfjN-MlZBReHgIIvgqxdSIOZyEjWah6Ew0AuCFMtWIsFxitUrM46AyJi0aAGGWK1UnfNr6NUHfERZzd5McwlwUga6LlgLN2V-nr1xm2SstBttDz_yLk94ugEACy5ia6E7dfyrV31eCWP8RQmzfx9PTNdoEc40AkPdyqPgJWPoEDI_z9TTk0aQ/s16000/image4.gif" /></a></td></tr><tr><td class="tr-caption" style="text-align: center;">With PaLM-SayCan, the robot acts as the language model’s “hands and eyes,” while the language model supplies high-level semantic knowledge about the task.</td></tr></tbody></table>-->
+<table>
+<tbody>
+<tr>
+<td><video controls="" preload="none"> <source src="https://storage.googleapis.com/gweb-research2023-media/media/PaLM-SayCan-1.mp4"></source> </video></td>
+</tr>
+<tr></tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-8">借助 PaLM-SayCan，机器人充当语言模型（language model）的“手和眼睛”，而语言模型则提供与任务有关的高层语义知识（high-level semantic knowledge）。</span></td>
+</tr>
+</tbody>
+</table>
+<div> </div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-9">由语言模型（Language Model）促成的用户与机器人之间的对话</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-10">我们的方法利用语言模型（language models）中蕴含的知识（Say），确定哪些动作有助于完成高层指令（high-level instructions），并为这些动作评分。它还使用一个可供性函数（<a href="https://en.wikipedia.org/wiki/Affordance#Affordance_in_robotics">affordance</a> function）（Can），使系统能够植根于现实世界，并确定在给定环境中哪些动作可以执行。当使用 PaLM 语言模型时，我们将这一方法称为 PaLM-SayCan。</span><a></a></p>
+<table>
+<tbody>
+<tr>
+<td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgKjorngIdDFxJRDCG_doQd9MDZ1Ljca12Z_lZz1DUodErBFbFYgJi95fuSf1JR5A-sXpEa_w7iDbigjiBHD0J1cyR6L0t77_N9L5Hb2NU4ReizmUY79ca0CfqTx4uNleoNKv32PcHMV-SefK3UrK4EolSq6R_o0C0Z_aUvJnz_T0ioSGyDCqv-pGr61Q/s1600/image3.gif"><img alt="空白的白色矩形画布，在纯色背景上没有任何可见元素或鲜明的视觉特征。" loading="lazy" src="media/f5094cb1c54759441f6f2ba5.gif"></a></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-11">我们的方法根据语言模型（language model）对技能（skills）有助于完成高层指令（high level instruction）的评分，以及可供性模型（affordance model）对技能可执行性的评分，来选择技能。</span></td>
+</tr>
+</tbody>
+</table>
+<p><span class="zh-trans" lang="zh-CN" id="reading-12">我们的系统可以被视为由语言模型（language model）促成的用户与机器人之间的对话。用户首先给出一条指令，语言模型将其转化为一系列供机器人执行的步骤。随后，系统根据机器人的技能集（skillset）对这一序列进行筛选，以确定在机器人当前状态和环境下最可行的计划。模型通过将 2 个概率相乘，确定某项特定技能成功推动指令完成的概率： (1) 任务接地（task-grounding），即技能的语言描述；(2) 世界接地（world-grounding），即技能在当前状态下的可行性。</span><em></em><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-13">我们的方法在安全性和可解释性（interpretability）方面还有其他优势。首先，让语言模型（LM）为不同选项评分，而不是生成最可能的输出，能够有效地将语言模型限制为只能输出预先选定的回应之一。此外，用户可以通过查看分别给出的语言评分（language scores）和可供性评分（affordance scores），轻松理解决策过程，而不必仅凭单一输出进行判断。</span></p>
+<p> </p>
+<div><video controls="" preload="none"> <source src="https://storage.googleapis.com/gweb-research2023-media/media/Towards-Helpful-Robots-demo_sequence_30fps.mp4"></source> </video></div>
+<p> </p>
+<table>
+<tbody>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-14">PaLM-SayCan 也具有可解释性（interpretability）：在每一步，我们都能看到它根据语言评分（language score，蓝色）、可供性评分（affordance score，红色）以及综合评分（combined score，绿色）所考虑的排名靠前的选项。</span></td>
+</tr>
+</tbody>
+</table>
+<div> </div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-15">训练策略（Policies）与价值函数（Value Functions）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">智能体（agent）技能集（skillset）中的每项技能都由以下部分定义：一个策略（policy），配有以嵌入（embeddings）形式表示的简短语言描述，例如“拿起罐子”；以及一个可供性函数（affordance function），用于表示从机器人当前状态出发完成该技能的概率。为了学习这些可供性函数，我们使用稀疏奖励函数（sparse reward functions）：执行成功时设为 1.0，否则设为 0.0。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">我们使用基于图像的行为克隆（<a href="https://ai.googleblog.com/2022/02/can-robots-follow-instructions-for-new.html">image-based behavioral cloning</a>，BC）来训练以语言为条件的策略（language-conditioned policies），并使用基于时序差分（temporal difference，TD）的强化学习（reinforcement learning，RL）来训练价值函数（value functions）。为了训练这些策略，我们收集了 10 台机器人在 11 个月内完成的 68,000 次示范数据，并加入了 12,000 个成功回合（successful episodes）；这些成功回合是从已学得策略自主执行的一组回合中筛选出来的。随后，我们在 <a href="https://everydayrobots.com/">Everyday Robots</a> 仿真器（simulator）中使用 <a href="https://arxiv.org/abs/2104.08212">MT-Opt</a> 学习以语言为条件的价值函数。该仿真器提供技能和环境的仿真版本，作为真实机器人集群的补充；这些仿真内容通过 <a href="https://arxiv.org/abs/2011.03148">RetinaGAN</a> 进行转换，以缩小仿真与现实之间的差距（simulation-to-real gap）。我们利用示范提供初始的成功案例，以此启动仿真策略的性能提升，随后通过在仿真中在线采集数据，持续改进强化学习的表现。<a href="https://en.wikipedia.org/wiki/Temporal_difference_learning" class="reference" title="temporal-difference-based">↗</a><a href="https://everydayrobots.com/thinking/shortening-the-sim-to-real-gap" class="reference" title="reduce the simulation-to-real gap">↗</a></span><a></a><a></a><a></a><a></a><a></a><a></a></p>
+<table>
+<tbody>
+<tr>
+<td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiNGkij7rct7Ii2UuaeA0us81LjvU6hul2yyUzHiAABUT24GfmYU0RtoAtwhIr-0vgQKG_zQejwPCggvaU4ulk-sXdbxVeeDn-PeeZI9ccaT3hdeDzjIM0S3DoldUzKEsX7J7BGkoM8G14d_vPUTqFRtdUJ0yR-Mq8kWke-xVvL7VWMgr_NvfDaD1vUpA/s1312/image2.png"><img alt="流程图展示了大语言模型（Large Language Models）如何利用价值函数（Value Functions），将自然语言指令（natural language instructions）映射为可用于实际行动的机器人技能可供性（robotic skill affordances）。" loading="lazy" src="media/7498f15e7046e180a7cc9f53.png"></a></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-18">给定一条高层指令（high-level instruction），我们的方法会将语言模型（language model）给出的概率与价值函数（value function，VF）给出的概率相结合，以选择下一项要执行的技能。系统会重复这一过程，直到成功完成高层指令。</span></td>
+</tr>
+</tbody>
+</table>
+<div> </div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-19">在跨越较长时间的、复杂且抽象的指令上的表现</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">为了测试我们的方法，我们使用 Everyday Robots 的机器人，并为其配备 <a href="https://ai.googleblog.com/2022/04/pathways-language-model-palm-scaling-to.html">PaLM</a>。我们将机器人置于包含常见物品的厨房环境中，并用 101 条指令对它们进行评估，以测试它们在不同机器人状态、环境状态、指令语言复杂度以及时间跨度（time horizon）下的表现。具体而言，这些指令的设计旨在展现语言的歧义性和复杂性，而不是提供简单的祈使命令式请求，因此可以使用“我刚锻炼完，你会怎样给我拿点零食和一杯饮料，帮助我恢复？”这样的请求，而不是“你能给我拿水和一个苹果吗？”</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-21">我们使用 2 项指标（metrics）来评估系统的性能：（1）规划成功率（plan success rate），表示机器人是否为指令选择了正确的技能（skills）；（2）执行成功率（execution success rate），表示机器人是否成功完成了指令要求。我们比较了 <a href="https://storage.googleapis.com/pathways-language-model/PaLM-paper.pdf">PaLM</a> 和 <a href="https://arxiv.org/abs/2109.01652">FLAN</a>（一个经过指令问答微调的较小语言模型（language model））这 2 个语言模型在采用和不采用可供性落地（affordance grounding）时的表现，同时也比较了直接以自然语言（natural language）运行的底层策略（policies）（在下表中标为“行为克隆（Behavioral Cloning）”）。结果表明，采用 PaLM 并结合可供性落地的系统（PaLM-SayCan）有 84% 的情况能够选择正确的技能序列，有 74% 的情况能够成功执行这些技能；与 FLAN 以及未结合机器人能力进行落地（robotic grounding）的 PaLM 相比，错误减少了 50%。这一结果尤其令人振奋，因为这是我们第一次看到，语言模型的改进如何转化为机器人技术（robotics）中程度相近的改进。这一结果预示了一种可能的未来：机器人技术能够乘上我们在语言模型领域持续见证的进步浪潮，使这 2 个研究子领域更加紧密地联系起来。</span><em></em><em></em><a></a><a></a></p>
+<p> </p>
+<table>
+<tbody>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-22">算法（Algorithm）</span><strong></strong></td>
+<td>   </td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-23">规划（Plan）</span><strong></strong></td>
+<td>   </td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-24">执行（Execute）</span><strong></strong></td>
+</tr>
+<tr>
+<td><em>PaLM-SayCan</em></td>
+<td>   </td>
+<td>84%</td>
+<td>   </td>
+<td>74%</td>
+</tr>
+<tr>
+<td><em>PaLM</em></td>
+<td>   </td>
+<td>67%</td>
+<td>   </td>
+<td>-</td>
+</tr>
+<tr>
+<td><em>FLAN-SayCan</em></td>
+<td>   </td>
+<td>70%</td>
+<td>   </td>
+<td>61%</td>
+</tr>
+<tr>
+<td><em>FLAN</em></td>
+<td>   </td>
+<td>38%</td>
+<td>   </td>
+<td>-</td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-25">行为克隆（Behavioral Cloning）</span><em></em></td>
+<td>   </td>
+<td>0%</td>
+<td>   </td>
+<td>0%</td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<table>
+<tbody>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-26">在 101 项任务中，与不使用可供性（affordances）的 PaLM 以及 FLAN 相比，PaLM-SayCan 将错误减少了一半。</span></td>
+</tr>
+</tbody>
+</table>
+<p> </p>
+<!--<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;"><tbody><tr><td><video autoplay="" loop="" muted="" playsinline="" width="100%"> <source src="https://github.com/say-can/say-can.github.io/blob/main/img/mosaic_16_demo_white.mp4?raw=true" type="video/mp4"></source> </video></td></tr>
+<tr>
+  <td class="tr-caption" style="text-align: center;">SayCan demonstrated successful planning for 84% of the 101 test instructions when combined with PaLM.</td></tr></tbody></table>-->
+<div><video controls="" preload="none"> <source src="https://github.com/say-can/say-can.github.io/blob/main/img/mosaic_16_demo_white_compat.mp4?raw=true"></source> </video></div>
+<p> </p>
+<table>
+<tbody>
+<tr></tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-27">与 PaLM 结合时，SayCan 在 101 条测试指令中，有 84% 能够成功完成规划（planning）。</span></td>
+</tr>
+</tbody>
+</table>
+<!--<<video autoplay="" loop="" muted="" playsinline="" width="100%"> <source src="https://say-can.github.io/img/mosaic_16_demo_white.mp4" type="video/mp4"></source> </video>
+<table align="center" cellpadding="0" cellspacing="0" class="tr-caption-container" style="margin-left: auto; margin-right: auto;"><tbody><tr><td class="tr-caption" style="text-align: center;">SayCan demonstrated successful planning for 84% of the 101 test instructions when combined with PaLM.</td></tr></tbody></table>-->
+<p><span class="zh-trans" lang="zh-CN" id="reading-28">如果你想听研究人员亲自介绍，进一步了解这个项目，请观看下方的视频：</span></p>
+<div><a href="https://www.youtube.com/embed/E2R1D8RzOlM?rel=0&amp;">打开原网页中的嵌入资源</a></div>
+<p> </p>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-29">结论与未来工作</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">我们对 PaLM-SayCan 所取得的进展感到振奋。它是一种可解释（interpretable）且通用的方法，能够利用语言模型（language models）中的知识，使机器人遵循高层级文本指令（high-level textual instructions），执行以物理世界为基础的任务（physically-grounded tasks）。我们在多项真实世界机器人任务上的实验表明，它能够以较高的成功率，为需要长程执行（long-horizon）、较为抽象的自然语言指令（natural language instructions）制定计划并完成指令要求。我们相信，PaLM-SayCan 的可解释性（interpretability）使用户能够在真实世界中安全地与机器人交互。在探索这项工作未来的发展方向时，我们希望更好地理解：如何利用机器人通过真实世界经验获取的信息来改进语言模型，以及自然语言在多大程度上是适合机器人编程的本体体系（ontology）。我们已经将一套机器人仿真环境（<a href="https://github.com/google-research/google-research/tree/master/saycan">robot simulation setup</a>）开源，希望它能为研究人员今后开展结合机器人学习（robotic learning）与先进语言模型的研究提供有价值的资源。研究社区可以访问该项目的 GitHub 页面和网站，了解更多信息。<a href="http://say-can.github.io" class="reference" title="GitHub page">↗</a><a href="http://g.co/research/palm-saycan" class="reference" title="website">↗</a></span><a></a><a></a><a></a></p>
+<div> </div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-31">致谢</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">我们感谢共同作者 Michael Ahn、Anthony Brohan、Noah Brown、Yevgen Chebotar、Omar Cortes、Byron David、Chelsea Finn、Kelly Fu、Keerthana Gopalakrishnan、Alex Herzog、Daniel Ho、Jasmine Hsu、Julian Ibarz、Alex Irpan、Eric Jang、Rosario Jauregui Ruano、Kyle Jeffrey、Sally Jesmonth、Nikhil J Joshi、Ryan Julian、Dmitry Kalashnikov、Yuheng Kuang、Kuang-Huei Lee、Sergey Levine、Yao Lu、Linda Luu、Carolina Parada、Peter Pastor、Jornell Quiambao、Kanishka Rao、Jarek Rettinghouse、Diego Reyes、Pierre Sermanet、Nicolas Sievers、Clayton Tan、Alexander Toshev、Vincent Vanhoucke、Fei Xia、Ted Xiao、Peng Xu、Sichun Xu、Mengyuan Yan 和 Andy Zeng。我们也感谢 Yunfei Bai、Matt Bennice、Maarten Bosma、Justin Boyd、Bill Byrne、Kendra Byrne、Noah Constant、Pete Florence、Laura Graesser、Rico Jonschkowski、Daniel Kappler、Hugo Larochelle、Benjamin Lee、Adrian Li、Maysam Moussalem、Suraj Nair、Krista Reymann、Jeff Seto、Dhruv Shah、Ian Storz、Razvan Surdulescu 和 Vincent Zhao 在项目的各个方面提供的帮助与支持。我们还要感谢 Tom Small 为本文制作了许多动画。</span><em></em></p>
+</div>
+</div>
+<section>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-33"><a href="https://research.google/blog/label/conferences-events">会议与活动</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-34"><a href="https://research.google/blog/label/machine-intelligence">机器智能（Machine Intelligence）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-35"><a href="https://research.google/blog/label/robotics">机器人技术（Robotics）</a></span><a></a></li>
+</ul>
+</section>
+<section aria-label="脚注列表">
+<ol>
+</ol>
+</section>
+</div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-36">快捷链接</span></h2>
+<ul>
+<li>
+<section id="js-quicklinks-share__list-fb740e2a">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/towards-helpful-robots-grounding-language-in-robotic-affordances/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-fb740e2a" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-fb740e2a">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-37">其他值得关注的文章</span></h2>
+</div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/">
+<div>
+<div>
+<img alt="Tsallis Q 损失谱（Tsallis Q loss spectrum）示意图，展示其在 q=0 时的可验证奖励强化学习（RLVR）与 q=1 时的监督微调（SFT）之间的插值关系。" loading="lazy" src="media/0147e630df8642a40684cefb.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">2026 年 12 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-39">承诺调优（Commitment tuning）：无需标注的推理过程（annotated rationales）即可训练推理模型（reasoning models）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-40">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-41">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-42">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/">
+<div>
+<div>
+<img alt="展示 MedGemma 2（26B 混合专家模型（Mixture of Experts，MoE）和 E4B）在 4 个类别中能力的示意图：2D 成像（2D imaging）、临床音频（clinical audio，通过 MedASR 实现，或由 E4B 原生支持）、文本与快速医疗互操作性资源（Fast Healthcare Interoperability Resources，FHIR）记录，以及智能体式工具调用（agentic tool calling）、代码生成（code generation）、依据锚定（grounding）和信息提取（extraction）。" loading="lazy" src="media/824a13a165469e726b276b69.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">2026 年 12 月 3 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-44">介绍 MedGemma 2：我们面向健康 AI 开发者、能力最强的开放模型（open model）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-45">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-46">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/">
+<div>
+<div>
+<img alt="示意图展示了一位用户与一个社交网络（social network）相连接，该网络中包含一位怀有隐秘动机的人；与此同时，用户通过聊天气泡向 AI 助手（AI assistant）咨询。这幅图说明，助手只能通过用户了解事件。" loading="lazy" src="media/d4749d4c52bd5ed3aab46362.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-48">2026 年 11 月 25 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-49">面向大语言模型助手（LLM Assistants）的可验证社会推理（Verifiable Social Reasoning）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-50">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-51">人机交互与可视化（Human-Computer Interaction and Visualization）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-52">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-53">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<div id="imageModal">
+<span>×</span>
+<span>❮</span>
+<span>❯</span>
+<div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiNGkij7rct7Ii2UuaeA0us81LjvU6hul2yyUzHiAABUT24GfmYU0RtoAtwhIr-0vgQKG_zQejwPCggvaU4ulk-sXdbxVeeDn-PeeZI9ccaT3hdeDzjIM0S3DoldUzKEsX7J7BGkoM8G14d_vPUTqFRtdUJ0yR-Mq8kWke-xVvL7VWMgr_NvfDaD1vUpA/s16000/image2.png" height="530" loading="lazy" src="media/7498f15e7046e180a7cc9f53.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgKjorngIdDFxJRDCG_doQd9MDZ1Ljca12Z_lZz1DUodErBFbFYgJi95fuSf1JR5A-sXpEa_w7iDbigjiBHD0J1cyR6L0t77_N9L5Hb2NU4ReizmUY79ca0CfqTx4uNleoNKv32PcHMV-SefK3UrK4EolSq6R_o0C0Z_aUvJnz_T0ioSGyDCqv-pGr61Q/s16000/image3.gif" height="530" loading="lazy" src="media/f5094cb1c54759441f6f2ba5.gif" width="760">
+</div>
+</div>
+</div>
+</div>
+</main>
+</article></main></body></html>

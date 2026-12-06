@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Google Research 研究博客 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-sources-latest-news-from-google-research-blog-google-research" class="back">← 专题目录</a><a href="https://research.google/blog/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Google Research 研究博客</span></h1>
+<p class="source-line">Google Research · 栏目快照</p><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-45"><span>近期研究有哪些文章入口？<span class="map-english" lang="en">Google Research</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-45"><span>模型与推理</span><span class="map-note">仅列文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-45"><span>承诺调优入口</span><span class="map-note">标题称无需标注推理过程即可训练推理模型</span></a></li><li><a class="map-leaf" href="#reading-59"><span>社会推理入口</span><span class="map-note">列出面向大语言模型助手的可验证社会推理文章</span></a></li><li><a class="map-leaf" href="#reading-65"><span>残差连接入口</span><span class="map-note">列出大幅增强 Transformer 残差连接的文章</span></a></li></ul></li><li><a class="map-branch" href="#reading-50"><span>健康与气候</span><span class="map-note">仅列文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-50"><span>MedGemma 2</span><span class="map-note">标题介绍面向健康 AI 开发者的开放模型</span></a></li><li><a class="map-leaf" href="#reading-55"><span>GenFocal 入口</span><span class="map-note">列出借助 GenFocal 认识气候风险的文章</span></a></li><li><a class="map-leaf" href="#reading-83"><span>CKM 风险入口</span><span class="map-note">标题涉及可穿戴设备风险画像与个性化指导</span></a></li></ul></li><li><a class="map-branch" href="#reading-68"><span>助手与协作</span><span class="map-note">仅列文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-68"><span>Duplex 演进入口</span><span class="map-note">标题涉及 Duplex 在 Gemini 中致电商家</span></a></li><li><a class="map-leaf" href="#reading-77"><span>团队协作入口</span><span class="map-note">列出 Antigravity 的 /teamwork 科学工程文章</span></a></li><li><a class="map-leaf" href="#reading-95"><span>敏捷审议入口</span><span class="map-note">标题讨论 AI 如何帮助人类界定灰色地带</span></a></li></ul></li><li><a class="map-branch" href="#reading-87"><span>语言与量子</span><span class="map-note">仅列文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-87"><span>语言探索入口</span><span class="map-note">列出借助 Language Explorer 探索各地语言的文章</span></a></li><li><a class="map-leaf" href="#reading-74"><span>量子游戏入口</span><span class="map-note">标题描述只有拥有量子计算机才能获胜的游戏</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">关注我们</span></p>
+<ul>
+<li>
+<a href="https://x.com/GoogleResearch" title="在 x 上关注我们">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/showcase/googleresearch/?viewAsMember=true" title="在 linkedin 上关注我们">
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/rss/" title="通过 rss 关注我们">
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div></div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/">
+<div>
+<div>
+<img alt="Tsallis Q 损失谱（Tsallis Q loss spectrum）示意图，展示其在 q=0 时的可验证奖励强化学习（RLVR）与 q=1 时的监督微调（SFT）之间的插值关系。" loading="lazy" src="media/0147e630df8642a40684cefb.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">2026 年 12 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-4">承诺调优（Commitment tuning）：无需标注的推理过程（annotated rationales）即可训练推理模型（reasoning models）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-7">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+<!-- blog label filter -->
+<div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<span>
+</span>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-8">年份</span><span id="expansion-panel-years"><span></span></span></h2>
+<div>
+<div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/2026">2026</a>
+</li>
+<li>
+<a href="https://research.google/blog/2025">2025</a>
+</li>
+<li>
+<a href="https://research.google/blog/2024">2024</a>
+</li>
+<li>
+<a href="https://research.google/blog/2023">2023</a>
+</li>
+<li>
+<a href="https://research.google/blog/2022">2022</a>
+</li>
+<li>
+<a href="https://research.google/blog/2021">2021</a>
+</li>
+<li>
+<a href="https://research.google/blog/2020">2020</a>
+</li>
+<li>
+<a href="https://research.google/blog/2019">2019</a>
+</li>
+<li>
+<a href="https://research.google/blog/2018">2018</a>
+</li>
+<li>
+<a href="https://research.google/blog/2017">2017</a>
+</li>
+<li>
+<a href="https://research.google/blog/2016">2016</a>
+</li>
+<li>
+<a href="https://research.google/blog/2015">2015</a>
+</li>
+<li>
+<a href="https://research.google/blog/2014">2014</a>
+</li>
+<li>
+<a href="https://research.google/blog/2013">2013</a>
+</li>
+<li>
+<a href="https://research.google/blog/2012">2012</a>
+</li>
+<li>
+<a href="https://research.google/blog/2011">2011</a>
+</li>
+<li>
+<a href="https://research.google/blog/2010">2010</a>
+</li>
+<li>
+<a href="https://research.google/blog/2009">2009</a>
+</li>
+<li>
+<a href="https://research.google/blog/2008">2008</a>
+</li>
+<li>
+<a href="https://research.google/blog/2007">2007</a>
+</li>
+<li>
+<a href="https://research.google/blog/2006">2006</a>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-9">标签</span><span id="expansion-panel-labels"><span></span></span></h2>
+<div>
+<div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-10"><a href="https://research.google/blog/label/algorithms-theory">算法与理论（Algorithms &amp; Theory）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-11"><a href="https://research.google/blog/label/climate-sustainability">气候与可持续发展（Climate &amp; Sustainability）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-12"><a href="https://research.google/blog/label/conferences-events">会议与活动</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-13"><a href="https://research.google/blog/label/data-management">数据管理（Data Management）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14"><a href="https://research.google/blog/label/data-mining-modeling">数据挖掘与建模（Data Mining &amp; Modeling）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-15"><a href="https://research.google/blog/label/distributed-systems-parallel-computing">分布式系统与并行计算（Distributed Systems &amp; Parallel Computing）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-16"><a href="https://research.google/blog/label/earth-ai">地球人工智能（Earth AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-17"><a href="https://research.google/blog/label/economics-electronic-commerce">经济学与电子商务（Economics &amp; Electronic Commerce）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-18"><a href="https://research.google/blog/label/education-innovation">教育创新（Education Innovation）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-19"><a href="https://research.google/blog/label/general-science">综合科学（General Science）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-20"><a href="https://research.google/blog/label/generative-ai">生成式 AI（Generative AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-21"><a href="https://research.google/blog/label/global">全球</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-22"><a href="https://research.google/blog/label/hardware-architecture">硬件与架构（Hardware &amp; Architecture）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-23"><a href="https://research.google/blog/label/health-bioscience">健康与生物科学（Health &amp; Bioscience）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24"><a href="https://research.google/blog/label/human-computer-interaction-and-visualization">人机交互与可视化（Human-Computer Interaction and Visualization）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25"><a href="https://research.google/blog/label/machine-intelligence">机器智能（Machine Intelligence）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26"><a href="https://research.google/blog/label/machine-perception">机器感知（Machine Perception）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-27"><a href="https://research.google/blog/label/machine-translation">机器翻译（Machine Translation）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-28"><a href="https://research.google/blog/label/mobile-systems">移动系统（Mobile Systems）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-29"><a href="https://research.google/blog/label/natural-language-processing">自然语言处理（Natural Language Processing）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-30"><a href="https://research.google/blog/label/networking">网络（Networking）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-31"><a href="https://research.google/blog/label/open-source-models-datasets">开源模型与数据集（Open Source Models &amp; Datasets）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-32"><a href="https://research.google/blog/label/photography">摄影</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-33"><a href="https://research.google/blog/label/product">产品</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-34"><a href="https://research.google/blog/label/programs">项目</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-35"><a href="https://research.google/blog/label/quantum">量子（Quantum）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-36"><a href="https://research.google/blog/label/rai-hct-highlights">RAI-HCT 精选</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-37"><a href="https://research.google/blog/label/responsible-ai">负责任的人工智能（Responsible AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-38"><a href="https://research.google/blog/label/robotics">机器人技术（Robotics）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-39"><a href="https://research.google/blog/label/security-privacy-and-abuse-prevention">安全、隐私与滥用防范（Security, Privacy and Abuse Prevention）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-40"><a href="https://research.google/blog/label/software-systems-engineering">软件系统与工程（Software Systems &amp; Engineering）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-41"><a href="https://research.google/blog/label/sound-accoustics">声音与声学（Sound &amp; Accoustics）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-42"><a href="https://research.google/blog/label/speech-processing">语音处理（Speech Processing）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-43"><a href="https://research.google/blog/label/year-in-review">年度回顾</a></span><a></a></li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- pass these values up to the parent template -->
+<section>
+<div>
+<div>
+<section>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/">
+<div>
+<div>
+<img alt="Tsallis Q 损失谱（Tsallis Q loss spectrum）示意图，展示其在 q=0 时的可验证奖励强化学习（RLVR）与 q=1 时的监督微调（SFT）之间的插值关系。" loading="lazy" src="media/0147e630df8642a40684cefb.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">2026 年 12 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-45">承诺调优（Commitment tuning）：无需标注的推理过程（annotated rationales）即可训练推理模型（reasoning models）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-46">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-48">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/">
+<div>
+<div>
+<img alt="展示 MedGemma 2（26B 混合专家模型（Mixture of Experts，MoE）和 E4B）在 4 个类别中能力的示意图：2D 成像（2D imaging）、临床音频（clinical audio，通过 MedASR 实现，或由 E4B 原生支持）、文本与快速医疗互操作性资源（Fast Healthcare Interoperability Resources，FHIR）记录，以及智能体式工具调用（agentic tool calling）、代码生成（code generation）、依据锚定（grounding）和信息提取（extraction）。" loading="lazy" src="media/824a13a165469e726b276b69.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">2026 年 12 月 3 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-50">介绍 MedGemma 2：我们面向健康 AI 开发者、能力最强的开放模型（open model）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-51">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-52">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-53">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/">
+<div>
+<div>
+<img alt="一幅从太空观看地球的图像，以繁星点点的天空为背景。许多红色、橙色和黄色的波浪状线条在大西洋中部和加勒比地区上空交织成团，展示了飓风和热带风暴的意大利面条模型路径（spaghetti model paths），带有一个 spi" loading="lazy" src="media/bbddef31a0ba0b9fe266a03e.jpg">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">2026 年 11 月 30 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-55">借助 GenFocal 更清晰地认识气候风险（climate risk）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-56">气候与可持续性（Climate &amp; Sustainability）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57">生成式 AI（Generative AI）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/">
+<div>
+<div>
+<img alt="示意图展示了一位用户与一个社交网络（social network）相连接，该网络中包含一位怀有隐秘动机的人；与此同时，用户通过聊天气泡向 AI 助手（AI assistant）咨询。这幅图说明，助手只能通过用户了解事件。" loading="lazy" src="media/d4749d4c52bd5ed3aab46362.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-58">2026 年 11 月 25 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-59">面向大语言模型助手（LLM Assistants）的可验证社会推理（Verifiable Social Reasoning）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-60">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-61">人机交互与可视化（Human-Computer Interaction and Visualization）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-62">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-63">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/supercharging-transformer-residual-connections/">
+<div>
+<div>
+<img alt="DeepCross 注意力（Attention）横幅" loading="lazy" src="media/aeeccff9c184be1e12dd0221.gif">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-64">2026 年 11 月 23 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-65">大幅增强 Transformer 的残差连接（residual connections）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">算法与理论（Algorithms &amp; Theory）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/how-google-duplex-evolved-to-also-call-businesses-for-you-in-gemini/">
+<div>
+<div>
+<img alt="插图展示了一段电话通话的音频波形（audio waveform）和一个用餐图标，它们通过 4 条彩色路径连接到 Gemini 的闪光图标；闪光图标周围环绕着日历、地图定位标记、电子邮件、收据和电话任务图标。" loading="lazy" src="media/9e13fd82d5496e5376a7d101.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-67">2026 年 11 月 20 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-68">Google Duplex 如何演进，进而也能在 Gemini 中为你致电商家</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71">自然语言处理（Natural Language Processing）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72">语音处理（Speech Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/a-game-you-cannot-win-unless-you-have-a-quantum-computer/">
+<div>
+<div>
+<img alt="量子幻方游戏（quantum magic square game）示意图展示了 Alice 和 Bob 如何测量共享的纠缠贝尔对（entangled Bell pairs），以填入相交的行与列中的单元格；旁边的柱状图将硬件实现的 98.3% 胜率与 88.9% 的经典上界（classical bound）进行了比较。" loading="lazy" src="media/3598cd8a3c7f4b7896528534.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-73">2026 年 11 月 19 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-74">一款只有拥有量子计算机（quantum computer）才能获胜的游戏</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-75">量子（Quantum）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/advancing-science-engineering-with-antigravitys-teamwork-feature/">
+<div>
+<div>
+<img alt="图片上的文字为“借助 Antigravity 的 /teamwork 加速发现”" loading="lazy" src="media/d4126bbe7a78f1323f413f8f.jpg">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-76">2026 年 11 月 13 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-77">借助 Antigravity 的 /teamwork 推动科学与工程进步</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-78">教育创新（Education Innovation）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-79">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-80">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-81">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/using-wearables-to-enable-cardiovascular-kidney-metabolic-ckm-risk-profiling-for-personalized-coaching/">
+<div>
+<div>
+<img alt="流程图和图表详细展示了一条机器学习流程（machine learning pipeline）SensorWM：它利用智能手表采集的生物指标（biometrics）估算健康年龄（health age），验证临床预后预测（clinical prognostics），模拟反事实指导路径（counterfactual coaching paths），并生成安全且符合偏好的生活方式方案。" loading="lazy" src="media/8d5a01222b7c220222fb818c.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">2026 年 11 月 11 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-83">利用可穿戴设备（wearables）开展心血管—肾脏—代谢（cardiovascular-kidney-metabolic，CKM）风险画像分析（risk profiling），以提供个性化指导（personalized coaching）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-84">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-85">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/exploring-the-worlds-languages-with-language-explorer/">
+<div>
+<div>
+<img alt="LanguageExplorer-hero" loading="lazy" src="media/52192b9ae4a002dc16a7bc80.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-86">2026 年 11 月 9 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-87">借助 Language Explorer 探索世界各地的语言</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-88">自然语言处理（Natural Language Processing）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-89">开源模型与数据集（Open Source Models &amp; Datasets）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/detecting-signs-of-hypertension-using-wearable-sensors/">
+<div>
+<div>
+<img alt="机器学习工作流程（machine learning workflow）示意图展示了如何利用可穿戴设备采集的光电容积描记（PPG）数据和加速度计（accelerometer）数据预测高血压评分（hypertension score）。" loading="lazy" src="media/621dba88135c037657e4fa63.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-90">2026 年 11 月 5 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-91">利用可穿戴传感器（wearable sensors）检测高血压（hypertension）的迹象</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-92">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-93">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/agile-deliberation-how-ai-helps-humans-define-the-gray-areas/">
+<div>
+<div>
+<img alt="一幅抽象艺术作品，左侧是流动的水彩晕染，右侧是几何形态的网络节点，两者由中央一道发光的光芒连接。" loading="lazy" src="media/a8bf627e0c99e93d0f44cf8f.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-94">2026 年 11 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-95">敏捷审议（Agile Deliberation）：人工智能（AI）如何帮助人类界定灰色地带</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-96">数据挖掘与建模（Data Mining &amp; Modeling）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-97">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-98">人机交互与可视化（Human-Computer Interaction and Visualization）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-99">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</section>
+</div>
+</div>
+<div>
+</div>
+</section>
+</main>
+</article></main></body></html>

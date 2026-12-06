@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Titans + MIRAS：帮助人工智能（AI）拥有长期记忆（long-term memory） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-titans-miras-helping-ai-have-long-term-memory" class="back">← 专题目录</a><a href="https://research.google/blog/titans-miras-helping-ai-have-long-term-memory/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Titans + MIRAS：帮助人工智能（AI）拥有长期记忆（long-term memory）</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-14"><span>Titans如何边运行边记忆？<span class="map-english" lang="en">Titans + MIRAS</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-14"><span>记忆如何接入</span><span class="map-note">深层记忆配合注意力</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>多层网络存记忆</span><span class="map-note">长期记忆采用多层感知机，区别于固定向量或矩阵。</span></a></li><li><a class="map-leaf" href="#reading-16"><span>摘要送入注意力</span><span class="map-note">过去数据压缩成摘要并纳入上下文，由注意力选择关注。</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>何时记住或遗忘</span><span class="map-note">惊异驱动选择性更新</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>梯度筛选新信息</span><span class="map-note">利用梯度这一内部误差信号，选择性更新长期记忆。</span></a></li><li><a class="map-leaf" href="#reading-22"><span>动量捕捉后续</span><span class="map-note">结合当前与过去惊异，保留单独看不惊异的相关后续信息。</span></a></li><li><a class="map-leaf" href="#reading-23"><span>衰减释放容量</span><span class="map-note">自适应权重衰减充当遗忘门，丢弃不再需要的信息。</span></a></li></ul></li><li><a class="map-branch" href="#reading-34"><span>MIRAS如何推广</span><span class="map-note">统一优化并探索新目标</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-34"><span>逐词元优化记忆</span><span class="map-note">学习键值映射，逐词元优化目标，并用保留门约束状态偏移。</span></a></li><li><a class="map-leaf" href="#reading-39"><span>YAAD缓和异常</span><span class="map-note">采用Huber损失，对偶发异常施加较温和惩罚。</span></a></li><li><a class="map-leaf" href="#reading-41"><span>MEMORA约束更新</span><span class="map-note">将记忆约束为概率映射，使状态更新受控且平衡。</span></a></li></ul></li><li><a class="map-branch" href="#reading-46"><span>实验支持到哪</span><span class="map-note">深度、效率与长文召回</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-46"><span>同规模加深记忆</span><span class="map-note">同规模比较中，更深记忆降低困惑度，长序列下仍保持性能。</span></a></li><li><a class="map-leaf" href="#reading-49"><span>性能兼顾线性推理</span><span class="map-note">优于所列同规模基线，同时保持并行训练与快速线性推理。</span></a></li><li><a class="map-leaf" href="#reading-51"><span>超过两百万词元</span><span class="map-note">Titans在BABILong优于所列基线，上下文可扩展至超过两百万词元。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<div>
+<section>
+<div>
+<div>
+<div>
+<div>
+<picture>
+<img alt="一幅插图：数据从数据库（database）和服务器堆栈（server stacks）流入中央的大脑，大脑内部有一枚标有 AI 的微芯片（microchip）。" loading="lazy" src="media/1c1175f6fcf8030b63f634c8.png">
+</picture>
+</div>
+</div>
+<div>
+</div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 12 月 4 日</span></p><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-3">Google Research：Ali Behrouz，学生研究员；Meisam Razaviyayn，资深研究员（Staff Researcher）；Vahab Mirrokni，副总裁兼 Google Fellow。</span></p></div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<section>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">我们介绍 Titans 架构（architecture）和 MIRAS 框架（framework）：它们让人工智能（AI）模型能够在运行过程中更新自身的核心记忆（core memory），从而大幅提升运行速度，并处理海量上下文（context）。</span></p>
+</div>
+</section>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-5">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6"><a href="https://arxiv.org/abs/2501.00663">Titans 论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-7"><a href="https://arxiv.org/pdf/2504.13173">MIRAS 论文</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-1705e08a">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-1705e08a" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-1705e08a">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">Transformer 架构（<a href="https://en.wikipedia.org/wiki/Transformer_(deep_learning)">Transformer architecture</a>）通过引入注意力（<a href="https://en.wikipedia.org/wiki/Attention_%28machine_learning%29">attention</a>），彻底改变了序列建模（<a href="https://medium.com/machine-learning-basics/sequence-modelling-b2cdf244c233">sequence modeling</a>）。注意力是一种让模型回看先前输入、优先关注相关输入数据的机制。然而，计算成本（computational cost）会随序列长度急剧增加，这限制了基于 Transformer 的模型扩展到极长上下文（context）的能力，例如理解完整文档或开展基因组分析（genomic analysis）所需的上下文。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-9">研究界探索了多种解决思路，例如高效的线性循环神经网络（linear <a href="https://www.d2l.ai/chapter_recurrent-modern/index.html">recurrent neural networks</a>，RNNs），以及 <a href="https://arxiv.org/pdf/2405.21060">Mamba-2</a> 这样的状态空间模型（<a href="https://huggingface.co/blog/lbourdois/get-on-the-ssm-train">state space models</a>，SSMs）。这些模型通过将上下文（context）压缩到固定大小，实现快速的线性扩展（linear scaling）。然而，这种固定大小的压缩无法充分捕捉极长序列中的丰富信息。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-10">在 <a href="https://arxiv.org/abs/2501.00663">Titans</a> 和 <a href="https://arxiv.org/pdf/2504.13173">MIRAS</a> 这 2 篇新论文中，我们提出了一种架构（architecture）和一套理论蓝图（theoretical blueprint），将循环神经网络（RNNs）的速度与 Transformer 的准确性结合起来。Titans 是具体的架构（工具），MIRAS 则是用于推广这些方法的理论框架（theoretical framework）（蓝图）。两者共同推进了测试时记忆（test-time memorization）这一概念：人工智能（AI）模型在运行过程中，借助更强大的“惊异”度量（“surprise” metrics）（即出乎预期的信息），维持长期记忆（long-term memory），而无需专门进行离线重新训练（offline retraining）。</span><a><i></i></a><a><i></i></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">Titans 展示了 MIRAS 框架（framework）如何推动向实时适应（real-time adaptation）的实质性转变。这种架构（architecture）并非将信息压缩到静态状态（static state）中，而是在数据不断流入时主动学习并更新自身参数（parameters）。这一关键机制使模型能够立即将新的具体细节纳入自身的核心知识（core knowledge）。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-12">Titans：即时学习新上下文（context）</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-13">一个有效的学习系统（learning system）需要彼此独立又相互关联的记忆模块（memory modules），这与人脑将短期记忆（short-term memory）和长期记忆（long-term memory）分开的方式相呼应。<a href="https://research.google/blog/introducing-nested-learning-a-new-ml-paradigm-for-continual-learning/" class="reference" title="human brain's separation of short-term and long-term memory">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">注意力机制（attention mechanisms）擅长提供精确的短期记忆（short-term memory），而 Titans 引入了一种新颖的神经长期记忆模块（neural <a href="https://arxiv.org/abs/2306.07174#:~:text=LongMem%20can:%20*%20Memorize%20long%20past%20context,Yan%20*%20Jianfeng%20Gao%20*%20Furu%20Wei">long-term memory module</a>）。与传统循环神经网络（RNNs）中固定大小的向量或矩阵记忆（vector or matrix memory）不同，这个模块以深度神经网络（deep neural network）的形式工作，具体而言，是一个多层感知机（<a href="https://en.wikipedia.org/wiki/Multilayer_perceptron">multi-layer perceptron</a>）。这一记忆模块的表达能力（expressive power）显著更强，使模型能够在不丢失重要上下文（context）的情况下，对大量信息进行总结。模型不只是在做笔记；它是在理解整个故事，并将其融会贯通。</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-15">关键在于，Titans 并不只是被动地存储数据。它会主动学习如何识别并保留贯穿整个输入、将词元（tokens）联系起来的重要关系和概念主题（conceptual themes）。这一能力的一个关键要素，是我们所说的“惊异度量”（“surprise metric”）。在人类心理学（human psychology）中，我们知道，人们会迅速而轻易地忘记常规的、符合预期的事件，却会记住打破惯常模式的事——出乎预期、令人惊讶或带有强烈情绪的事件。</span><i></i></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="一张展示神经架构（neural architecture）的示意图，包含 3 层：上下文记忆（Contextual Memory）（学习）、核心（Core）（上下文学习（in-context learning））和持久记忆（Persistent Memory）（固定权重（fixed weights））。" media="(min-width: 768px)" srcset="media/5d06ed50f1b26e3da6e2461e.png" type="image/png"></source>
+<img alt="一张展示神经架构（neural architecture）的示意图，包含 3 层：上下文记忆（Contextual Memory）（学习）、核心（Core）（上下文学习（in-context learning））和持久记忆（Persistent Memory）（固定权重（fixed weights））。" loading="lazy" src="media/5d06ed50f1b26e3da6e2461e.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">Titans（MAC）架构（architecture）概览。它使用长期记忆（long-term memory）压缩过去的数据，随后将摘要纳入上下文（context），并传递给注意力（attention）。注意力随后可以决定是否需要关注过去信息的摘要。</span></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">在 Titans 中，“惊异度量”（“surprise metric”）指的是模型检测到：它当前记住的内容与新输入所传达的内容之间存在较大差异。</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-18">低惊异度（Low surprise）：如果新词是“猫”（“cat”），而模型的记忆状态（memory state）已经预期会出现一个动物词，那么梯度（gradient）（惊异度）就很低。模型可以放心地跳过，不将“猫”这个词记入其永久的长期状态（long-term state）。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-19">高惊异度（High surprise）：如果模型的记忆状态（memory state）正在概括一份严肃的财务报告，而新输入是一张香蕉皮的图片（这一出乎预期的事件），那么梯度（gradient）（惊异度）就会非常高。这表明新输入很重要或存在异常，必须优先将其永久存储在长期记忆模块（long-term memory module）中。</span><i></i></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-20">模型利用这一内部误差信号（internal error signal）（即梯度（gradient）），在数学上表达出这样的意思：“这出乎预期，而且很重要！”这使 Titans 架构（architecture）能够有选择地更新长期记忆（long-term memory），只纳入最新颖、最能打破当前上下文（context）的信息，从而让整个过程保持快速、高效。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">Titans 通过引入 2 个关键要素，进一步完善了这一机制：</span></p><ol><li><span class="zh-trans" lang="zh-CN" id="reading-22">动量（Momentum）：模型同时考虑“瞬时惊异”（“momentary surprise”）（当前输入）和“过去的惊异”（“past surprise”）（近期的上下文信息流（context flow））。这确保了相关的后续信息也能被捕捉，即使这些词元（tokens）单独来看并不令人惊异。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-23">遗忘（Forgetting）（权重衰减（weight decay））：为了在处理极长序列时管理记忆的有限容量，Titans 采用了一种自适应权重衰减机制（adaptive weight decay mechanism）。它充当遗忘门（forgetting gate），让模型能够丢弃不再需要的信息。</span><i></i></li></ol>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-24">MIRAS：序列建模（sequence modeling）的统一视角</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">序列建模（sequence modeling）中的每一次重大突破——从现代 Transformer 到新一代快如闪电的线性循环神经网络（linear RNNs）——在底层本质上都是同一种东西：一个高度复杂的联想记忆模块（<a href="https://www.geeksforgeeks.org/computer-organization-architecture/associative-memory/">associative memory</a> module）。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-26">因此，MIRAS 的独特性和实用性，来自它看待人工智能建模（AI modeling）的方式。它看到的并非各式各样的架构（architectures），而是解决同一个问题的不同方法：如何高效地将新信息与旧记忆结合起来，同时不让核心概念被遗忘。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-27">MIRAS 通过 4 项关键设计选择来定义一个序列模型（sequence model）：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-28">记忆架构（Memory architecture）：存储信息的结构，例如向量（vector）、矩阵（matrix），或像 Titans 中那样的深层多层感知机（deep multi-layer perceptron）。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-29">注意偏置（Attentional bias）：模型所优化的内部学习目标（internal learning objective），它决定模型优先关注什么。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-30">保留门（Retention gate）：记忆正则化器（memory regularizer）。MIRAS 将“遗忘机制”（“forgetting mechanisms”）重新解释为特定形式的正则化（<a href="https://dev.to/nareshnishad/day-27-regularization-techniques-for-large-language-models-llms-4af3">regularization</a>），用来平衡学习新信息与保留过去知识。</span><i></i><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-31">记忆算法（Memory algorithm）：用于更新记忆的优化算法（optimization algorithm）。</span><i></i></li></ul>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<video controls="" preload="none">
+<source src="https://storage.googleapis.com/gweb-research2023-media/media/MIRAS_Framework_Animation.mp4"></source>
+</video>
+<div aria-label="视频播放/暂停">
+<div><span class="zh-trans" lang="zh-CN" id="reading-32">播放静音循环视频 暂停静音循环视频</span><span></span><span></span></div>
+<div>
+</div>
+</div>
+<div aria-label="视频静音/取消静音">
+<div><span class="zh-trans" lang="zh-CN" id="reading-33">取消视频静音 将视频静音</span><span></span><span></span></div>
+<div>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>
+</svg>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-34">MIRAS 框架（framework）概览。在 MIRAS 框架中，我们的目标是学习一种联想记忆（associative memory），建立键（keys）与值（values）之间的映射。对于每个词元（token），记忆模块（memory module）都会在内部优化其自身的注意偏置（attentional bias），同时使用保留门（retention gate），确保它不偏离过去的状态。优化过程通过基于梯度的优化器（gradient-based optimizer）完成。</span></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-35">超越均方误差（mean squared error）范式</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">现有成功的序列模型（sequence models）几乎全部都在偏置（bias）和保留（retention）这两个方面依赖均方误差（<a href="https://en.wikipedia.org/wiki/Mean_squared_error">mean squared error</a>，MSE）或点积相似度（<a href="https://medium.com/advanced-deep-learning/understanding-vector-similarity-b9c10f7506de">dot-product similarity</a>）。这种依赖可能使模型对异常值（outliers）敏感，并限制其表达能力（expressive power）。</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-37">MIRAS 提供了一个生成式框架（generative framework），借助优化（optimization）和统计学（statistics）领域的文献，探索更丰富的设计空间（design space），从而超越这一局限。这使得构建采用非欧几里得目标与正则化（<a href="https://en.wikipedia.org/wiki/Non-Euclidean_geometry">non-Euclidean objectives</a> and regularization）的新颖架构（architectures）成为可能。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-38">借助 MIRAS，我们创建了 3 个具体的无注意力模型（attention-free models）：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-39">YAAD：我们设计的这一 MIRAS 变体（variant），对重大错误或“异常值”（“outliers”）（例如大篇幅文档中的单个拼写错误）不那么敏感。它对错误采用较温和的数学惩罚（math penalty）（Huber 损失（<a href="https://en.wikipedia.org/wiki/Huber_loss">Huber loss</a>）），因此不会对偶发问题反应过度。这使模型在输入数据杂乱或不一致时更具稳健性（robustness）。</span><i></i><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-40">MONETA：这个模型探索采用更复杂、更严格的数学惩罚（mathematical penalties）（称为广义范数（<a href="https://en.wikipedia.org/wiki/Norm_(mathematics)">generalized norms</a>））。它研究的是：在模型关注什么和遗忘什么这两个方面都采用这些更严谨的规则，能否在整体上带来一个更强大、更稳定的长期记忆系统（long-term memory system）。</span><i></i><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-41">MEMORA：该模型通过强制其记忆（memory）像严格的概率映射（probability map）一样运作，力求实现尽可能高的记忆稳定性（memory stability）。借助这一约束，它确保每次更新记忆状态（memory state）时，变化都受到控制并保持平衡。这保证了整合新信息的过程清晰、稳定。现有成功的序列模型（sequence model）几乎都在偏置（bias）和保留（retention）这两个方面依赖均方误差（<a href="https://en.wikipedia.org/wiki/Mean_squared_error">mean squared error</a>，MSE）或点积相似度（<a href="https://medium.com/advanced-deep-learning/understanding-vector-similarity-b9c10f7506de">dot-product similarity</a>）。这种依赖可能使模型对离群值（outlier）敏感，并限制其表达能力（expressive power）。</span><i></i><a></a><a></a></li></ul>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-42">实验与结果</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">我们将 Titans 以及 MIRAS 的变体（variant）（YAAD、MONETA、MEMORA）与领先的架构（architecture）进行了严格比较，其中包括 <a href="https://arxiv.org/abs/2003.04974">Transformer++</a>、<a href="https://arxiv.org/pdf/2405.21060">Mamba-2</a> 和 <a href="https://arxiv.org/pdf/2412.06464">Gated DeltaNet</a>。我们还通过在基因组建模（genomic modeling）（DNA）和时间序列预测（time-series forecasting）任务上测试 Titans，进一步验证了其通用性（versatility），证明该架构能够有效泛化到文本之外的领域。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-44">在标准语言建模（language modeling）数据集（C4、<a href="https://huggingface.co/datasets/Salesforce/wikitext">WikiTex</a>t）和零样本推理（zero-shot reasoning）任务（<a href="https://arxiv.org/abs/1905.07830">HellaSwag</a>、PIQA）中，我们的模型始终表现出更高的准确率（accuracy）和困惑度（<a href="https://en.wikipedia.org/wiki/Perplexity">perplexity</a>，衡量大语言模型（LLM）在看到一段文本时有多么意外的指标）。<a href="https://c4model.com/" class="reference" title="C4">↗</a><a href="https://medium.com/@hetzer2807/zero-shot-reasoning-unleashed-the-magic-of-large-language-models-4e877dfe470e" class="reference" title="zero-shot reasoning tasks">↗</a></span><a></a><a></a><a></a><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-45">深层记忆（deep memory）的力量</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">消融研究（ablation study）清楚地表明，记忆架构（memory architecture）的深度至关重要。在比较规模相同但深度不同的长期记忆模块（long-term memory module）时，记忆层次更深的模块在语言建模（language modeling）中始终能实现更低的困惑度（perplexity）。此外，它们还表现出更好的扩展特性（scaling property），在序列长度（sequence length）显著增加时仍能保持性能。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="2 张折线图显示，在 360M 和 760M 参数规模（parameter scale）下，随着序列长度（sequence length）增加，LMM 和 MM 模型的困惑度（perplexity）始终低于 Mamba。" media="(min-width: 768px)" srcset="media/a97a6a20b0fffe45e68b4399.png" type="image/png"></source>
+<img alt="2 张折线图显示，在 360M 和 760M 参数规模（parameter scale）下，随着序列长度（sequence length）增加，LMM 和 MM 模型的困惑度（perplexity）始终低于 Mamba。" loading="lazy" src="media/a97a6a20b0fffe45e68b4399.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-47">在 360M 和 760M 参数规模（parameter scale）下，记忆深度（memory depth）对困惑度（perplexity）的影响。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-48">语言建模（language modeling）与效率</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">在语言建模（language modeling）和常识推理（commonsense reasoning）任务中，Titans 架构（architecture）的表现优于规模相当的当前最先进的线性循环模型（linear recurrent model）（例如 Mamba-2 和 Gated DeltaNet）及 Transformer++ 基线（baseline）。新的 MIRAS 变体（variant）（MONETA、YAAD、MEMORA）相较于这些基线也实现了性能提升，验证了探索稳健的非均方误差（non-MSE）优化机制（optimization mechanism）的益处。重要的是，这些模型仍能保持高效、可并行化的训练（parallelizable training），以及快速的线性推理（linear inference）速度。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-50">超长上下文召回（extreme long-context recall）</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-51">这些新架构（architecture）最显著的优势，是能够处理极长的上下文（context）。BABILong 基准测试（benchmark）凸显了这一点：这项任务要求根据分布在极长文档中的事实进行推理（reasoning）。在这一充满挑战的场景中，尽管 Titans 的参数（parameter）数量少得多，其表现仍优于所有基线（baseline），包括 GPT-4 这样规模极大的模型。Titans 还进一步展示了有效扩展至超过 2 million 个词元（token）的上下文窗口（context window）的能力。<a href="https://github.com/booydar/babilong" class="reference" title="BABILong benchmark">↗</a></span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="折线图显示，与 GPT-4、Mamba-FT 和其他模型相比，随着序列长度（sequence length）增加，Titans (MAC)-FT 始终保持更高的准确率（accuracy）。" media="(min-width: 768px)" srcset="media/60239e447d4b51db7ac09153.png" type="image/png"></source>
+<img alt="折线图显示，与 GPT-4、Mamba-FT 和其他模型相比，随着序列长度（sequence length）增加，Titans (MAC)-FT 始终保持更高的准确率（accuracy）。" loading="lazy" src="media/60239e447d4b51db7ac09153.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-52">Titans 在超长上下文推理（extreme long-context reasoning）中的表现。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-53">结论</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">Titans 和 MIRAS 框架（framework）的提出，标志着序列建模（sequence modeling）取得了重大进展。这些方法采用深度神经网络（deep neural network）作为记忆模块（memory module），让模块在数据不断输入的过程中学习如何记忆，从而克服了固定大小的循环状态（recurrent state）的局限。此外，MIRAS 提供了强有力的理论统一（theoretical unification），揭示了在线优化（online optimization）、联想记忆（associative memory）与架构设计（architectural design）之间的联系。通过超越标准的欧几里得范式（Euclidean paradigm），这项研究为新一代序列模型（sequence model）打开了大门，使其能够将循环神经网络（RNN）的效率与长上下文人工智能（long-context AI）时代所需的表达能力（expressive power）结合起来。</span></p>
+</div>
+</div>
+</section>
+</div>
+<section>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-55"><a href="https://research.google/blog/label/generative-ai">生成式 AI（Generative AI）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-56"><a href="https://research.google/blog/label/machine-intelligence">机器智能（Machine Intelligence）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57"><a href="https://research.google/blog/label/natural-language-processing">自然语言处理（Natural Language Processing）</a></span><a></a></li>
+</ul>
+</section>
+<section aria-label="脚注列表">
+<ol>
+</ol>
+</section>
+</div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-58">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-59"><a href="https://arxiv.org/abs/2501.00663">Titans 论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-60"><a href="https://arxiv.org/pdf/2504.13173">MIRAS 论文</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-d606a28f">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/titans-miras-helping-ai-have-long-term-memory/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-d606a28f" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-d606a28f">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-61">其他值得关注的文章</span></h2>
+</div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/">
+<div>
+<div>
+<img alt="Tsallis Q 损失谱（Tsallis Q loss spectrum）示意图，展示其在 q=0 时的可验证奖励强化学习（RLVR）与 q=1 时的监督微调（SFT）之间的插值关系。" loading="lazy" src="media/0147e630df8642a40684cefb.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-62">2026 年 12 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-63">承诺调优（Commitment tuning）：无需标注的推理过程（annotated rationales）即可训练推理模型（reasoning models）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-64">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-65">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/">
+<div>
+<div>
+<img alt="展示 MedGemma 2（26B 混合专家模型（Mixture of Experts，MoE）和 E4B）在 4 个类别中能力的示意图：2D 成像（2D imaging）、临床音频（clinical audio，通过 MedASR 实现，或由 E4B 原生支持）、文本与快速医疗互操作性资源（Fast Healthcare Interoperability Resources，FHIR）记录，以及智能体式工具调用（agentic tool calling）、代码生成（code generation）、依据锚定（grounding）和信息提取（extraction）。" loading="lazy" src="media/824a13a165469e726b276b69.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-67">2026 年 12 月 3 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-68">介绍 MedGemma 2：我们面向健康 AI 开发者、能力最强的开放模型（open model）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/">
+<div>
+<div>
+<img alt="一幅从太空观看地球的图像，以繁星点点的天空为背景。许多红色、橙色和黄色的波浪状线条在大西洋中部和加勒比地区上空交织成团，展示了飓风和热带风暴的意大利面条模型路径（spaghetti model paths），带有一个 spi" loading="lazy" src="media/bbddef31a0ba0b9fe266a03e.jpg">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-72">2026 年 11 月 30 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-73">借助 GenFocal 更清晰地认识气候风险（climate risk）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-74">气候与可持续性（Climate &amp; Sustainability）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-75">生成式 AI（Generative AI）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<div id="imageModal">
+<span>×</span>
+<span>❮</span>
+<span>❯</span>
+<div>
+<div>
+<img alt="Titans-1-概览" loading="lazy" src="media/3ca493760e363c78481bed5f.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-76">Titans（MAC）架构（architecture）概览。它使用长期记忆（long-term memory）压缩过去的数据，随后将摘要纳入上下文（context），并传递给注意力（attention）。注意力随后可以决定是否需要关注过去信息的摘要。</span></p>
+</div>
+</div>
+<div>
+<img alt="Titans-4-性能2" loading="lazy" src="media/cd7bc442086d9c4559f697f7.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-77">Titans 在超长上下文推理（extreme long-context reasoning）中的表现。</span><i></i></p>
+</div>
+</div>
+<div>
+<img alt="Titans-3-性能1" loading="lazy" src="media/d75c234d4e96b24c7e010f3f.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-78">在 360M 和 760M 参数规模（parameter scale）下，记忆深度（memory depth）对困惑度（perplexity）的影响。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</article></main></body></html>

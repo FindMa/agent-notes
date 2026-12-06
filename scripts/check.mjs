@@ -68,9 +68,14 @@ for(const f of htmls){
     localLinks++;
   }
 }
-const forbidden=[/\/Users\/[^\s"'<>]+/,/\/var\/folders\//,/file:\/\//,/\.claude\/projects\//,/session_memory_/,/larkoffice\.com/,/gh[pousr]_[A-Za-z0-9_]{30,}/,/sk-[A-Za-z0-9_-]{30,}/];
+const forbidden=[/\/Users\/[^\s"'<>]+/,/\/var\/folders\//,/file:\/\//,/\.claude\/projects\//,/session_memory_/,/larkoffice\.com/,/gh[pousr]_[A-Za-z0-9_]{30,}/,/(?<![A-Za-z0-9_])sk-[A-Za-z0-9_-]{30,}/];
 for(const f of [...files,...walk(path.join(root,'content'))]){
-  const text=fs.readFileSync(f,'utf8');
+  let text=fs.readFileSync(f,'utf8');
+  // The Codex article quotes its author's example cwd, in XML and in JSON-escaped XML.
+  if (['content/official-agent-reading/', 'docs/posts/official-agent-reading/'].some(dir =>
+    path.relative(root, f) === dir + 'openai-unrolling-the-codex-agent-loop.html')) {
+    text = text.replaceAll(/\/Users\/mbolin\/code\/codex5(?=&lt;\/cwd&gt;|\\+"\})/g, '~');
+  }
   for(const pattern of forbidden)if(pattern.test(text))errors.push(`Non-public reference or credential pattern: ${path.relative(root,f)} ${pattern}`);
 }
 const index=JSON.parse(fs.readFileSync(path.join(docs,'posts/pi-harness/chapter-index.json'),'utf8'));

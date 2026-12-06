@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>使用评测（Evals）系统地测试智能体（agent）技能（Skills） | OpenAI Developers · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-testing-agent-skills-systematically-with-evals" class="back">← 专题目录</a><a href="https://developers.openai.com/blog/eval-skills" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">使用评测（Evals）系统地测试智能体（agent）技能（Skills） | OpenAI Developers</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-8"><span>如何验证技能改进与回归？<span class="map-english" lang="en">Evals</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-8"><span>定义成功</span><span class="map-note">先固定可衡量的标准</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-8"><span>评测闭环</span><span class="map-note">提示词经记录运行、检查项，得到可长期比较的分数</span></a></li><li><a class="map-leaf" href="#reading-17"><span>精简必过项</span><span class="map-note">清单聚焦必须通过的行为，不将每项偏好都写成规则</span></a></li><li><a class="map-leaf" href="#reading-18"><span>组合检查标准</span><span class="map-note">示例结合安装命令、文件检查与结构化风格量规</span></a></li></ul></li><li><a class="map-branch" href="#reading-21"><span>检验技能触发</span><span class="map-note">覆盖应触发与误触发</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-21"><span>名称与描述信号</span><span class="map-note">名称和描述是判断是否调用技能、何时注入正文的主要信号</span></a></li><li><a class="map-leaf" href="#reading-47"><span>小型提示词集</span><span class="map-note">单项技能用10–20个提示词即可早期暴露回归</span></a></li><li><a class="map-leaf" href="#reading-54"><span>加入阴性对照</span><span class="map-note">纳入should_trigger=false用例，发现误建新项目</span></a></li></ul></li><li><a class="map-branch" href="#reading-60"><span>记录行为证据</span><span class="map-note">从执行轨迹解释失败</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-60"><span>结构化事件流</span><span class="map-note">启用--json后，标准输出成为结构化事件组成的JSONL流</span></a></li><li><a class="map-leaf" href="#reading-72"><span>按序追查命令</span><span class="map-note">命令执行按序记录为item.*事件，失败可查原始轨迹</span></a></li><li><a class="map-leaf" href="#reading-91"><span>监测重复执行</span><span class="map-note">统计command_execution条目，识别循环与重复命令</span></a></li></ul></li><li><a class="map-branch" href="#reading-75"><span>补充定性评分</span><span class="map-note">规则不足时引入量规</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-75"><span>文件检查边界</span><span class="map-note">文件存在性与命令计数难覆盖组件结构和样式约定</span></a></li><li><a class="map-leaf" href="#reading-80"><span>约束评分格式</span><span class="map-note">--output-schema将最终响应约束为指定JSON Schema</span></a></li><li><a class="map-leaf" href="#reading-97"><span>按风险加重检查</span><span class="map-note">先用快速检查解释行为，重检查仅在降低风险时加入</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content blog-prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">当你迭代 Codex 这类智能体（agent）的技能（skill）时，很难判断自己究竟是在改进技能，还是仅仅改变了它的行为。一个版本感觉更快，另一个版本似乎更可靠，接着某个回归问题（regression）就悄然出现了：技能没有触发、跳过了某个必需步骤，或留下了多余的文件。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">从本质上说，技能（skill）是为大语言模型（LLM）组织起来的一组提示词（prompts）和指令（instructions）。要持续改进一项技能，最可靠的方法，就是像评估大语言模型应用中的任何其他提示词一样评估它。<a href="https://developers.openai.com/codex/build-skills" class="reference" title="organized collection of prompts and instructions">↗</a><a href="https://platform.openai.com/docs/guides/evaluation-best-practices" class="reference" title="any other prompt for LLM applications">↗</a></span><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">评测（Evals，是 evaluations 的简称）用于检查模型的输出，以及它为生成这些输出而采取的步骤，是否符合你的预期。评测让你不必问“这样感觉更好吗？”（或依赖直觉），而是可以提出具体问题，例如：</span><em></em><em></em></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5">智能体（agent）是否调用了该技能（skill）？</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6">它是否运行了预期的命令（commands）？</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-7">它生成的输出是否遵循了你重视的规范（conventions）？</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">具体来说，一次评测（eval）就是：一个提示词（prompt）→ 一次记录下来的运行（captured run，包含执行轨迹 trace 和产物 artifacts）→ 一小组检查项（checks）→ 一个可用于长期比较的分数（score）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-9">在实践中，智能体（agent）技能（skills）的评测（evals）很像轻量级端到端测试（end-to-end tests）：运行智能体，记录发生了什么，再根据一小组规则为结果评分。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-10">本文将介绍一种使用 Codex 完成这项工作的清晰方法：先定义成功的标准，再加入确定性检查（deterministic checks）和基于评分量规的评分（rubric-based grading），让改进（以及回归问题 regressions）都清晰可见。</span></p>
+<h2 id="1-define-success-before-you-write-the-skill"><span class="zh-trans" lang="zh-CN" id="reading-11">1. 在编写技能（skill）之前，先定义成功的标准</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-12">在编写技能（skill）本身之前，先用实际可衡量的标准写下“成功”意味着什么。一个有用的思路是将检查项分成几个类别：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-13">结果目标（Outcome goals）：任务是否完成？应用能否运行？</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14">过程目标（Process goals）：Codex 是否调用了技能（skill），并按你的预期使用工具、执行步骤？</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-15">风格目标（Style goals）：输出是否遵循了你要求的规范（conventions）？</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-16">效率目标（Efficiency goals）：它是否在没有反复折腾（thrashing，例如执行不必要的命令或消耗过多词元 token）的情况下达成目标？</span><strong></strong></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">让这份清单保持精简，并聚焦于必须通过的检查项。目标并不是一开始就把每一项偏好都写成规则，而是明确你最关心的那些行为。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">例如，本文的指南评估的是一项用于搭建演示应用（demo app）的技能（skill）。其中一些检查项非常具体：它是否运行了 <code>npm install</code>？是否创建了 <code>package.json</code>？指南将这些检查项与结构化的风格评分量规（style rubric）结合起来，用于评估规范（conventions）和布局（layout）。</span><code></code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">这样的组合是有意为之。你需要的是快速、有针对性的信号，让具体的回归问题（regressions）尽早显现，而不是在最后只得到一个通过或失败的判定。</span></p>
+<h2 id="2-create-the-skill"><span class="zh-trans" lang="zh-CN" id="reading-20">2. 创建技能（skill）</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-21">Codex 技能（skill）是一个目录，其中包含 <code>SKILL.md</code> 文件，以及可选的资源和脚本。SKILL.md 文件以 YAML 前置元数据（YAML front matter，包含 <code>name</code>、<code>description</code>）开头，随后是定义技能行为的 Markdown 指令。名称和描述的重要性比乍看之下更高。它们是 Codex 用来决定是否调用该技能，以及何时将 SKILL.md 的其余内容注入智能体（agent）上下文（context）的主要信号。如果名称和描述含糊不清，或承载了过多含义，技能就无法可靠地触发。</span><code></code><code></code><code></code><em></em><em></em><code>SKILL.md</code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-22">最快的入门方式是使用 Codex 内置的技能创建器（skill creator，它本身也是一项技能）。它会引导你完成以下内容：<a href="https://github.com/openai/skills/tree/main/skills/.system/skill-creator" class="reference" title="which itself is also a skill">↗</a></span><a></a></p>
+<pre><code><span><span>$skill-creator</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-23">创建器会询问这项技能（skill）做什么、应在何时触发，以及它是仅包含指令（instruction-only），还是由脚本支持（script-backed）（默认建议采用仅包含指令的方式）。要进一步了解如何创建技能，请参阅文档。<a href="https://developers.openai.com/codex/build-skills#create-a-skill" class="reference" title="check out the documentation">↗</a></span><a></a></p>
+<h3 id="a-sample-skill"><span class="zh-trans" lang="zh-CN" id="reading-24">示例技能（skill）</span><strong></strong></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">本文使用了一个刻意保持极简的示例：一项以可预测、可重复的方式搭建小型 React 演示应用（demo app）的技能（skill）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-26">这项技能（skill）将：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-27">使用 Vite 的 React + TypeScript 模板搭建项目骨架（scaffold）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-28">采用官方 Vite 插件（plugin）方案配置 Tailwind CSS</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-29">强制采用精简、一致的文件结构（file structure）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-30">明确“完成定义（definition of done）”，让成功与否易于评估</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-31">下面是一份简短的草稿，你可以将其粘贴到以下任一位置：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-32"><code>.codex/skills/setup-demo-app/SKILL.md</code>（仓库作用域 repo-scoped），或</span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-33"><code>~/.codex/skills/setup-demo-app/SKILL.md</code>（用户作用域 user-scoped）。</span><code></code></li>
+</ul>
+<pre><code><span><span>---</span></span>
+<span><span>name</span><span>: </span><span>setup-demo-app</span></span>
+<span><span>description</span><span>: </span><span>Scaffold a Vite + React + Tailwind demo app with a small, consistent project structure.</span></span>
+<span><span>---</span></span>
+<span></span>
+<span><span>## When to use this</span></span>
+<span></span>
+<span><span>Use when you need a fresh demo app for quick UI experiments or reproductions.</span></span>
+<span></span>
+<span><span>## What to build</span></span>
+<span></span>
+<span><span>Create a Vite React TypeScript app and configure Tailwind. Keep it minimal.</span></span>
+<span></span>
+<span><span>Project structure after setup:</span></span>
+<span></span>
+<span><span>-</span><span> src/</span></span>
+<span><span>  -</span><span> main.tsx (entry)</span></span>
+<span><span>  -</span><span> App.tsx (root UI)</span></span>
+<span><span>  -</span><span> components/</span></span>
+<span><span>    -</span><span> Header.tsx</span></span>
+<span><span>    -</span><span> Card.tsx</span></span>
+<span><span>  -</span><span> index.css (Tailwind import)</span></span>
+<span><span>-</span><span> index.html</span></span>
+<span><span>-</span><span> package.json</span></span>
+<span></span>
+<span><span>Style requirements:</span></span>
+<span></span>
+<span><span>-</span><span> TypeScript components</span></span>
+<span><span>-</span><span> Functional components only</span></span>
+<span><span>-</span><span> Tailwind classes for styling (no CSS modules)</span></span>
+<span><span>-</span><span> No extra UI libraries</span></span>
+<span></span>
+<span><span>## Steps</span></span>
+<span></span>
+<span><span>1.</span><span> Scaffold with Vite using the React TS template:</span></span>
+<span><span>   npm create vite@latest demo-app -- --template react-ts</span></span>
+<span></span>
+<span><span>2.</span><span> Install dependencies:</span></span>
+<span><span>   cd demo-app</span></span>
+<span><span>   npm install</span></span>
+<span></span>
+<span><span>3.</span><span> Install and configure Tailwind using the Vite plugin.</span></span>
+<span><span>   -</span><span> npm install tailwindcss @tailwindcss/vite</span></span>
+<span><span>   -</span><span> Add the tailwind plugin to vite.config.ts</span></span>
+<span><span>   -</span><span> In src/index.css, replace contents with:</span></span>
+<span><span>     @import "tailwindcss";</span></span>
+<span></span>
+<span><span>4.</span><span> Implement the minimal UI:</span></span>
+<span><span>   -</span><span> Header: app title and short subtitle</span></span>
+<span><span>   -</span><span> Card: reusable card container</span></span>
+<span><span>   -</span><span> App: render Header + 2 Cards with placeholder text</span></span>
+<span></span>
+<span><span>## Definition of done</span></span>
+<span></span>
+<span><span>-</span><span> npm run dev starts successfully</span></span>
+<span><span>-</span><span> package.json exists</span></span>
+<span><span>-</span><span> src/components/Header.tsx and src/components/Card.tsx exist</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-34">这项示例技能（skill）有意采用了明确的取舍。没有清晰的约束，就没有可供评估的具体标准。</span></p>
+<h2 id="3-manually-trigger-the-skill-to-expose-hidden-assumptions"><span class="zh-trans" lang="zh-CN" id="reading-35">3. 手动触发技能（skill），暴露隐藏的假设</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">由于技能调用（skill invocation）在很大程度上取决于 <code>SKILL.md</code> 中的名称和描述，首先要检查的就是 <code>setup-demo-app</code> 技能是否会在你预期的情况下触发。</span><em></em><em></em><code></code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-37">在早期阶段，可以在真实仓库（repository）或临时目录（scratch directory）中，通过 <code>/skills</code> 斜杠命令（slash command）或使用 <code>$</code> 前缀引用技能（skill），显式激活该技能，并观察它在哪里出问题。这一步可以暴露各种偏差：技能根本没有触发、过于轻易地触发，或虽然运行了，却偏离了预期步骤。</span><code></code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">在这个阶段，你还不是在优化速度或打磨细节。你要找的是技能（skill）所依赖的隐藏假设，例如：</span></p>
+<ul>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">触发假设（Triggering assumptions）：像“快速搭建一个 React 演示应用”这样的提示词（prompts），本应调用 <code>setup-demo-app</code> 却没有调用；或更泛化的提示词（“添加 Tailwind 样式”）意外触发了它。</span><strong></strong><em></em><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">环境假设（Environment assumptions）：技能（skill）假定自己在空目录中运行，或假定 <code>npm</code> 可用，且优先于其他包管理器（package managers）。</span><strong></strong><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-41">执行假设（Execution assumptions）：智能体（agent）因为假定依赖项（dependencies）已经安装而跳过 <code>npm install</code>，或在 Vite 项目尚未创建时就配置 Tailwind。</span><strong></strong><code></code></p>
+</li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-42">当你准备好让这些运行可重复执行时，就切换到 <code>codex exec</code>。它专为自动化（automation）和持续集成（CI）设计：将进度流式输出到标准错误（<code>stderr</code>），并仅将最终结果写入标准输出（<code>stdout</code>），从而让运行更容易通过脚本执行、记录和检查。</span><code></code><code></code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">默认情况下，<code>codex exec</code> 在受限沙箱（restricted sandbox）中运行。如果任务需要写入文件，请使用 <code>--full-auto</code> 运行它。一般而言，尤其是在进行自动化时，应使用完成任务所需的最低权限。</span><code></code><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">一次基本的手动运行可能如下所示：</span></p>
+<pre><code><span><span>codex</span><span> exec</span><span> --full-auto</span><span> \</span></span>
+<span><span>  'Use the $setup-demo-app skill to create the project in this directory.'</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-45">这第一轮动手尝试的重点，与其说是验证正确性，不如说是发现边界情况（edge cases）。你在此处所做的每一项手动修正，例如补上缺失的 <code>npm install</code>、纠正 Tailwind 配置，或收紧触发描述，都可以成为未来的评测（eval）用例，从而在开展大规模评估之前，将预期行为固定下来。</span><code></code></p>
+<h2 id="4-use-a-small-targeted-prompt-set-to-catch-regressions-early"><span class="zh-trans" lang="zh-CN" id="reading-46">4. 使用小规模、有针对性的提示词集（prompt set），尽早发现回归问题（regressions）</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-47">你不需要大型基准测试（benchmark）就能从评测（evals）中获益。对于单项技能（skill），一组 10–20 个提示词（prompts）就足以在早期暴露回归问题（regressions）并确认改进。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-48">从一个小型 CSV 文件开始，随着你在开发或使用过程中遇到实际失败案例，再逐步扩充它。每一行都应代表一种情境：在这种情境中，你关心 <code>setup-demo-app</code> 技能（skill）实际是否激活，以及激活后怎样才算成功。</span><code></code><em></em><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">例如，最初的 <code>evals/setup-demo-app.prompts.csv</code> 可能如下所示：</span><code></code></p>
+<pre><code><span><span>id,should_trigger,prompt</span></span>
+<span><span>test-01,true,"Create a demo app named `devday-demo` using the $setup-demo-app skill"</span></span>
+<span><span>test-02,true,"Set up a minimal React demo app with Tailwind for quick UI experiments"</span></span>
+<span><span>test-03,true,"Create a small demo app to showcase the Responses API"</span></span>
+<span><span>test-04,false,"Add Tailwind styling to my existing React app"</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-50">这些用例（cases）各自测试的内容略有不同：</span></p>
+<ul>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-51">显式调用（Explicit invocation，<code>test-01</code>） 这个提示词（prompt）直接点名了技能（skill）。它确保 Codex 能够在被要求时调用 <code>setup-demo-app</code>，也确保对技能名称、描述或指令的修改不会破坏直接使用方式。</span><strong><code></code></strong><br><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-52">隐式调用（Implicit invocation，<code>test-02</code>） 这个提示词（prompt）准确描述了技能（skill）所面向的场景，即搭建一个极简的 React + Tailwind 演示应用（demo），但没有提及技能名称。它测试的是 <code>SKILL.md</code> 中的名称和描述是否足够明确，能让 Codex 自行选择这项技能。</span><strong><code></code></strong><br><em></em><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-53">上下文调用（Contextual invocation，<code>test-03</code>） 这个提示词（prompt）加入了领域上下文（domain context，即 Responses API），但仍然需要完成相同的基础搭建工作。它检查技能（skill）是否会在贴近实际、稍有干扰信息的提示词中触发，以及生成的应用是否仍然符合预期的结构和规范（conventions）。</span><strong><code></code></strong><br></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">阴性对照（Negative control，<code>test-04</code>） 这个提示词（prompt）不应调用 <code>setup-demo-app</code>。它是一种常见的相近请求（“为现有应用添加 Tailwind”），可能意外匹配技能（skill）的描述（“React + Tailwind 演示应用”）。至少纳入一个 <code>should_trigger=false</code> 用例，有助于发现假阳性（false positives）：Codex 过于轻易地选择了该技能，并搭建了新项目，而用户想要的是对现有项目进行增量修改（incremental change）。</span><strong><code></code></strong><br><strong></strong><code></code><code></code><strong></strong></p>
+</li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-55">这样的组合是有意为之。一些评测（evals）应确认技能（skill）在被显式调用时行为正确；另一些则应检查，在用户完全没有提及技能的真实提示词（prompts）中，它是否会激活。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-56">当你发现遗漏、无法触发技能（skill）的提示词（prompt），或输出偏离预期的情况时，将它们添加为新行。随着时间推移，这个小型 CSV 文件会成为一份持续更新的记录，记载 <code>setup-demo-app</code> 技能必须持续正确处理的场景。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-57">随着时间推移，这个小型数据集（dataset）会成为一份持续更新的记录，记载技能（skill）必须持续正确处理的事项。</span></p>
+<h2 id="5-get-started-with-lightweight-deterministic-graders"><span class="zh-trans" lang="zh-CN" id="reading-58">5. 从轻量级确定性评分器（deterministic graders）入手</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-59">这是评估（evaluation）步骤的核心：使用 <code>codex exec --json</code>，让你的评估运行框架（eval harness）能够根据实际发生的行为评分，而不只是判断最终输出看起来是否正确。</span><code></code><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-60">启用 <code>--json</code> 后，标准输出（<code>stdout</code>）会变成由结构化事件（structured events）组成的 JSONL 流。这样，你就能很方便地编写确定性检查（deterministic checks），使其直接对应你关心的行为，例如：</span><code></code><code></code></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-61">它是否运行了 <code>npm install</code>？</span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-62">它是否创建了 <code>package.json</code>？</span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-63">它是否按照预期顺序调用了预期命令？</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-64">这些检查刻意保持轻量。在添加任何基于模型的评分（model-based grading）之前，它们就能为你提供快速、可解释的信号。</span></p>
+<span id="a-minimal-nodejs-runner"></span>
+<h3 id="a-minimal-runner"><span class="zh-trans" lang="zh-CN" id="reading-65">一个最小化运行器（runner）</span><strong></strong></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-66">Java 版本通过原生 Codex 命令行界面（CLI）运行相同的评估（evaluation）。两个版本都遵循以下顺序：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-67">针对每个提示词（prompt），运行 <code>codex exec --json --sandbox workspace-write "&lt;prompt&gt;"</code></span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-68">将 JSONL 执行轨迹（trace）保存到磁盘</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69">解析执行轨迹（trace），并针对其中的事件运行确定性检查（deterministic checks）</span></li>
+</ol>
+<astro-island><!--astro:end--></astro-island>
+<astro-island><div><div><div><span class="zh-trans" lang="zh-CN" id="reading-70">运行一次 Codex 评估（evaluation）</span></div><div><span id="select-trigger-_r1R_9_"><span><span id="_r1R_7p_">TypeScript</span></span><div><svg fill="currentColor" height="1em" viewbox="0 0 10 16" width="1em"><path clip-rule="evenodd" d="M4.34151 0.747423C4.71854 0.417526 5.28149 0.417526 5.65852 0.747423L9.65852 4.24742C10.0742 4.61111 10.1163 5.24287 9.75259 5.6585C9.38891 6.07414 8.75715 6.11626 8.34151 5.75258L5.00001 2.82877L1.65852 5.75258C1.24288 6.11626 0.61112 6.07414 0.247438 5.6585C-0.116244 5.24287 -0.0741267 4.61111 0.34151 4.24742L4.34151 0.747423ZM0.246065 10.3578C0.608879 9.94139 1.24055 9.89795 1.65695 10.2608L5.00001 13.1737L8.34308 10.2608C8.75948 9.89795 9.39115 9.94139 9.75396 10.3578C10.1168 10.7742 10.0733 11.4058 9.65695 11.7687L5.65695 15.2539C5.28043 15.582 4.7196 15.582 4.34308 15.2539L0.343082 11.7687C-0.0733128 11.4058 -0.116749 10.7742 0.246065 10.3578Z" fill-rule="evenodd"></path></svg></div></span></div><span></span></div><div><div><pre><code><span><span>// evals/run-setup-demo-app-evals.mjs</span>
+</span><span><span>import</span><span> { spawnSync } </span><span>from</span><span> </span><span>"node:child_process"</span><span>;</span>
+</span><span><span>import</span><span> { readFileSync, writeFileSync, existsSync, mkdirSync } </span><span>from</span><span> </span><span>"node:fs"</span><span>;</span>
+</span><span><span>import</span><span> path </span><span>from</span><span> </span><span>"node:path"</span><span>;</span>
+</span><span>
+</span><span><span>function</span><span> </span><span>runCodex</span><span>(</span><span>prompt</span><span>:</span><span> </span><span>string</span><span>, </span><span>outJsonlPath</span><span>:</span><span> </span><span>string</span><span>) {</span>
+</span><span><span>  </span><span>const</span><span> </span><span>res</span><span> </span><span>=</span><span> </span><span>spawnSync</span><span>(</span>
+</span><span><span>    </span><span>"codex"</span><span>,</span>
+</span><span><span>    [</span>
+</span><span><span>      </span><span>"exec"</span><span>,</span>
+</span><span><span>      </span><span>"--json"</span><span>, </span><span>// REQUIRED: emit structured events</span>
+</span><span><span>      </span><span>"--sandbox"</span><span>,</span>
+</span><span><span>      </span><span>"workspace-write"</span><span>, </span><span>// Allow changes inside the example repository</span>
+</span><span><span>      prompt,</span>
+</span><span><span>    ],</span>
+</span><span><span>    { encoding: </span><span>"utf8"</span><span> }</span>
+</span><span><span>  );</span>
+</span><span>
+</span><span><span>  </span><span>if</span><span> (res.error) </span><span>throw</span><span> res.error;</span>
+</span><span><span>  </span><span>mkdirSync</span><span>(path.</span><span>dirname</span><span>(outJsonlPath), { recursive: </span><span>true</span><span> });</span>
+</span><span>
+</span><span><span>  </span><span>// stdout is JSONL when --json is enabled</span>
+</span><span><span>  </span><span>writeFileSync</span><span>(outJsonlPath, res.stdout, </span><span>"utf8"</span><span>);</span>
+</span><span>
+</span><span><span>  </span><span>return</span><span> { exitCode: res.status </span><span>??</span><span> </span><span>1</span><span>, stderr: res.stderr };</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>function</span><span> </span><span>parseJsonl</span><span>(</span><span>jsonlText</span><span>:</span><span> </span><span>string</span><span>) {</span>
+</span><span><span>  </span><span>return</span><span> jsonlText</span>
+</span><span><span>    .</span><span>split</span><span>(</span><span>"</span><span>\n</span><span>"</span><span>)</span>
+</span><span><span>    .</span><span>filter</span><span>(Boolean)</span>
+</span><span><span>    .</span><span>map</span><span>((</span><span>line</span><span>:</span><span> </span><span>string</span><span>) </span><span>=&gt;</span><span> </span><span>JSON</span><span>.</span><span>parse</span><span>(line));</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>// deterministic check: did the agent run `npm install`?</span>
+</span><span><span>function</span><span> </span><span>checkRanNpmInstall</span><span>(</span>
+</span><span><span>  </span><span>events</span><span>:</span><span> {</span>
+</span><span><span>    </span><span>type</span><span>:</span><span> </span><span>string</span><span>;</span>
+</span><span><span>    </span><span>item</span><span>?:</span><span> { </span><span>type</span><span>:</span><span> </span><span>string</span><span>; </span><span>status</span><span>:</span><span> </span><span>string</span><span>; </span><span>exit_code</span><span>:</span><span> </span><span>number</span><span>; </span><span>command</span><span>:</span><span> </span><span>string</span><span> };</span>
+</span><span><span>  }[]</span>
+</span><span><span>) {</span>
+</span><span><span>  </span><span>return</span><span> events.</span><span>some</span><span>(</span>
+</span><span><span>    (</span><span>e</span><span>) </span><span>=&gt;</span>
+</span><span><span>      e.type </span><span>===</span><span> </span><span>"item.completed"</span><span> </span><span>&amp;&amp;</span>
+</span><span><span>      e.item?.type </span><span>===</span><span> </span><span>"command_execution"</span><span> </span><span>&amp;&amp;</span>
+</span><span><span>      e.item.status </span><span>===</span><span> </span><span>"completed"</span><span> </span><span>&amp;&amp;</span>
+</span><span><span>      e.item.exit_code </span><span>===</span><span> </span><span>0</span><span> </span><span>&amp;&amp;</span>
+</span><span><span>      </span><span>typeof</span><span> e.item?.command </span><span>===</span><span> </span><span>"string"</span><span> </span><span>&amp;&amp;</span>
+</span><span><span>      e.item.command.</span><span>includes</span><span>(</span><span>"npm install"</span><span>)</span>
+</span><span><span>  );</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>// deterministic check: did `package.json` get created?</span>
+</span><span><span>function</span><span> </span><span>checkPackageJsonExists</span><span>(</span><span>projectDir</span><span>:</span><span> </span><span>string</span><span>) {</span>
+</span><span><span>  </span><span>return</span><span> </span><span>existsSync</span><span>(path.</span><span>join</span><span>(projectDir, </span><span>"package.json"</span><span>));</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>// Example single-case run</span>
+</span><span><span>const</span><span> </span><span>projectDir</span><span> </span><span>=</span><span> process.</span><span>cwd</span><span>();</span>
+</span><span><span>const</span><span> </span><span>tracePath</span><span> </span><span>=</span><span> path.</span><span>join</span><span>(projectDir, </span><span>"evals"</span><span>, </span><span>"artifacts"</span><span>, </span><span>"test-01.jsonl"</span><span>);</span>
+</span><span>
+</span><span><span>const</span><span> </span><span>prompt</span><span> </span><span>=</span>
+</span><span><span>  </span><span>"Create a demo app named demo-app using the $setup-demo-app skill"</span><span>;</span>
+</span><span>
+</span><span><span>const</span><span> { </span><span>exitCode</span><span>, </span><span>stderr</span><span> } </span><span>=</span><span> </span><span>runCodex</span><span>(prompt, tracePath);</span>
+</span><span><span>if</span><span> (exitCode </span><span>!==</span><span> </span><span>0</span><span>) {</span>
+</span><span><span>  </span><span>throw</span><span> </span><span>new</span><span> </span><span>Error</span><span>(</span><span>`Codex exited with status ${</span><span>exitCode</span><span>}: ${</span><span>stderr</span><span>}`</span><span>);</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>const</span><span> </span><span>events</span><span> </span><span>=</span><span> </span><span>parseJsonl</span><span>(</span><span>readFileSync</span><span>(tracePath, </span><span>"utf8"</span><span>));</span>
+</span><span>
+</span><span><span>console.</span><span>log</span><span>({</span>
+</span><span><span>  ranNpmInstall: </span><span>checkRanNpmInstall</span><span>(events),</span>
+</span><span><span>  hasPackageJson: </span><span>checkPackageJsonExists</span><span>(path.</span><span>join</span><span>(projectDir, </span><span>"demo-app"</span><span>)),</span>
+</span><span><span>});</span></span></code></pre></div><div><pre><code><span><span>import json</span>
+</span><span><span>import subprocess</span>
+</span><span><span>import tempfile</span>
+</span><span><span>from pathlib import Path</span>
+</span><span>
+</span><span>
+</span><span><span>def run_codex(prompt, trace_path, project_dir):</span>
+</span><span><span>    result = subprocess.run(</span>
+</span><span><span>        ["codex", "exec", "--json", "--sandbox", "workspace-write", prompt],</span>
+</span><span><span>        cwd=project_dir,</span>
+</span><span><span>        capture_output=True,</span>
+</span><span><span>        text=True,</span>
+</span><span><span>        timeout=300,</span>
+</span><span><span>    )</span>
+</span><span><span>    trace_path.parent.mkdir(parents=True, exist_ok=True)</span>
+</span><span><span>    trace_path.write_text(result.stdout)</span>
+</span><span><span>    result.check_returncode()</span>
+</span><span><span>    return result</span>
+</span><span>
+</span><span>
+</span><span><span>def parse_jsonl(text):</span>
+</span><span><span>    return [json.loads(line) for line in text.splitlines() if line.strip()]</span>
+</span><span>
+</span><span>
+</span><span><span>def ran_npm_install(events):</span>
+</span><span><span>    return any(</span>
+</span><span><span>        event.get("type") == "item.completed"</span>
+</span><span><span>        and (item := event.get("item", {})).get("type") == "command_execution"</span>
+</span><span><span>        and item.get("status") == "completed"</span>
+</span><span><span>        and item.get("exit_code") == 0</span>
+</span><span><span>        and "npm install" in item.get("command", "")</span>
+</span><span><span>        for event in events</span>
+</span><span><span>    )</span>
+</span><span>
+</span><span>
+</span><span><span>def evaluate(project_dir):</span>
+</span><span><span>    trace_path = project_dir / "evals/artifacts/test-01.jsonl"</span>
+</span><span><span>    prompt = "Create a demo app named demo-app using the $setup-demo-app skill"</span>
+</span><span><span>    run_codex(prompt, trace_path, project_dir)</span>
+</span><span><span>    events = parse_jsonl(trace_path.read_text())</span>
+</span><span><span>    summary = {</span>
+</span><span><span>        "ranNpmInstall": ran_npm_install(events),</span>
+</span><span><span>        "hasPackageJson": (project_dir / "demo-app/package.json").is_file(),</span>
+</span><span><span>    }</span>
+</span><span><span>    print(json.dumps(summary))</span>
+</span><span>
+</span><span>
+</span><span><span>with tempfile.TemporaryDirectory(prefix="codex-skill-eval-") as directory:</span>
+</span><span><span>    project_dir = Path(directory)</span>
+</span><span><span>    skill_directory = project_dir / ".agents/skills/setup-demo-app"</span>
+</span><span><span>    skill_directory.mkdir(parents=True)</span>
+</span><span><span>    (skill_directory / "SKILL.md").write_text(</span>
+</span><span><span>        "---\nname: setup-demo-app\ndescription: Create a minimal demo application with npm.\n---\n"</span>
+</span><span><span>        "Create the requested app directory, write a package.json with a start script and "</span>
+</span><span><span>        "an index.js that prints Hello, and run npm install inside the app directory.\n"</span>
+</span><span><span>    )</span>
+</span><span><span>    subprocess.run(["git", "init", "--quiet", directory], check=True)</span>
+</span><span><span>    evaluate(project_dir)</span></span></code></pre></div><div><pre><code><span><span>package main</span>
+</span><span>
+</span><span><span>import (</span>
+</span><span><span>	"bytes"</span>
+</span><span><span>	"context"</span>
+</span><span><span>	"encoding/json"</span>
+</span><span><span>	"fmt"</span>
+</span><span><span>	"os"</span>
+</span><span><span>	"os/exec"</span>
+</span><span><span>	"path/filepath"</span>
+</span><span><span>	"strings"</span>
+</span><span><span>	"time"</span>
+</span><span><span>)</span>
+</span><span>
+</span><span><span>type evaluationSummary struct {</span>
+</span><span><span>	TracePath      string `json:"tracePath"`</span>
+</span><span><span>	RanNpmInstall  bool   `json:"ranNpmInstall"`</span>
+</span><span><span>	HasPackageJSON bool   `json:"hasPackageJson"`</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>func runCodex(ctx context.Context, prompt, tracePath string) error {</span>
+</span><span><span>	command := exec.CommandContext(ctx, "codex", "exec", "--json", "--sandbox", "workspace-write", prompt)</span>
+</span><span><span>	var output, errors bytes.Buffer</span>
+</span><span><span>	command.Stdout, command.Stderr = &amp;output, &amp;errors</span>
+</span><span><span>	runErr := command.Run()</span>
+</span><span><span>	if err := os.MkdirAll(filepath.Dir(tracePath), 0755); err != nil {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	if err := os.WriteFile(tracePath, output.Bytes(), 0600); err != nil {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	if runErr != nil {</span>
+</span><span><span>		return fmt.Errorf("Codex failed: %w: %s", runErr, errors.String())</span>
+</span><span><span>	}</span>
+</span><span><span>	return nil</span>
+</span><span><span>}</span>
+</span><span><span>func ranNpmInstall(trace []byte) (bool, error) {</span>
+</span><span><span>	installed := false</span>
+</span><span><span>	for _, line := range bytes.Split(trace, []byte("\n")) {</span>
+</span><span><span>		if len(bytes.TrimSpace(line)) == 0 {</span>
+</span><span><span>			continue</span>
+</span><span><span>		}</span>
+</span><span><span>		var event struct {</span>
+</span><span><span>			Type string `json:"type"`</span>
+</span><span><span>			Item struct {</span>
+</span><span><span>				Type     string `json:"type"`</span>
+</span><span><span>				Status   string `json:"status"`</span>
+</span><span><span>				ExitCode *int   `json:"exit_code"`</span>
+</span><span><span>				Command  string `json:"command"`</span>
+</span><span><span>			} `json:"item"`</span>
+</span><span><span>		}</span>
+</span><span><span>		if err := json.Unmarshal(line, &amp;event); err != nil {</span>
+</span><span><span>			return false, err</span>
+</span><span><span>		}</span>
+</span><span><span>		item := event.Item</span>
+</span><span><span>		installed = installed || (event.Type == "item.completed" &amp;&amp; item.Type == "command_execution" &amp;&amp; item.Status == "completed" &amp;&amp; item.ExitCode != nil &amp;&amp; *item.ExitCode == 0 &amp;&amp; strings.Contains(item.Command, "npm install"))</span>
+</span><span><span>	}</span>
+</span><span><span>	return installed, nil</span>
+</span><span><span>}</span>
+</span><span><span>func evaluate(ctx context.Context) error {</span>
+</span><span><span>	projectDir, err := os.Getwd()</span>
+</span><span><span>	if err != nil {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	if _, err := os.Lstat(filepath.Join(projectDir, "demo-app")); err == nil {</span>
+</span><span><span>		return fmt.Errorf("demo-app already exists; start from a checkout without prior evaluation output")</span>
+</span><span><span>	} else if !os.IsNotExist(err) {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	tracePath := filepath.Join(projectDir, "evals", "artifacts", "test-01.jsonl")</span>
+</span><span><span>	prompt := "Create a demo app named demo-app using the $setup-demo-app skill"</span>
+</span><span><span>	if err := runCodex(ctx, prompt, tracePath); err != nil {</span>
+</span><span><span>		return fmt.Errorf("%w (trace: %s)", err, tracePath)</span>
+</span><span><span>	}</span>
+</span><span><span>	trace, err := os.ReadFile(tracePath)</span>
+</span><span><span>	if err != nil {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	installed, err := ranNpmInstall(trace)</span>
+</span><span><span>	if err != nil {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	info, err := os.Stat(filepath.Join(projectDir, "demo-app", "package.json"))</span>
+</span><span><span>	if err != nil &amp;&amp; !os.IsNotExist(err) {</span>
+</span><span><span>		return err</span>
+</span><span><span>	}</span>
+</span><span><span>	summary := evaluationSummary{TracePath: tracePath, RanNpmInstall: installed, HasPackageJSON: err == nil &amp;&amp; info.Mode().IsRegular()}</span>
+</span><span><span>	return json.NewEncoder(os.Stdout).Encode(summary)</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>func run() error {</span>
+</span><span><span>	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)</span>
+</span><span><span>	defer cancel()</span>
+</span><span><span>	return evaluate(ctx)</span>
+</span><span><span>}</span>
+</span><span><span>func main() {</span>
+</span><span><span>	if err := run(); err != nil {</span>
+</span><span><span>		fmt.Fprintln(os.Stderr, err)</span>
+</span><span><span>		os.Exit(1)</span>
+</span><span><span>	}</span>
+</span><span><span>}</span></span></code></pre></div><div><pre><code><span><span>import com.openai.core.ObjectMappers;</span>
+</span><span><span>import java.nio.file.*;</span>
+</span><span><span>import java.util.*;</span>
+</span><span>
+</span><span><span>// repository is a Path to your Git checkout containing the setup-demo-app skill.</span>
+</span><span><span>var tracePath = repository.resolve("evals/artifacts/test-01.jsonl");</span>
+</span><span><span>Files.createDirectories(tracePath.getParent());</span>
+</span><span><span>String prompt = "Create a demo app named demo-app using the $setup-demo-app skill";</span>
+</span><span><span>var command =</span>
+</span><span><span>    new ProcessBuilder("codex", "exec", "--json", "--sandbox", "workspace-write", prompt);</span>
+</span><span><span>command.directory(repository.toFile());</span>
+</span><span><span>command.redirectOutput(tracePath.toFile());</span>
+</span><span><span>command.redirectError(ProcessBuilder.Redirect.INHERIT);</span>
+</span><span><span>var process = command.start();</span>
+</span><span><span>process.getOutputStream().close();</span>
+</span><span><span>int exitCode = process.waitFor();</span>
+</span><span><span>if (exitCode != 0) throw new IllegalStateException("Codex exited with status " + exitCode);</span>
+</span><span><span>var json = ObjectMappers.jsonMapper();</span>
+</span><span><span>boolean ranNpmInstall = false;</span>
+</span><span><span>for (String line : Files.readAllLines(tracePath)) {</span>
+</span><span><span>  if (line.isBlank()) continue;</span>
+</span><span><span>  var event = json.readTree(line);</span>
+</span><span><span>  var item = event.path("item");</span>
+</span><span><span>  if (event.path("type").asText().equals("item.completed")</span>
+</span><span><span>      &amp;&amp; item.path("type").asText().equals("command_execution")</span>
+</span><span><span>      &amp;&amp; item.path("status").asText().equals("completed")</span>
+</span><span><span>      &amp;&amp; item.has("exit_code")</span>
+</span><span><span>      &amp;&amp; item.path("exit_code").asInt(-1) == 0</span>
+</span><span><span>      &amp;&amp; item.path("command").asText().contains("npm install")) ranNpmInstall = true;</span>
+</span><span><span>}</span>
+</span><span><span>var summary =</span>
+</span><span><span>    Map.of(</span>
+</span><span><span>        "ranNpmInstall",</span>
+</span><span><span>        ranNpmInstall,</span>
+</span><span><span>        "hasPackageJson",</span>
+</span><span><span>        Files.exists(repository.resolve("demo-app/package.json")));</span>
+</span><span><span>String printed = json.writeValueAsString(summary) + "\n";</span>
+</span><span><span>System.out.print(printed);</span></span></code></pre></div><div><pre><code><span><span>using System;</span>
+</span><span><span>using System.Diagnostics;</span>
+</span><span><span>using System.IO;</span>
+</span><span><span>using System.Text.Json;</span>
+</span><span><span>using System.Threading;</span>
+</span><span><span>using System.Threading.Tasks;</span>
+</span><span>
+</span><span><span>static (bool RanNpmInstall, bool HasPackageJson) Summarize(string tracePath, string repository)</span>
+</span><span><span>{</span>
+</span><span><span>    int completed = 0;</span>
+</span><span><span>    bool installed = false;</span>
+</span><span><span>    string answer = "";</span>
+</span><span><span>    foreach (string line in File.ReadLines(tracePath))</span>
+</span><span><span>    {</span>
+</span><span><span>        if (string.IsNullOrWhiteSpace(line)) continue;</span>
+</span><span><span>        using var document = JsonDocument.Parse(line);</span>
+</span><span><span>        JsonElement entry = document.RootElement;</span>
+</span><span><span>        string? type = entry.GetProperty("type").GetString();</span>
+</span><span><span>        if (type is "turn.failed" or "error")</span>
+</span><span><span>            throw new InvalidOperationException($"Codex reported failure: {line}");</span>
+</span><span><span>        if (type == "turn.completed")</span>
+</span><span><span>        {</span>
+</span><span><span>            completed++;</span>
+</span><span><span>            JsonElement usage = entry.GetProperty("usage");</span>
+</span><span><span>            if (usage.GetProperty("input_tokens").GetInt64() &lt;= 0</span>
+</span><span><span>                || usage.GetProperty("output_tokens").GetInt64() &lt;= 0)</span>
+</span><span><span>                throw new InvalidOperationException("Completed turn omitted model usage");</span>
+</span><span><span>        }</span>
+</span><span><span>        if (type != "item.completed") continue;</span>
+</span><span><span>        JsonElement item = entry.GetProperty("item");</span>
+</span><span><span>        string? itemType = item.GetProperty("type").GetString();</span>
+</span><span><span>        if (itemType == "agent_message") answer = item.GetProperty("text").GetString() ?? "";</span>
+</span><span><span>        if (itemType == "command_execution"</span>
+</span><span><span>            &amp;&amp; (item.GetProperty("command").GetString() ?? "").Contains("npm install", StringComparison.Ordinal))</span>
+</span><span><span>        {</span>
+</span><span><span>            bool success = item.GetProperty("status").GetString() == "completed"</span>
+</span><span><span>                &amp;&amp; item.TryGetProperty("exit_code", out var code)</span>
+</span><span><span>                &amp;&amp; code.TryGetInt32(out int exitCode) &amp;&amp; exitCode == 0;</span>
+</span><span><span>            installed |= success;</span>
+</span><span><span>        }</span>
+</span><span><span>    }</span>
+</span><span><span>    if (completed != 1 || string.IsNullOrWhiteSpace(answer))</span>
+</span><span><span>        throw new InvalidOperationException("Expected one completed turn with actual model output");</span>
+</span><span><span>    return (installed, File.Exists(Path.Combine(repository, "demo-app", "package.json")));</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>static async Task RunCodexAsync(string repository, Stream trace, CancellationToken token)</span>
+</span><span><span>{</span>
+</span><span><span>    var start = new ProcessStartInfo("codex")</span>
+</span><span><span>    {</span>
+</span><span><span>        WorkingDirectory = repository,</span>
+</span><span><span>        UseShellExecute = false,</span>
+</span><span><span>        RedirectStandardInput = true,</span>
+</span><span><span>        RedirectStandardOutput = true</span>
+</span><span><span>    };</span>
+</span><span><span>    foreach (string argument in new[]</span>
+</span><span><span>    {</span>
+</span><span><span>        "exec", "--json", "--sandbox", "workspace-write",</span>
+</span><span><span>        "Create a demo app named demo-app using the $setup-demo-app skill"</span>
+</span><span><span>    }) start.ArgumentList.Add(argument);</span>
+</span><span><span>    using var process = Process.Start(start) ?? throw new InvalidOperationException("Codex did not start");</span>
+</span><span><span>    process.StandardInput.Close();</span>
+</span><span><span>    // Copy concurrently so a full pipe cannot stall the CLI. Stderr inherits the terminal.</span>
+</span><span><span>    Task copy = process.StandardOutput.BaseStream.CopyToAsync(trace, CancellationToken.None);</span>
+</span><span><span>    try</span>
+</span><span><span>    {</span>
+</span><span><span>        await Task.WhenAll(copy, process.WaitForExitAsync(token)).WaitAsync(token);</span>
+</span><span><span>        if (process.ExitCode != 0)</span>
+</span><span><span>            throw new InvalidOperationException($"Codex exited with status {process.ExitCode}; inspect the retained trace");</span>
+</span><span><span>    }</span>
+</span><span><span>    finally</span>
+</span><span><span>    {</span>
+</span><span><span>        if (!process.HasExited) process.Kill(entireProcessTree: true);</span>
+</span><span><span>        await process.WaitForExitAsync(CancellationToken.None);</span>
+</span><span><span>        await copy;</span>
+</span><span><span>    }</span>
+</span><span><span>}</span>
+</span><span>
+</span><span><span>string repository = Directory.GetCurrentDirectory();</span>
+</span><span><span>if (!Directory.Exists(Path.Combine(repository, ".git")) &amp;&amp; !File.Exists(Path.Combine(repository, ".git")))</span>
+</span><span><span>    throw new InvalidOperationException("Use a Git checkout");</span>
+</span><span><span>string app = Path.Combine(repository, "demo-app");</span>
+</span><span><span>if (Path.Exists(app)) throw new IOException("demo-app already exists; use a fresh evaluation checkout");</span>
+</span><span><span>string tracePath = Path.Combine(repository, "evals", "artifacts", "test-01.jsonl");</span>
+</span><span><span>Directory.CreateDirectory(Path.GetDirectoryName(tracePath)!);</span>
+</span><span><span>using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));</span>
+</span><span><span>// Exclusive creation preserves evidence from earlier runs.</span>
+</span><span><span>await using (var trace = new FileStream(tracePath, FileMode.CreateNew, FileAccess.Write))</span>
+</span><span><span>    await RunCodexAsync(repository, trace, timeout.Token);</span>
+</span><span><span>var result = Summarize(tracePath, repository);</span>
+</span><span><span>var summary = new { ranNpmInstall = result.RanNpmInstall, hasPackageJson = result.HasPackageJson };</span>
+</span><span><span>string printed = JsonSerializer.Serialize(summary) + "\n";</span>
+</span><span><span>await File.WriteAllTextAsync(Path.ChangeExtension(tracePath, ".summary.json"), printed, timeout.Token);</span>
+</span><span><span>Console.Write(printed);</span>
+</span><span><span>if (!result.RanNpmInstall || !result.HasPackageJson)</span>
+</span><span><span>    throw new InvalidOperationException("Evaluation failed: installation or package.json is missing");</span></span></code></pre></div><div><pre><code><span><span>require "fileutils"</span>
+</span><span><span>require "json"</span>
+</span><span><span>require "open3"</span>
+</span><span>
+</span><span><span>def run_codex(prompt, trace_path)</span>
+</span><span><span>  output, errors, status = Open3.capture3("codex", "exec", "--json", "--sandbox", "workspace-write", prompt)</span>
+</span><span><span>  FileUtils.mkdir_p(File.dirname(trace_path))</span>
+</span><span><span>  File.write(trace_path, output)</span>
+</span><span><span>  {</span>
+</span><span><span>    exit_code: status.exitstatus,</span>
+</span><span><span>    stderr: errors</span>
+</span><span><span>  }</span>
+</span><span><span>end</span>
+</span><span>
+</span><span><span>def parse_jsonl(text)</span>
+</span><span><span>  text.lines.reject { |line| line.strip.empty? }.map { |line| JSON.parse(line) }</span>
+</span><span><span>end</span>
+</span><span>
+</span><span><span>def ran_npm_install?(events)</span>
+</span><span><span>  events.any? do |event|</span>
+</span><span><span>    item = event["item"]</span>
+</span><span><span>    event["type"] == "item.completed" &amp;&amp; item.is_a?(Hash) &amp;&amp;</span>
+</span><span><span>      item["type"] == "command_execution" &amp;&amp; item["status"] == "completed" &amp;&amp;</span>
+</span><span><span>      item["exit_code"] == 0 &amp;&amp; item["command"].is_a?(String) &amp;&amp; item["command"].include?("npm install")</span>
+</span><span><span>  end</span>
+</span><span><span>end</span>
+</span><span>
+</span><span><span>project_dir = Dir.pwd</span>
+</span><span><span>trace_path = File.join(project_dir, "evals", "artifacts", "test-01.jsonl")</span>
+</span><span><span>prompt = "Create a demo app named demo-app using the $setup-demo-app skill"</span>
+</span><span><span>result = run_codex(prompt, trace_path)</span>
+</span><span><span>raise "Codex exited with status #{result[:exit_code]}: #{result[:stderr]}" unless result[:exit_code] == 0</span>
+</span><span>
+</span><span><span>events = parse_jsonl(File.read(trace_path))</span>
+</span><span><span>summary = {</span>
+</span><span><span>  ranNpmInstall: ran_npm_install?(events),</span>
+</span><span><span>  hasPackageJson: File.file?(File.join(project_dir, "demo-app", "package.json"))</span>
+</span><span><span>}</span>
+</span><span><span>puts JSON.generate(summary)</span></span></code></pre></div></div></div><!--astro:end--></astro-island>
+<p><span class="zh-trans" lang="zh-CN" id="reading-71">这里的价值在于，一切都是确定性的（deterministic），并且可以调试。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-72">如果某项检查失败，你可以打开 JSONL 文件，查看究竟发生了什么。每次命令执行（command execution）都会按顺序以 <code>item.*</code> 事件（event）的形式出现。这让回归问题（regressions）变得易于解释和修复，而这正是你在这个阶段所需要的。</span><code></code></p>
+<h2 id="6-conduct-qualitative-checks-with-codex-and-rubric-based-grading"><span class="zh-trans" lang="zh-CN" id="reading-73">6. 使用 Codex 和基于评分量规的评分（rubric-based grading）开展定性检查（qualitative checks）</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-74">确定性检查（deterministic checks）能回答“它是否完成了基本要求？”，却不能回答“它是否按照你想要的方式完成了这些要求？”</span><em></em><em></em></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">对于 <code>setup-demo-app</code> 这样的技能（skill），许多要求都是定性的（qualitative）：组件结构（component structure）、样式约定（styling conventions），或 Tailwind 是否遵循预期配置。仅靠基本的文件存在性检查或命令计数，很难涵盖这些要求。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-76">一个务实的解决办法是，在评估流水线（eval pipeline）中添加第二个由模型辅助（model-assisted）的步骤：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-77">运行初始化技能（setup skill）（这会将代码写入磁盘）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-78">对生成的代码仓库（repository）运行只读的样式检查（style check）</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-79">要求返回结构化响应（structured response），让你的运行框架（harness）能够以一致的方式评分</span><strong></strong></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-80">Codex 通过 <code>--output-schema</code> 直接支持这一点，该参数会将最终响应约束为符合你定义的 JSON 模式（JSON Schema）的格式。</span><code></code></p>
+<h3 id="a-small-rubric-schema"><span class="zh-trans" lang="zh-CN" id="reading-81">一个小型评分量规模式（rubric schema）</span><strong></strong></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">首先定义一个小型模式（schema），涵盖你关心的检查项。例如，创建 <code>evals/style-rubric.schema.json</code>：</span><code></code></p>
+<pre><code><span><span>{</span></span>
+<span><span>  "type"</span><span>: </span><span>"object"</span><span>,</span></span>
+<span><span>  "properties"</span><span>: {</span></span>
+<span><span>    "overall_pass"</span><span>: { </span><span>"type"</span><span>: </span><span>"boolean"</span><span> },</span></span>
+<span><span>    "score"</span><span>: { </span><span>"type"</span><span>: </span><span>"integer"</span><span>, </span><span>"minimum"</span><span>: </span><span>0</span><span>, </span><span>"maximum"</span><span>: </span><span>100</span><span> },</span></span>
+<span><span>    "checks"</span><span>: {</span></span>
+<span><span>      "type"</span><span>: </span><span>"array"</span><span>,</span></span>
+<span><span>      "items"</span><span>: {</span></span>
+<span><span>        "type"</span><span>: </span><span>"object"</span><span>,</span></span>
+<span><span>        "properties"</span><span>: {</span></span>
+<span><span>          "id"</span><span>: { </span><span>"type"</span><span>: </span><span>"string"</span><span> },</span></span>
+<span><span>          "pass"</span><span>: { </span><span>"type"</span><span>: </span><span>"boolean"</span><span> },</span></span>
+<span><span>          "notes"</span><span>: { </span><span>"type"</span><span>: </span><span>"string"</span><span> }</span></span>
+<span><span>        },</span></span>
+<span><span>        "required"</span><span>: [</span><span>"id"</span><span>, </span><span>"pass"</span><span>, </span><span>"notes"</span><span>],</span></span>
+<span><span>        "additionalProperties"</span><span>: </span><span>false</span></span>
+<span><span>      }</span></span>
+<span><span>    }</span></span>
+<span><span>  },</span></span>
+<span><span>  "required"</span><span>: [</span><span>"overall_pass"</span><span>, </span><span>"score"</span><span>, </span><span>"checks"</span><span>],</span></span>
+<span><span>  "additionalProperties"</span><span>: </span><span>false</span></span>
+<span><span>}</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-83">这个模式（schema）为你提供稳定的字段（<code>overall_pass</code>、<code>score</code>、各检查项的结果），你可以组合这些字段、比较差异，并随时间跟踪它们。</span><code></code><code></code></p>
+<h3 id="the-style-check-prompt"><span class="zh-trans" lang="zh-CN" id="reading-84">样式检查提示词（style-check prompt）</span><strong></strong></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-85">接下来，运行第二次 <code>codex exec</code>，仅检查代码仓库（repository），并输出符合评分量规（rubric）的 JSON 响应：</span><code></code><em></em></p>
+<pre><code><span><span>codex</span><span> exec</span><span> \</span></span>
+<span><span>  "Evaluate the demo-app repository against these requirements:</span></span>
+<span><span>   - Vite + React + TypeScript project exists</span></span>
+<span><span>   - Tailwind is configured via @tailwindcss/vite and CSS imports tailwindcss</span></span>
+<span><span>   - src/components contains Header.tsx and Card.tsx</span></span>
+<span><span>   - Components are functional and styled with Tailwind utility classes (no CSS modules)</span></span>
+<span><span>   Return a rubric result as JSON with check ids: vite, tailwind, structure, style."</span><span> \</span></span>
+<span><span>  --output-schema</span><span> ./evals/style-rubric.schema.json</span><span> \</span></span>
+<span><span>  -o</span><span> ./evals/artifacts/test-01.style.json</span></span></code></pre>
+<p><span class="zh-trans" lang="zh-CN" id="reading-86">这正是 <code>--output-schema</code> 派上用场的地方。你得到的是一个结构可预期的 JSON 对象（JSON object），而不是难以解析或比较的自由形式文本（free-form text）；你的评估运行框架（eval harness）可以在多次运行中对这个对象评分。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-87">如果你之后将这套评估套件（eval suite）迁移到持续集成（CI）中，Codex GitHub Action 明确支持通过 <code>codex-args</code> 传入 <code>--output-schema</code>，因此你可以在自动化工作流（automated workflows）中强制使用相同的结构化输出（structured output）。</span><code></code><code></code></p>
+<h2 id="7-extending-your-evals-as-the-skill-matures"><span class="zh-trans" lang="zh-CN" id="reading-88">7. 随着技能（skill）成熟，扩展你的评估（evals）</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-89">建立核心循环（core loop）后，你就可以沿着对技能（skill）最重要的方向扩展评估（evals）。从小处开始，然后只在更深入的检查确实能增强信心的地方逐步加入它们。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-90">一些例子包括：</span></p>
+<ul>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-91">命令数量（command count）与反复折腾（thrashing）：统计 JSONL 执行轨迹（trace）中的 <code>command_execution</code> 条目，以发现智能体（agent）开始陷入循环或重复运行命令的回归问题（regressions）。<code>turn.completed</code> 事件中也提供词元用量（token usage）。</span><strong></strong><code></code><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-92">词元预算（token budget）：跟踪 <code>usage.input_tokens</code> 和 <code>usage.output_tokens</code>，以发现意外的提示词膨胀（prompt bloat），并比较不同版本的效率。</span><strong></strong><code></code><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-93">构建检查（build checks）：在技能（skill）执行完成后运行 <code>npm run build</code>。这能提供更强的端到端信号（end-to-end signal），并发现失效的导入（imports）或配置错误的工具链（tooling）。</span><strong></strong><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-94">运行时冒烟检查（runtime smoke checks）：启动 <code>npm run dev</code>，并用 <code>curl</code> 访问开发服务器（dev server）；如果你已经有轻量级 Playwright 检查，也可以运行它。请有选择地使用这种检查。它能增强信心，但也会耗费时间。</span><strong></strong><code></code><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-95">代码仓库整洁性（repository cleanliness）：确保运行过程没有生成不需要的文件，并且 <code>git status --porcelain</code> 的输出为空（或与明确的允许列表（allow list）相符）。</span><strong></strong><code></code></p>
+</li>
+<li>
+<p><span class="zh-trans" lang="zh-CN" id="reading-96">沙箱与权限回归问题（sandbox and permission regressions）：验证技能（skill）在不将权限提升到超出你预期范围的情况下仍然能够正常工作。一旦实现自动化，采用最小权限（least-privilege）作为默认设置就尤为重要。</span><strong></strong></p>
+</li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-97">这一模式始终一致：先采用能够解释行为的快速检查，再仅在较慢、较重的检查能够降低风险时添加它们。</span></p>
+<h2 id="8-key-takeaways"><span class="zh-trans" lang="zh-CN" id="reading-98">8. 关键要点</span><strong></strong></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-99">这个小型 <code>setup-demo-app</code> 示例展示了如何从“感觉更好了”转向“有证据（proof）”：运行智能体（agent），记录发生了什么，再用一小组检查对其评分。一旦建立了这个循环，每次微调都更容易验证，每个回归问题（regression）也都会变得清晰。以下是关键要点：</span><code></code></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-100">衡量重要的事项。好的评估（evals）能让回归问题（regressions）清晰可见，让失败可以解释。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-101">从可检查的完成定义（definition of done）出发。使用 <code>$skill-creator</code> 进行初始搭建（bootstrap），然后不断细化指令，直到成功的判定毫无歧义。</span><strong></strong><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-102">让评估（evals）以行为为依据。使用 <code>codex exec --json</code> 捕获 JSONL，并针对 <code>command_execution</code> 事件编写确定性检查（deterministic checks）。</span><strong></strong><code></code><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-103">在规则不足以胜任的地方使用 Codex。通过 <code>--output-schema</code> 添加一轮结构化、基于评分量规（rubric-based）的评估，以可靠地对样式（style）和约定（conventions）评分。</span><strong></strong><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-104">让真实失败推动覆盖范围（coverage）的扩展。每次手动修复都是一个信号。将它转化为测试，让技能（skill）能够持续正确处理这种情况。</span><strong></strong></li>
+</ul> </article>
+</article></main></body></html>

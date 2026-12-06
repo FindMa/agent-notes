@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>介绍 Gemini 2.5 Computer Use 模型 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-introducing-the-gemini-2-5-computer-use-model" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-computer-use-model/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">介绍 Gemini 2.5 Computer Use 模型</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-8"><span>如何用Gemini操控界面？<span class="map-english" lang="en">Gemini 2.5 Computer Use</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-8"><span>操作循环</span><span class="map-note">截图驱动客户端执行</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-8"><span>请求与截图输入</span><span class="map-note">computer_use接收请求、截图和近期操作历史。</span></a></li><li><a class="map-leaf" href="#reading-10"><span>函数调用执行</span><span class="map-note">模型生成点击或输入调用，由客户端执行；购买须确认。</span></a></li><li><a class="map-leaf" href="#reading-11"><span>截图回传迭代</span><span class="map-note">执行后回传新截图和URL，循环至完成、错误或终止。</span></a></li></ul></li><li><a class="map-branch" href="#reading-5"><span>能力与性能</span><span class="map-note">适用范围与评测依据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-5"><span>专用模型基础</span><span class="map-note">基于Gemini 2.5 Pro的视觉理解和推理能力构建。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>浏览器优先</span><span class="map-note">主要优化网页浏览器，尚未优化桌面操作系统级控制。</span></a></li><li><a class="map-leaf" href="#reading-19"><span>质量延迟表现</span><span class="map-note">在Browserbase的Online-Mind2Web框架中质量领先、延迟最低。</span></a></li></ul></li><li><a class="map-branch" href="#reading-22"><span>安全控制</span><span class="map-note">执行前检查高风险操作</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-22"><span>三类主要风险</span><span class="map-note">风险包括蓄意滥用、意外行为及网页提示词注入和诈骗。</span></a></li><li><a class="map-leaf" href="#reading-25"><span>逐步独立评估</span><span class="map-note">独立安全服务在推理时评估每项操作，再执行。</span></a></li><li><a class="map-leaf" href="#reading-26"><span>拒绝或求确认</span><span class="map-note">开发者可指定高风险操作前拒绝执行或请求用户确认。</span></a></li></ul></li><li><a class="map-branch" href="#reading-32"><span>接入与落地</span><span class="map-note">预览接口及已有用途</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-32"><span>公开预览接入</span><span class="map-note">通过AI Studio和Vertex AI上的Gemini API使用。</span></a></li><li><a class="map-leaf" href="#reading-34"><span>构建资料入口</span><span class="map-note">文档入口介绍本地Playwright或云端Browserbase智能体循环。</span></a></li><li><a class="map-leaf" href="#reading-29"><span>生产界面测试</span><span class="map-note">Google已用于生产环境的UI测试，并支持多个智能体产品。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 10 月 07 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">我们的计算机使用（Computer Use）模型现已通过 API 提供预览版。这是一款基于 Gemini 2.5 Pro 能力构建的专用模型，可为能够与用户界面（user interfaces）交互的智能体（agent）提供支持。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p>Google DeepMind</p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-4">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="Gemini Computer Use" loading="lazy" src="media/d344ee4a311ae5ac0624900c.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-5">今年早些时候，我们曾提到，将通过 Gemini API 向开发者提供计算机使用（computer use）能力。今天，我们发布了 Gemini 2.5 Computer Use 模型。这款新的专用模型基于 Gemini 2.5 Pro 的视觉理解（visual understanding）和推理（reasoning）能力构建，可为能够与用户界面（user interfaces，UIs）交互的智能体（agent）提供支持。它在多项网页和移动端控制基准测试（benchmarks）中超越了领先的替代方案，同时延迟（latency）也更低。开发者可以通过 <a href="http://ai.google.dev/gemini-api/docs/computer-use">Google AI Studio</a> 和 <a href="https://cloud.google.com/vertex-ai/generative-ai/docs/computer-use">Vertex AI</a> 中的 Gemini API 使用这些能力。<a href="https://www.youtube.com/live/o8NiE3XMPrM?si=9uCZ5JXT0xtGyr1H&amp;t=874" class="reference" title="mentioned">↗</a><a href="http://ai.google.dev/gemini-api/docs/computer-use" class="reference" title="Gemini 2.5 Computer Use model">↗</a></span><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-6">虽然 AI 模型可以通过结构化 API（structured APIs）与软件交互，但许多数字化任务仍然需要直接操作图形用户界面（graphical user interfaces），例如填写并提交表单。要完成这些任务，智能体（agent）必须像人类一样，通过点击、输入和滚动来浏览网页和操作应用。能够原生填写表单、操作下拉菜单和筛选器等交互元素，以及在需要登录的环境中执行操作，是构建强大、通用的智能体的关键下一步。</span></p><h2><span class="zh-trans" lang="zh-CN" id="reading-7">它如何运作</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-8">该模型的核心能力通过 Gemini API 中新增的 `computer_use` 工具提供，并应在循环（loop）中运行。该工具的输入包括用户请求、环境截图（screenshot），以及近期操作的历史记录。输入还可以指定是否从受支持的用户界面（UI）操作完整列表中排除某些函数（functions），或指定要额外纳入的自定义函数（custom functions）。<a href="http://ai.google.dev/gemini-api/docs/computer-use#supported-actions" class="reference" title="full list of supported UI actions">↗</a></span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-9">Gemini 2.5 Computer Use 模型流程</span></p></div>
+</div>
+<div>
+<img alt="AI 智能体（agent）循环（loop）示意图：初始任务产生截图（screenshot）和上下文（context），随后将其发送给模型（Model）；模型返回响应，由计算机环境执行相应操作。" loading="lazy" src="media/3212007fa05a822ea88ab951.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-10">随后，模型会分析这些输入并生成响应，通常是一个函数调用（function call），表示点击或输入等某项用户界面（UI）操作。此响应还可能包含要求最终用户确认（end user confirmation）的请求，购买等某些操作必须获得此类确认。然后，客户端代码（client-side code）会执行收到的操作。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">操作执行后，图形用户界面（GUI）的新截图（screenshot）和当前 URL 会作为函数响应（function response）发送回 Computer Use 模型，从而重新启动循环（loop）。这一迭代过程（iterative process）会持续进行，直到任务完成、发生错误，或交互因安全响应（safety response）或用户决定而终止。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">Gemini 2.5 Computer Use 模型主要针对网页浏览器（web browsers）进行了优化，但在移动端用户界面（mobile UI）控制任务中也展现出很大的潜力。目前，它尚未针对桌面操作系统级控制（desktop OS-level control）进行优化。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">请观看下方的几个演示，了解模型的实际表现（此处以 3 倍速播放）。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-14">提示词（Prompt）：“从 <a href="https://tinyurl.com/pet-care-signup">https://tinyurl.com/pet-care-signup</a> 获取所有居住在加利福尼亚州的宠物的全部详细信息，并将它们作为宾客添加到我位于 <a href="https://pet-luxe-spa.web.app/">https://pet-luxe-spa.web.app/</a> 的水疗客户关系管理系统（CRM）中。然后，与专家 Anima Lavar 预约 10 月 10 日上午 8 点之后任意时间的复诊。就诊原因与它们所申请的护理项目相同。”</span><b></b><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-15">提示词（Prompt）：“我的艺术俱乐部在集市举办前，通过头脑风暴列出了一些任务。看板很乱，我需要你帮忙，将任务整理到我创建的几个类别中。访问 <a href="http://sticky-note-jam.web.app">sticky-note-jam.web.app</a>，确保便签明确地位于正确的分区中。如果不在，就把它们拖到那里。”</span><b></b><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-16">性能表现</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-17">Gemini 2.5 Computer Use 模型在多项网页和移动端控制基准测试（benchmarks）中表现出色。下表包含各方自行报告的数据、Browserbase 开展的评估（evaluations），以及我们自行开展的评估结果。评估详情可参阅 Gemini 2.5 Computer Use 评估信息和 Browserbase 的博客文章。除非另有说明，所示分数均对应通过 API 提供的计算机使用工具（computer use tools）。<a href="https://storage.googleapis.com/deepmind-media/gemini/computer_use_eval_additional_info.pdf" class="reference" title="Gemini 2.5 Computer Use evaluation info">↗</a><a href="https://www.browserbase.com/blog/evaluating-browser-agents" class="reference" title="Browserbase’s blog post">↗</a></span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-18">Gemini 2.5 Computer Use 在多项基准测试（benchmarks）中超越了领先的替代方案</span></p></div>
+</div>
+<div>
+<img alt="基准测试（Benchmark）性能表：Gemini 2.5 Computer Use 在 Online-Mind2Web、WebVoyager 和 AndroidWorld 基准测试中领先。" loading="lazy" src="media/e46faf3680aa841a49b47b71.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-19">根据在 Browserbase 用于 Online-Mind2Web 的评测框架（harness）上的表现衡量，该模型以最低的延迟（latency）提供了领先的浏览器控制（browser control）质量。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-20">Gemini 2.5 Computer Use 在保持低延迟（latency）的同时，实现了高准确率（accuracy）</span></p></div>
+</div>
+<div>
+<img alt="延迟（Latency）与质量（Quality）散点图（scatterplot）：Gemini 2.5 Computer Use 的延迟最低，准确率（accuracy）最高（准确率为 70%+，延迟约为 225 秒）。" loading="lazy" src="media/bc79c7b743839fc39b2bf1a2.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-21">我们如何处理安全问题</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-22">我们认为，要构建能够让所有人受益的智能体（agent），唯一的途径就是从一开始就以负责任的方式行事。控制计算机的 AI 智能体会带来独特的风险，包括用户蓄意滥用、模型出现意外行为，以及网页环境中的提示词注入（prompt injections）和诈骗。因此，审慎实施安全防护措施（safety guardrails）至关重要。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-23">我们已通过训练，将安全功能（safety features）直接融入模型，以应对这 3 项关键风险（详见 Gemini 2.5 Computer Use 系统卡（System Card））。<a href="https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-2-5-Computer-Use-Model-Card.pdf" class="reference" title="Gemini 2.5 Computer Use System Card">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">此外，我们还为开发者提供安全控制措施（safety controls），使开发者能够阻止模型自动完成可能具有高风险或有害的操作。这些操作的例子包括损害系统完整性（system integrity）、破坏安全性、绕过验证码（CAPTCHAs），或控制医疗设备。控制措施包括：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-25">逐步安全服务（Per-step safety service）：一种独立于模型、在推理时（inference-time）运行的安全服务，在模型提出的每项操作执行之前，对其进行评估。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-26">系统指令（System instructions）：开发者可以进一步指定，在执行特定类型的高风险操作（high-stakes actions）之前，智能体（agent）应拒绝执行，或请求用户确认。（文档中提供了示例。）<a href="https://ai.google.dev/gemini-api/docs/computer-use#safety-security" class="reference" title="documentation">↗</a></span><b></b><a></a></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-27">有关安全措施（safety measures）和最佳实践（best practices）的更多开发者建议，可在我们的文档中找到。虽然这些防护措施（safeguards）旨在降低风险，但我们仍敦促所有开发者在上线前对其系统进行充分测试。<a href="https://ai.google.dev/gemini-api/docs/computer-use#safety-best-practices" class="reference" title="documentation">↗</a></span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-28">早期测试者如何使用它</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-29">Google 的团队已经将该模型部署到生产环境（production），用于包括用户界面测试（UI testing）在内的场景，这可以显著加快软件开发。该模型的不同版本也一直在为 <a href="https://deepmind.google/models/project-mariner/">Project Mariner</a>、<a href="https://firebase.blog/posts/2025/04/app-testing-agent/">Firebase Testing Agent</a>，以及搜索中的 AI Mode 的部分智能体式能力（agentic capabilities）提供支持。<a href="https://blog.google/products/search/ai-mode-agentic-personalized/" class="reference" title="AI Mode in Search">↗</a></span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-30">参与我们早期体验计划（early access program）的用户，也一直在测试该模型，将其用于个人助理（personal assistants）、工作流自动化（workflow automation）和用户界面测试（UI testing），并取得了良好的结果。以下是他们的原话：</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-block-quote>
+</uni-block-quote>
+<uni-block-quote>
+</uni-block-quote>
+<uni-block-quote>
+</uni-block-quote>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-31">如何开始使用</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-32">从今天起，该模型进入公开预览（public preview）阶段，可通过 Google AI Studio 和 Vertex AI 上的 Gemini API 使用。</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-33">立即试用：在 <a href="http://gemini.browserbase.com/">Browserbase</a> 托管的演示环境（demo environment）中体验。</span><b></b><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-34">开始构建：深入阅读我们的参考资料和文档（企业用途请参阅 Vertex AI 文档），了解如何在本地使用 Playwright，或在云端虚拟机（cloud VM）中使用 Browserbase，构建你自己的智能体（agent）循环（loop）。<a href="https://github.com/google/computer-use-preview" class="reference" title="reference">↗</a><a href="http://ai.google.dev/gemini-api/docs/computer-use" class="reference" title="documentation">↗</a><a href="https://cloud.google.com/vertex-ai/generative-ai/docs/computer-use" class="reference" title="Vertex AI docs for enterprise use">↗</a></span><b></b><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-35">加入社区：我们期待看到你构建的成果。欢迎在我们的开发者论坛（<a href="https://discuss.ai.google.dev/c/gemini-api/4">Developer Forum</a>）中分享反馈，帮助指引我们的路线图（roadmap）。</span><b></b><a></a></li></ul></div>
+</uni-article-paragraph>
+</section>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-36">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

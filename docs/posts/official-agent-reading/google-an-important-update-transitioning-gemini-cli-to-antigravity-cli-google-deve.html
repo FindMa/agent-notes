@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>重要更新：从 Gemini CLI 迁移至 Antigravity CLI - Google 开发者博客（Google Developers Blog） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-an-important-update-transitioning-gemini-cli-to-antigravity-cli-google-deve" class="back">← 专题目录</a><a href="https://developers.googleblog.com/an-important-update-transitioning-gemini-cli-to-antigravity-cli/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">重要更新：从 Gemini CLI 迁移至 Antigravity CLI - Google 开发者博客（Google Developers Blog）</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-9"><span>迁移后功能和访问如何变化？<span class="map-english" lang="en">Antigravity CLI</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-9"><span>功能迁移边界</span><span class="map-note">保留核心但非完全对等</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-9"><span>核心能力保留</span><span class="map-note">保留技能、钩子、子智能体；扩展改为插件，首发非完全对等。</span></a></li><li><a class="map-leaf" href="#reading-10"><span>Go构建提速</span><span class="map-note">Antigravity CLI 使用 Go 构建，强调更快执行与响应。</span></a></li></ul></li><li><a class="map-branch" href="#reading-11"><span>多智能体运行</span><span class="map-note">后台编排与桌面共核</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-11"><span>后台异步编排</span><span class="map-note">后台编排多个智能体处理复杂任务，不阻塞终端会话。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>桌面终端共核</span><span class="map-note">CLI 与 Antigravity 2.0 共用运行框架，核心改进同步生效。</span></a></li></ul></li><li><a class="map-branch" href="#reading-15"><span>个人服务截止</span><span class="map-note">区分终端与GitHub安排</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>个人请求停服</span><span class="map-note">2026年6月18日起，Pro、Ultra及个人免费用户旧工具停服。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>GitHub分步停用</span><span class="map-note">6月18日起组织不能新安装，随后几周停止请求服务。</span></a></li></ul></li><li><a class="map-branch" href="#reading-19"><span>企业访问例外</span><span class="map-note">许可证与付费密钥仍可用</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-19"><span>企业渠道保留</span><span class="map-note">Standard、Enterprise及Cloud渠道访问不变，继续获得更新。</span></a></li><li><a class="map-leaf" href="#reading-19"><span>付费密钥可用</span><span class="map-note">Gemini CLI 仍支持付费 Gemini API及企业智能体平台密钥。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">重要更新：从 Gemini CLI 迁移至 Antigravity CLI</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 5 月 19 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/search/?author=Dmitry+Lyalin">Dmitry Lyalin</a> 产品组经理（Group Product Manager）</span><a></a><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/search/?author=Taylor+Mullen">Taylor Mullen</a> 首席工程师（Principal Engineer）</span><a></a><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="GeminiCLI-AntigravityCLI_1200x600_BlogHeader" loading="lazy" src="media/5de2cb625434310cc2d340ff.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">去年推出 Gemini CLI 时，我们的目标是将 Gemini 的神奇能力直接带入你的终端（terminal）。一路走来，我们从拥有数百万用户的社区中学到了很多，收获了超过 100,000 个 GitHub 星标（stars）、6,000 个已合并的拉取请求（pull requests），并有数百位贡献者参与。我们了解到的事情包括：你们喜欢出色的终端用户界面（terminal UI），认可我们每周发布新版本的做法，而你们的工作流（workflows）也早已超出了 Gemini CLI 在 2025 年刚推出时所能支持的范围。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">Gemini CLI 证明，终端（terminal）可以成为执行智能体任务（agentic tasks）的出色界面，但你们的需求已经发生变化。如今，你们需要多个智能体（agent）相互通信，分担工作并解决复杂问题。这意味着，你们的终端工具需要与工作流（workflow）的其他部分共用一个统一的后端（backend）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">倾听你们的反馈后，有一点变得很明确：将精力集中投入一款为当今多智能体现实（multi-agent reality）打造的产品，才能最好地服务你们。为了提供你们构建未来所需的统一平台，我们正将各方面的工作整合到 <a href="http://antigravity.google/blog/introducing-google-antigravity-2-0">Google Antigravity</a> 中。这是我们领先的智能体优先开发平台（agent-first development platform），包含强大的服务端运行框架（server-side harness），以及全新的终端（terminal）体验：<a href="http://antigravity.google/blog/introducing-google-antigravity-cli">Antigravity CLI</a>。</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-9">虽然 Antigravity CLI 在推出之初不会实现 1:1 的功能对等（feature parity），但我们确保它保留了 Gemini CLI 最关键的功能：智能体（agent）技能（Agent Skills）、钩子（Hooks）、子智能体（Subagents）和扩展（Extensions，现在以 Antigravity 插件（plugins）的形式提供）。无论你使用 Gemini CLI 来快速获取有依据的回答（grounded answers）、搭建新编程项目的脚手架（scaffold）并完善项目，还是协助配置云基础设施（cloud infrastructure），你仍然可以直接在 Antigravity CLI 中完成所有这些工作。为了改善你的使用体验，我们还重点关注了对你最重要的方面，例如：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-10">执行更快：Antigravity CLI 使用 Go 构建，运行更敏捷，响应更迅速。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-11">异步工作流（Asynchronous workflows）：Antigravity CLI 在后台编排（orchestrates）多个智能体（agent）来处理复杂任务，让你能够进行大规模重构（refactors）或研究多个主题，而不会阻塞终端会话（terminal session）。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-12">统一架构（Unified architecture）：Antigravity CLI 与全新的 Antigravity 桌面应用 <a href="https://antigravity.google/blog/introducing-google-antigravity-2-0">Antigravity 2.0</a> 共用同一套智能体（agent）运行框架（agent harness），确保今后对核心智能体的所有改进，都能自动应用到你使用它们的每个地方。</span><a></a></li></ul><p></p><h3 id="important-timeline-for-consumers"><span class="zh-trans" lang="zh-CN" id="reading-13">面向个人用户（Consumers）的重要时间安排</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-14">从今天起，所有人都可以使用 <a href="https://antigravity.google/download">Antigravity CLI</a>。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-15">自 2026 年 6 月 18 日起，Gemini CLI 和 Gemini Code Assist 集成开发环境（IDE）扩展将停止为 Google AI Pro 和 Ultra 用户提供请求服务，也将停止为通过 <a href="https://developers.google.com/gemini-code-assist/docs/overview#supported-features-gca">Gemini Code Assist for individuals</a> 免费使用这些工具的用户提供请求服务。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-16">我们会帮助你尽可能顺畅地迁移至 Antigravity CLI 和 Antigravity 2.0。你现在就可以通过我们的技术文档（<a href="http://antigravity.google/docs/gcli-migration">technical documentation</a>）开始使用，我们也将在未来几周发布视频操作教程（video walkthroughs）。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-17">这一变化也适用于 <a href="https://developers.google.com/gemini-code-assist/docs/review-repo-code">Gemini Code Assist for GitHub</a>。自 2026 年 6 月 18 日起，GitHub 组织（organizations）将无法进行新的安装；在随后几周内，请求服务也将停止。</span><a></a></p><h3 id="for-enterprise-customers"><span class="zh-trans" lang="zh-CN" id="reading-18">面向企业客户（enterprise customers）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-19">如果你的组织通过 Gemini Code Assist Standard 或 Enterprise 许可证（license）使用 Gemini CLI 或我们的集成开发环境（IDE）扩展，或者通过 Google Cloud 使用 Gemini Code Assist for GitHub，你的访问权限将保持不变。我们将继续支持 Gemini CLI 和 Gemini Code Assist，为其提供最新的 Gemini 模型（models）及其他更新。Gemini CLI 仍可通过付费 Gemini API 密钥（API keys）和 Gemini Enterprise Agent Platform API 密钥访问。如果你也很想试用 Antigravity CLI，现在就可以通过你的 Google Cloud 项目（projects）使用它。<a href="http://antigravity.google/blog/google-antigravity-for-enterprises" class="reference" title="Google Cloud projects">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-20">欢迎你在 Antigravity CLI 社区论坛（<a href="https://github.com/google-antigravity/antigravity-cli">community forum</a>）中提供反馈，尤其欢迎你在此次迁移期间提出希望添加的功能。我们期待看到你接下来使用 Antigravity 2.0 和 Antigravity CLI 构建的成果。</span><a></a></p><p></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">前往 <a href="https://io.google/2026/?utm_source=blogpost&amp;utm_medium=pr&amp;utm_campaign=devblogs&amp;utm_content=">io.google</a>，了解本次公告及 Google I/O 2026 的所有更新。</span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-22">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-23"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25"><a href="https://developers.googleblog.com/search/?content_type_categories=Learn">学习</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/blazing-fast-on-device-genai-with-litert-lm/"></a><span class="zh-trans" lang="zh-CN" id="reading-26">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-27">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/one-year-of-innovation-celebrating-100k-members-in-the-google-cloud-x-nvidia-developer-community/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-28">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-29">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-31">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-32">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-33">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-34">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-35">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-37">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

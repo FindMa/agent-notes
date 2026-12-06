@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>使用 Gemini Deep Research 构建应用 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-build-with-gemini-deep-research" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/technology/developers-tools/deep-research-agent-gemini-api/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">使用 Gemini Deep Research 构建应用</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-35"><span>如何把深度研究嵌入应用？<span class="map-english" lang="en">Gemini Deep Research</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-35"><span>接入与研究机制</span><span class="map-note">接口接入与迭代检索</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-35"><span>交互API接入</span><span class="map-note">使用Google AI Studio获取的Gemini API密钥访问接口。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>研究推理核心</span><span class="map-note">采用Gemini 3 Pro，针对长时上下文收集与综合优化。</span></a></li><li><a class="map-leaf" href="#reading-13"><span>循环补齐缺口</span><span class="map-note">拟定查询、阅读结果、识别知识缺口，再次搜索。</span></a></li></ul></li><li><a class="map-branch" href="#reading-30"><span>输入与报告控制</span><span class="map-note">融合资料并指定格式</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-30"><span>融合私有与公开资料</span><span class="map-note">文件上传和搜索支持PDF、CSV、文档及公开网络数据。</span></a></li><li><a class="map-leaf" href="#reading-31"><span>提示词控制报告</span><span class="map-note">可指定报告结构、标题、子标题及数据表格式。</span></a></li><li><a class="map-leaf" href="#reading-33"><span>输出遵循JSON模式</span><span class="map-note">支持符合JSON schema的输出，便于下游解析。</span></a></li></ul></li><li><a class="map-branch" href="#reading-32"><span>核验与性能证据</span><span class="map-note">来源可查与全面性评测</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-32"><span>论断细粒度引用</span><span class="map-note">为各项论断标注细粒度来源，供用户核验。</span></a></li><li><a class="map-leaf" href="#reading-18"><span>全面性评测任务</span><span class="map-note">900项任务覆盖17领域，要求穷尽答案并评估精确率与召回率。</span></a></li><li><a class="map-leaf" href="#reading-15"><span>三项基准成绩</span><span class="map-note">HLE为46.4%，DeepSearchQA为66.1%，BrowseComp为59.2%。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 12 月 11 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">我们重新构想了 Gemini Deep Research，使其比以往任何时候都更强大。开发者现在可以通过全新的交互 API（Interactions API）使用它；与之同期推出的还有 DeepSearchQA，这是一项面向复杂网络搜索任务的基准测试（benchmark）。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p>Lukas Haas</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">产品经理（Product Manager），Google DeepMind</span></p>
+</div>
+</div>
+<div>
+<div>
+<p>Shrestha Basu Mallick</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">产品经理组负责人（Group Product Manager），Google DeepMind</span></p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-6">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="Gemini Deep Research 智能体（agent）文字标志" loading="lazy" src="media/48f12027edf380863b769821.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<!-- Workaround for Safari: Safari fails to resolve linear gradients defined in external SVG sprites when referenced via <use>. Inlining them here makes them available in the DOM for the page. -->
+<div>
+<audio controls="" preload="none" title="使用 Gemini Deep Research 构建应用">
+<source src="https://storage.googleapis.com/gweb-uniblog-publish-prod/media/tts_audio_82922_umbriel_2025_12_11_17_13_54.wav"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">您的浏览器不支持音频元素（audio element）。</span></p>
+</audio>
+<div aria-label="">
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-8">收听文章</span><span></span><div><span class="zh-trans" lang="zh-CN" id="reading-9">[[duration]] 分钟</span></div>
+<span aria-label="此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段">
+<div><span class="zh-trans" lang="zh-CN" id="reading-10">此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段</span></div>
+<svg viewbox="0 0 20 20">
+<defs><symbol fill="currentColor" id="archive-1-ttf-info" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.16406 14.166H10.8307V9.16602H9.16406V14.166ZM9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666ZM9.16406 7.49935H10.8307V5.83268H9.16406V7.49935Z"></path>
+<path d="M9.16406 5.83398H10.8307V7.50065H9.16406V5.83398ZM9.16406 9.16732H10.8307V14.1673H9.16406V9.16732Z"></path>
+<path d="M9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666Z"></path>
+</symbol></defs><use href="#archive-1-ttf-info" xmlns:xlink="http://www.w3.org/1999/xlink"></use>
+</svg>
+</span>
+</div>
+<div>
+<div>
+<span></span>
+<div>
+</div>
+<span></span>
+</div>
+<div>
+<div>
+</div>
+<div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-11">今天，我们推出能力显著增强的 Gemini Deep Research 智能体（agent），可通过交互 API（<a href="https://blog.google/technology/developers/interactions-api">Interactions API</a>）使用。开发者首次能够将 Google 最先进的自主研究能力直接嵌入自己的应用程序。我们还同步开源一项新的网络研究智能体基准测试（benchmark）——DeepSearchQA，旨在检验智能体执行网络研究任务时的全面性。<a href="https://ai.google.dev/gemini-api/docs/deep-research" class="reference" title="Gemini Deep Research agent">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">Gemini Deep Research 是一款针对长时间运行的上下文收集与综合任务（context gathering and synthesis tasks）进行优化的智能体（agent）。该智能体的推理核心（reasoning core）采用 <a href="https://blog.google/products/gemini/gemini-3/">Gemini 3 Pro</a>，这是我们迄今为止最忠于事实的模型；它还经过专门训练，以减少复杂任务中的幻觉（hallucinations），并尽可能提高报告质量。通过扩大面向搜索的多步强化学习（multi-step reinforcement learning）的训练规模，该智能体能够自主探索复杂的信息环境，并保持很高的准确性。<a href="https://deepmind.google/blog/facts-benchmark-suite-systematically-evaluating-the-factuality-of-large-language-models/" class="reference" title="most factual model">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">Deep Research 以迭代方式规划调查过程：拟定查询、阅读结果、识别知识缺口，然后再次搜索。此次发布大幅改进了网络搜索（web search）能力，使其能够深入网站内部查找特定数据。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">全新的 Gemini Deep Research 智能体（agent）在“人类终极考试”（<a href="https://arxiv.org/abs/2501.14249">Humanity’s Last Exam</a>，HLE）和 DeepSearchQA 上取得了当前最先进水平（state-of-the-art）的成绩，在 <a href="openai-browsecomp-a-benchmark-for-browsing-agents.html">BrowseComp</a> 上也取得了我们迄今的最佳成绩。它经过优化，能够以低得多的成本生成研究充分的报告。Deep Research 现在比以往任何时候都更实用、更智能，不久还将在 <a href="https://blog.google/products/search/google-search-ai-mode-update/#deep-search">Google Search</a>、<a href="https://blog.google/technology/google-labs/notebooklm-deep-research-file-types/">NotebookLM</a> 和 <a href="https://blog.google/products/search/new-google-finance-ai-deep-search/">Google Finance</a> 中提供，并在 <a href="https://gemini.google/overview/deep-research/">Gemini App</a> 中得到升级。<a href="https://ai.google.dev/gemini-api/docs/pricing#pricing-for-agents" class="reference" title="cost">↗</a></span><a></a><a></a><a></a><a></a><a></a><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-15">Gemini Deep Research 在完整的“人类终极考试”（Humanity’s Last Exam，HLE）题集上取得了达到当前最先进水平（state-of-the-art）的 46.4% 成绩，在 DeepSearchQA 上取得了 66.1%，在 BrowseComp 上也取得了高达 59.2% 的成绩</span></p></div>
+</div>
+<div>
+<img alt="基准测试（benchmark）展示：DeepSearchQA、“人类终极考试”（Humanity's Last Exam）和 BrowseComp。" loading="lazy" src="media/2e039eacea564332ebedbb74.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h3><span class="zh-trans" lang="zh-CN" id="reading-16">DeepSearchQA：面向深度研究智能体（deep research agents）的基准测试（benchmark）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-17">现有基准测试（benchmarks）往往无法体现现实世界中多步骤网络研究的复杂性。因此，我们正在开源 <a href="https://www.kaggle.com/benchmarks/google/dsqa/leaderboard">DeepSearchQA</a>，这是一项新的基准测试，用于评估智能体（agent）执行复杂、多步骤信息寻求任务（information-seeking tasks）的能力。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">DeepSearchQA 包含横跨 17 个领域的 900 项人工精心设计的“因果链”（causal chain）任务，其中每一步都依赖此前的分析。与传统的基于事实的测试不同，DeepSearchQA 衡量的是全面性（comprehensiveness），要求智能体（agent）生成穷尽所有答案的集合。这既能评估研究的精确率（research precision），也能评估检索召回率（retrieval recall）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-19">DeepSearchQA 还可作为诊断工具，用于分析“思考时间”（thinking time）带来的益处。在内部评估中，我们观察到，允许智能体（agent）执行更多搜索和推理步骤时，性能会显著提升；我们计划在未来版本中进一步探索这一点。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-20">对比 pass@8 与 pass@1 的结果，可以看出让智能体（agent）探索多条并行轨迹（parallel trajectories）以核验答案的价值。这些结果是在 DeepSearchQA 的一个包含 200 条提示词（prompt）的子集上计算得出的。</span></p></div>
+</div>
+<div>
+<img alt="推理时扩展（Inference Time Scaling）" loading="lazy" src="media/1c93f413e4f67011ff35464d.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-21">我们正在发布这项基准测试（benchmark）的相关资源，以推动未来的研究朝着构建更稳健、能力更强的智能体（agent）的方向发展：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-22">探索数据：访问数据集（<a href="https://www.kaggle.com/datasets/deepmind/deepsearchqa/data">dataset</a>）、排行榜（<a href="https://www.kaggle.com/benchmarks/google/dsqa/leaderboard">leaderboard</a>）和入门 <a href="https://www.kaggle.com/code/andrewmingwang/deepsearchqa-starter-code">Colab</a>。</span><b></b><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-23">阅读科学研究：通过我们的技术报告（<a href="https://storage.googleapis.com/deepmind-media/DeepSearchQA/DeepSearchQA_benchmark_paper.pdf">Technical Report</a>）深入了解研究方法（methodology）。</span><b></b><a></a></li></ul><h3><span class="zh-trans" lang="zh-CN" id="reading-24">现实世界中的 Gemini Deep Research 智能体（agent）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-25">早期反馈和测试表明，Gemini Deep Research 智能体（agent）已经在对精度和上下文要求很高的复杂领域中展现出深远且立竿见影的成效。这些领域包括金融服务、生物技术和市场研究等垂直行业（verticals），它们已使用 Gemini Deep Research 来处理初步研究任务。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-26">金融机构正在使用 Gemini Deep Research，将尽职调查（due diligence）中耗费大量人力的初始阶段自动化。通过汇总网络各处及专有来源（proprietary sources）中的市场信号（market signals）、竞争对手分析和合规风险，该智能体（agent）成为投资团队在早期研究阶段大幅提升工作能力的助力。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-block-quote>
+</uni-block-quote>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-27">在科学界，Deep Research 正在帮助解决复杂的安全性挑战。Axiom Bio 致力于构建预测药物毒性（drug toxicity）的 AI 系统；该公司发现，Gemini Deep Research 使针对生物医学文献（biomedical literature）的初步研究达到了前所未有的深度和细致程度，从而加快了药物发现流程（drug discovery pipelines）。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-block-quote>
+</uni-block-quote>
+<section>
+<uni-article-paragraph>
+<div><h3><span class="zh-trans" lang="zh-CN" id="reading-28">使用 Gemini Deep Research 构建应用</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-29">对于正在构建下一代自动化研究工具（automated research tools）的开发者而言，Gemini Deep Research 智能体（agent）提供了无与伦比的能力，可用于综合信息并生成详细报告：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-30">统一的信息综合（Unified information synthesis）：Gemini Deep Research 使用文件上传（File Upload）和文件搜索工具（<a href="https://blog.google/technology/developers/file-search-gemini-api/">File Search Tool</a>）分析您的文档（PDF、CSV、文档文件）及公开网络数据。它还能从容处理大规模上下文（large context），让您可以直接在提示词（prompt）中放入大量背景信息。</span><b></b><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-31">报告可控性（Report steerability）：您可以通过提示词指令（prompting）控制输出，定义结构、标题和子标题，或指定数据表的生成与格式。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-32">详细引用标注（Detailed citations）：为各项论断提供细粒度的来源标注（granular sourcing），让用户能够核验数据来源。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-33">结构化输出（Structured outputs）：支持符合 JSON 模式（JSON schema）的输出，便于下游应用程序解析研究结果。</span><b></b></li></ul><h3><span class="zh-trans" lang="zh-CN" id="reading-34">开始通过交互 API（Interactions API）使用 Deep Research</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-35">您可以按照我们的开发者文档，开始使用全新的交互 API（Interactions API），基于 Deep Research 智能体（agent）构建应用。这是我们的下一代接口，旨在简化与 Gemini 模型及智能体的交互。您可以使用从 Google AI Studio 获取的 Gemini API 密钥（Gemini API key）访问 Interactions API。<a href="https://ai.google.dev/gemini-api/docs/deep-research" class="reference" title="developer documentation">↗</a><a href="https://blog.google/technology/developers/interactions-api" class="reference" title="Interactions API,">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-36">未来的更新还将着重提供更丰富的输出，例如为可视化分析报告原生生成图表（native chart generation），并通过支持模型上下文协议（Model Context Protocol，MCP）扩展连接能力，让您更轻松地接入自定义数据源。我们也正在努力将 Gemini Deep Research 引入面向企业的 Vertex AI。</span></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-37">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

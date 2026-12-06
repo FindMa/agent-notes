@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>智能体（Agents）| OpenAI API · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-agents" class="back">← 专题目录</a><a href="https://developers.openai.com/api/docs/guides/agents" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">智能体（Agents）| OpenAI API</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-14"><span>智能体运行时如何选？<span class="map-english" lang="en">Agents</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-14"><span>托管运行</span><span class="map-note">OpenAI 管理基础设施</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>长任务保存进度</span><span class="map-note">适合由 OpenAI 管理智能体并保存进度的长时间任务</span></a></li><li><a class="map-leaf" href="#reading-41"><span>Codex 托管框架</span><span class="map-note">Agents API 提供上下文压缩、多智能体编排及 MCP 支持</span></a></li><li><a class="map-leaf" href="#reading-26"><span>已保存的会话内容</span><span class="map-note">已保存的会话配置、轮次和条目</span></a></li></ul></li><li><a class="map-branch" href="#reading-42"><span>应用内控制</span><span class="map-note">应用掌握部署与状态</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-42"><span>SDK 控制边界</span><span class="map-note">应用掌控部署、存储和审批；runner 处理循环与交接</span></a></li><li><a class="map-leaf" href="#reading-27"><span>SDK 状态选择</span><span class="map-note">使用自有存储和 SDK 会话，或 Responses 对话状态</span></a></li><li><a class="map-leaf" href="#reading-28"><span>直接响应状态</span><span class="map-note">可手动管理历史、串联响应或使用 Conversations</span></a></li></ul></li><li><a class="map-branch" href="#reading-44"><span>工具与资源</span><span class="map-note">配置随运行时而异</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-44"><span>配置生命周期</span><span class="map-note">工具、技能和提示词缓存的配置与生命周期可能因 API 而异</span></a></li><li><a class="map-leaf" href="#reading-47"><span>技能复用指令</span><span class="map-note">技能提供可复用指令，需采用受支持的加载机制</span></a></li><li><a class="map-leaf" href="#reading-49"><span>资源分别清理</span><span class="map-note">各类会话、对话和沙箱是不同资源，按运行时管理清理</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">智能体（agent）可以使用工具（tool）规划并完成任务，与其他智能体协作，并在各个步骤之间保留上下文（context）。请根据你希望在哪里运行编排（orchestration），以及由谁管理任务之间的状态（state），选择运行时（runtime）。</span></p>
+<h2 id="choose-your-starting-point"><span class="zh-trans" lang="zh-CN" id="reading-3">选择你的起点</span><span></span></h2>
+<div><table>
+<thead>
+<tr>
+<th><span class="zh-trans" lang="zh-CN" id="reading-4">你希望</span></th>
+<th><span class="zh-trans" lang="zh-CN" id="reading-5">从这里开始</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-6">使用由 OpenAI 管理的 Codex 运行框架（Codex harness）运行智能体（agent）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-7"><a href="https://developers.openai.com/api/docs/guides/agents-api/quickstart">智能体（agent）API（Agents API）</a></span><a></a></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-8">通过可复用的智能体（agent）、工具（tool）和交接（handoff），在你的应用中控制智能体循环（agent loop）</span></td>
+<td><a href="https://developers.openai.com/api/docs/guides/agents/quickstart">Agents SDK</a></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-9">直接处理模型响应（model responses），并掌控你的集成（integration）</span></td>
+<td><a href="https://developers.openai.com/api/docs/guides/migrate-to-responses">Responses API</a></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-10">添加嵌入式聊天体验（embedded chat experience）</span></td>
+<td><a href="https://developers.openai.com/api/docs/guides/chatkit">ChatKit</a></td>
+</tr>
+</tbody>
+</table></div>
+<a id="agents-sdk-vs-responses-api"></a>
+<a id="compare-agent-runtimes"></a>
+<h2 id="compare-agent-runtime-options"><span class="zh-trans" lang="zh-CN" id="reading-11">比较智能体运行时（agent runtime）选项</span><span></span></h2>
+<div><table>
+<thead>
+<tr>
+<th></th>
+<th><span class="zh-trans" lang="zh-CN" id="reading-12">智能体（agent）API（Agents API）</span></th>
+<th>Agents SDK</th>
+<th>Responses API</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-13">适用场景</span><strong></strong></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-14">由 OpenAI 管理智能体（agent）并保存其进度的长时间运行任务（long-running tasks）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-15">在你的应用中，使用自定义工具（custom tools）和工作流（workflows）构建智能体（agent）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-16">直接调用模型（models），或从零开始构建智能体（agent）</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-17">智能体（agent）的运行位置</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-18">OpenAI 运行托管的 Codex 运行框架（Codex harness）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-19">SDK 在你的应用内部运行</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-20">在你的应用中运行，也可选择使用托管编排（hosted orchestration）</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-21">智能体（agent）集成所需的工作量</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-22">低</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-23">中</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-24">高</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-25">任务之间的状态（state）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-26">已保存的会话配置（session configuration）、轮次（turns）和条目（items）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-27">你的存储（storage）和 SDK 会话（sessions），或 Responses 对话状态（conversation state）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-28">手动管理的历史记录（manual history）、响应串联（response chaining）或 Conversations</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-29">工具执行（tool execution）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-30">连接服务的工具（service-connected tools）、应用函数处理程序（application function handlers），以及可选的沙箱（sandbox）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-31">在你的应用中配置的工具（tools）和集成（integrations）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-32">托管工具（hosted tools）以及由你的应用运行的工具</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-33">执行环境（execution environment）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-34">OpenAI 托管沙箱（OpenAI hosted sandbox）、自行托管沙箱（self-hosted sandbox），或不使用沙箱</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-35">你的运行时（runtime）以及与沙箱提供商的集成（sandbox provider integrations）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-36">你自己的执行环境（execution environment）</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-37">从这里开始</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-38"><a href="openai-agents-api.html">Agents API 概述</a></span><a></a></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-39"><a href="https://developers.openai.com/api/docs/guides/agents/sdk">Agents SDK 概述</a></span><a></a></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-40"><a href="https://developers.openai.com/api/docs/guides/migrate-to-responses">Responses 指南</a></span><a></a></td>
+</tr>
+</tbody>
+</table></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-41">Agents API 运行 Codex 运行框架（Codex harness），并管理底层智能体（agent）基础设施（infrastructure），让你可以专注于智能体所执行的工作。它包括自动上下文压缩（automatic context compaction）、多智能体编排（multi-agent orchestration）、程序化工具调用（programmatic tool calling），以及对 MCP 服务器（MCP servers）的支持。请参阅《<a href="https://developers.openai.com/api/docs/guides/agents-api/architecture">架构（Architecture）</a>》。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-42">Agents SDK 让你的应用能够掌控部署（deployment）、存储（storage）、审批（approvals）和运行时集成（runtime integration）。其运行器（runner）负责处理智能体循环（agent loop）和交接（handoffs）。请参阅《运行智能体（<a href="https://developers.openai.com/api/docs/guides/agents/running-agents">Running agents</a>）》。</span><a></a></p>
+<span id="reuse-tools-and-concepts"></span>
+<h2 id="add-tools-skills-and-prompt-caching"><span class="zh-trans" lang="zh-CN" id="reading-43">添加工具（tools）、技能（skills）和提示词缓存（prompt caching）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">工具设计（tool design）、可复用技能（reusable skills）和提示词缓存（prompt caching）适用于各种智能体（agent）工作流（workflows）。它们的配置（configuration）和生命周期（lifecycle）可能因 API 而异。</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-45">先阅读《使用工具（<a href="https://developers.openai.com/api/docs/guides/tools">Using tools</a>）》，了解函数调用（function calling）、MCP 和托管能力（hosted capabilities）。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-46">阅读《<a href="https://developers.openai.com/api/docs/guides/tools-programmatic-tool-calling">程序化工具调用（Programmatic Tool Calling）</a>》，了解如何使用 JavaScript 进行编排（orchestration），以及各个 API 的配置（configuration）。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47">使用<a href="https://developers.openai.com/api/docs/guides/tools-skills">技能（Skills）</a>来提供可复用指令（reusable instructions），并采用受支持的加载机制（loading mechanisms）。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-48">阅读《提示词缓存（<a href="https://developers.openai.com/api/docs/guides/prompt-caching">Prompt caching</a>）》，了解共通的缓存行为（shared caching behavior），然后阅读《Agents API 可观测性与用量（<a href="https://developers.openai.com/api/docs/guides/agents-api/observability">Agents API observability and usage</a>）》，了解会话用量核算（session accounting）。</span><a></a><a></a></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">Agents API 会话（session）、SDK 会话、Responses 对话（conversation）和沙箱（sandbox）是不同的资源（resources）。请遵循你所选运行时（runtime）的状态（state）管理和清理（cleanup）说明。</span></p> </article>
+</article></main></body></html>

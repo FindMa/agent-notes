@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>ReAct：在语言模型（Language Models）中协同推理（Reasoning）与行动（Acting） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-react-synergizing-reasoning-and-acting-in-language-models" class="back">← 专题目录</a><a href="https://research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">ReAct：在语言模型（Language Models）中协同推理（Reasoning）与行动（Acting）</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-8"><span>ReAct如何让推理与行动协同？<span class="map-english" lang="en">ReAct</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-8"><span>交互机制</span><span class="map-note">思考与环境反馈相接</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-8"><span>行动获取观测</span><span class="map-note">行动带来环境观测；推理更新上下文以支持后续步骤。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>推理疏密可变</span><span class="map-note">推理任务交替思考与行动；决策任务在关键位置稀疏推理。</span></a></li><li><a class="map-leaf" href="#reading-14"><span>计划检索互助</span><span class="map-note">推理创建并调整行动计划；环境交互为推理补充信息。</span></a></li></ul></li><li><a class="map-branch" href="#reading-11"><span>提示与微调</span><span class="map-note">从示例到成功轨迹</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-11"><span>冻结模型提示</span><span class="map-note">少样本提示冻结的PaLM-540B，同时生成行动与自由推理。</span></a></li><li><a class="map-leaf" href="#reading-16"><span>成功轨迹微调</span><span class="map-note">用PaLM-540B生成的成功轨迹微调PaLM-8/62B。</span></a></li></ul></li><li><a class="map-branch" href="#reading-19"><span>任务实测</span><span class="map-note">问答与决策表现</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-19"><span>问答组合更佳</span><span class="map-note">问答与核验中ReAct优于仅行动，与CoT相当；组合最佳。</span></a></li><li><a class="map-leaf" href="#reading-30"><span>决策成功率提升</span><span class="map-note">相较现有基线，ReAct在ALFWorld和WebShop上的成功率分别提高34和10个百分点。</span></a></li><li><a class="map-leaf" href="#reading-38"><span>微调表现领先</span><span class="map-note">HotPotQA模型规模对比中，ReAct始终取得最佳微调性能。</span></a></li></ul></li><li><a class="map-branch" href="#reading-41"><span>人工纠偏</span><span class="map-note">编辑思考改变行动</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-41"><span>两处编辑纠偏</span><span class="map-note">ALFWorld示例编辑Act 17、23两条推理轨迹后完成任务。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<div>
+<section>
+<div>
+<div>
+<div>
+<div>
+<picture>
+<img alt="ReAct：在语言模型（Language Models）中协同推理（Reasoning）与行动（Acting）" loading="lazy" src="media/5518cbe165c4dd77c22609c8.png">
+</picture>
+</div>
+</div>
+<div>
+</div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-2">2022 年 11 月 8 日</span></p><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-3">由 Google Research Brain Team 的学生研究员 Shunyu Yao 和研究科学家 Yuan Cao 发布</span></p></div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-4">快捷链接</span></h2>
+<ul>
+<li>
+<section id="js-quicklinks-share__list-797ad799">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-797ad799" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-797ad799">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div>
+<div>
+<!--<img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiuuYg9Pduep9GkUfjloNVOiy3qjpPbT017GKlgGEGMaLNu_TCheEeJ7r8Qok6-0BK3KMfLvsN2vSgFQ8xOvnHM9CAb4Ix4I62bcN2oXFWfqAJzGAGbVqbeCyVktu3h9Dyf5ameRe54LEr32Emp0nG52iofpNOTXCxMY12K7fvmDZNPPmfJaT5zo1OBQA/s595/Screen%20Shot%202022-11-08%20at%208.53.49%20AM.png" style="display: none;" />-->
+<img alt="流程图：对比语言模型（language models）与环境（environments）之间仅推理（Reason Only）、仅行动（Act Only）以及将两者结合的 ReAct 认知循环（cognitive cycles）。" loading="lazy" src="media/17ec3d60c3759290340bc63c.png">
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">近期的进展拓展了语言模型（language models，LM）在下游任务（downstream tasks）中的适用范围。一方面，现有语言模型在通过思维链（<a href="https://ai.googleblog.com/2022/05/language-models-perform-reasoning-via.html">chain-of-thought</a>）得到恰当提示后，展现出涌现能力（emergent capabilities）：能够生成以自身先前输出为条件的推理轨迹（self-conditioned reasoning traces），从问题推导出答案，并在各种算术、常识和符号推理（symbolic reasoning）任务中表现出色。然而，在思维链提示（chain-of-thought prompting）下，模型并未扎根于外部世界，而是利用自身的内部表征（internal representations）生成推理轨迹，这限制了它根据外部反馈开展探索和推理或更新知识的能力。另一方面，近期的研究使用预训练语言模型（pre-trained language models）在各种交互式环境（interactive environments）中进行规划和行动，例如文字游戏、网页导航（<a href="https://arxiv.org/pdf/2112.09332.pdf">web navigation</a>）、具身任务（<a href="https://arxiv.org/pdf/2201.07207.pdf">embodied tasks</a>）和机器人任务（<a href="https://ai.googleblog.com/2022/08/towards-helpful-robots-grounding.html">robotics</a>），其重点是通过语言模型的内部知识，将文本上下文映射为文本行动。然而，这些方法不会围绕高层目标（high-level goals）进行抽象推理，也不会维持工作记忆（working memory）来支持长时间跨度的行动。<a href="https://arxiv.org/pdf/2010.02903.pdf" class="reference" title="text games">↗</a></span><a></a><a></a><a></a><a></a><a></a></p>
+<a></a>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">在《<a href="https://arxiv.org/pdf/2210.03629.pdf">ReAct：在语言模型（Language Models）中协同推理（Reasoning）与行动（Acting）</a>》中，我们提出了一种通用范式（general paradigm），将推理与行动方面的进展结合起来，使语言模型能够解决各种语言推理（language reasoning）和决策（decision making）任务。我们证明，无论是对较大的语言模型进行提示，还是对较小的语言模型进行微调（fine-tuning），推理 + 行动（Reason+Act，ReAct）范式都能系统性地优于仅推理和仅行动的范式。推理与行动的紧密结合还呈现出与人类相契合的任务求解轨迹（human-aligned task-solving trajectories），提升了可解释性（interpretability）、可诊断性（diagnosability）和可控性（controllability）。</span><a></a><em></em></p>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-7">模型概述（Model Overview）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">ReAct 使语言模型（language models）能够交错生成语言形式的推理轨迹（verbal reasoning traces）和文本行动（text actions）。行动会带来外部环境的观测反馈（observation feedback，下图中以“Env”表示环境），而推理轨迹不会影响外部环境。相反，推理轨迹通过对上下文（context）进行推理，并用有用的信息更新上下文，来影响模型的内部状态（internal state），从而支持后续的推理和行动。</span></p>
+<table><tbody><tr><td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiuuYg9Pduep9GkUfjloNVOiy3qjpPbT017GKlgGEGMaLNu_TCheEeJ7r8Qok6-0BK3KMfLvsN2vSgFQ8xOvnHM9CAb4Ix4I62bcN2oXFWfqAJzGAGbVqbeCyVktu3h9Dyf5ameRe54LEr32Emp0nG52iofpNOTXCxMY12K7fvmDZNPPmfJaT5zo1OBQA/s595/Screen%20Shot%202022-11-08%20at%208.53.49%20AM.png"><img alt="流程图：对比语言模型（language models）与环境（environments）之间仅推理（Reason Only）、仅行动（Act Only）以及将两者结合的 ReAct 认知循环（cognitive cycles）。" loading="lazy" src="media/17ec3d60c3759290340bc63c.png"></a></td></tr><tr><td><span class="zh-trans" lang="zh-CN" id="reading-9">以往的方法通过提示，让语言模型（language models，LM）生成以自身先前输出为条件的推理轨迹（self-conditioned reasoning traces）或任务特定的行动（task-specific actions）。我们提出 ReAct，这是一种将语言模型在推理与行动方面的进展结合起来的新范式（paradigm）。</span></td></tr></tbody></table>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-10">ReAct 提示（Prompting）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-11">我们重点研究这样一种设置：使用少样本上下文示例（few-shot in-context examples）对参数冻结的语言模型（frozen language model）<a href="https://arxiv.org/pdf/2204.02311.pdf">PaLM-540B</a> 进行提示，使其同时生成领域特定的行动（domain-specific actions，例如问答中的“search”和房间导航中的“go to”），以及自由形式的语言推理轨迹（free-form language reasoning traces，例如“现在我需要找到一个杯子，并把它放到桌上”），以求解任务。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-12">对于以推理为核心的任务，我们交替生成推理轨迹（reasoning traces）和行动（actions），使任务求解轨迹（task-solving trajectory）由多个推理—行动—观测（reasoning-action-observation）步骤组成。相比之下，对于可能涉及大量行动的决策任务（decision making tasks），推理轨迹只需稀疏地出现在轨迹中最相关的位置。因此，我们编写包含稀疏推理（sparse reasoning）的提示，让语言模型自行决定推理轨迹和行动何时异步出现。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-13">如下所示，有用的推理轨迹（reasoning traces）有多种类型，例如：分解任务目标以制定行动计划（action plans），引入与任务求解相关的常识知识（commonsense knowledge），从观测（observations）中提取重要部分，在持续执行计划的同时跟踪任务进度，通过调整行动计划处理异常，等等。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-14">推理（reasoning）与行动（acting）的协同，使模型能够开展动态推理（dynamic reasoning），为行动创建、维持和调整高层计划（high-level plans），即通过推理指导行动（reason to act）；同时，模型也能与外部环境（例如 Wikipedia）交互，将额外信息纳入推理，即通过行动支持推理（act to reason）。</span></p>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-15">ReAct 微调（Fine-tuning）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">我们还探索了使用 ReAct 格式的轨迹（ReAct-format trajectories）来微调（fine-tuning）较小的语言模型（language models）。为了减少对大规模人工标注（large-scale human annotation）的需求，我们使用经过 ReAct 提示的 PaLM-540B 模型生成轨迹，再使用成功完成任务的轨迹来微调较小的语言模型（PaLM-8/62B）。</span></p>
+<table><tbody><tr><td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhoAazr9qsoobs5Nkp7_uxjml4AEWA9iwUfoNfJpcJEnj2ZOdrTXptaf9R2CyRK7Qif64zcPbywR6AeIOaeZs19vQ7OH6n-6vEyh1exiHXC965OSoNX4bsGjuIZ3Po9CuJb-LhDYyYTQr1rZum-FZ285gi11jsuiAG58C8MzifUPj8VCC_-2N3k3Fsosg/s776/HotPotQA.png"><img alt="文本对比：展示 4 种人工智能（AI）推理方法在 HotPotQA 上的表现，其中 ReAct 成功找到了正确答案。" loading="lazy" src="media/df001cda5da7b8d0b14f61c3.png"></a></td></tr><tr><td><span class="zh-trans" lang="zh-CN" id="reading-17">对比 4 种提示方法（prompting methods）求解一道 <a href="https://arxiv.org/abs/1809.09600">HotpotQA</a> 问题的过程：(a) 标准方法（Standard），(b) 思维链（Chain of thought，CoT，仅推理），(c) 仅行动（Act-only），以及 (d) ReAct。图中省略了上下文示例（in-context examples），仅展示任务轨迹（task trajectory）。ReAct 能够检索信息来支持推理，同时也利用推理来确定接下来要检索什么，展示了推理与行动之间的协同。</span><a></a></td></tr></tbody></table>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-18">结果</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">我们在 4 个不同的基准（benchmarks）上，对 ReAct 和当前最先进的基线方法（state-of-the-art baselines）进行了实证评估：问答（question answering，HotPotQA）、事实核验（fact verification，<a href="https://arxiv.org/abs/1803.05355">Fever</a>）、文字游戏（text-based game，<a href="https://arxiv.org/abs/2010.03768">ALFWorld</a>）和网页导航（web page navigation，<a href="https://arxiv.org/abs/2207.01206">WebShop</a>）。对于 HotPotQA 和 Fever，在模型可以访问并交互的 <a href="https://en.wikipedia.org/api/rest_v1/">Wikipedia API</a> 支持下，ReAct 优于基础的行动生成模型（vanilla action generation models），同时其性能与思维链推理（chain of thought reasoning，CoT）相当。效果最好的方法是将 ReAct 与 CoT 结合，在推理过程中同时使用内部知识和从外部获取的信息。</span><a></a><a></a><a></a><a></a></p>
+<br>
+<table>
+<tbody><tr>
+<td>
+</td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-20">HotpotQA（精确匹配率（exact match），6 样本提示（6-shot））</span><b></b></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-21">FEVER（准确率（accuracy），3 样本提示（3-shot））</span><b></b></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-22">标准方法（Standard）</span></td>
+<td>28.7
+   </td>
+<td>57.1
+   </td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-23">仅推理（Reason-only，思维链（CoT））</span></td>
+<td>29.4
+   </td>
+<td>56.3
+   </td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-24">仅行动（Act-only）</span></td>
+<td>25.7
+   </td>
+<td>58.9
+   </td>
+</tr>
+<tr>
+<td>ReAct
+   </td>
+<td>27.4
+   </td>
+<td>60.9
+   </td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-25">最佳 ReAct + 思维链（CoT）方法</span></td>
+<td><b>35.1</b>
+</td>
+<td><b>64.6</b>
+</td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-26">有监督的当前最先进方法（Supervised SoTA）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-27">67.5（使用约 140k 个样本）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-28">89.5（使用约 90k 个样本）</span></td>
+</tr>
+</tbody></table>
+<br>
+<table><tbody>
+<tr><td><span class="zh-trans" lang="zh-CN" id="reading-29">PaLM-540B 在 HotpotQA 和 Fever 上的提示（prompting）结果。</span></td></tr></tbody></table>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">在 ALFWorld 和 WebShop 上，采用单样本提示（one-shot prompting）和双样本提示（two-shot prompting）的 ReAct，优于使用约 105 个任务实例训练的模仿学习（imitation learning）和强化学习（reinforcement learning）方法；相较于现有基线方法（baselines），其成功率分别绝对提升了 34 和 10 个百分点。</span></p>
+<br>
+<table>
+<tbody><tr>
+<td>
+</td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-31">AlfWorld（2 样本提示（2-shot））</span><b></b></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-32">WebShop（1 样本提示（1-shot））</span><b></b></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-33">仅行动（Act-only）</span></td>
+<td>45
+   </td>
+<td>30.1
+   </td>
+</tr>
+<tr>
+<td>ReAct
+   </td>
+<td><b>71</b>
+</td>
+<td><b>40</b>
+</td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-34">模仿学习基线（Imitation Learning Baselines）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-35">37（使用约 100k 个样本）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-36">29.1（使用约 90k 个样本）</span></td>
+</tr>
+</tbody></table>
+<br>
+<table><tbody>
+<tr><td><span class="zh-trans" lang="zh-CN" id="reading-37">PaLM-540B 在 AlfWorld 和 WebShop 上通过提示（prompting）获得的任务成功率结果。</span></td></tr></tbody></table>
+<table><tbody><tr><td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg_0lCKXSvFq4yyjM5PGdM27OF6LWco9qFGQS1dwa3DtEF8AnAuXg9Q_nPDVyAArYwl9sGsB000-iuKJuSsNjo--fi1ZCJbrj-KwsZ6M569nWg-h2xRGHkdvQobUY9RiIr4MYkathIFyiAHZSnHAwVUfeijU-tCLyaHRgqXQah1XObtE71a00IbGdywVw/s839/image1.png"><img alt="并列的 2 幅柱状图：对比 4 种人工智能（AI）推理方法在 3 种模型规模下的 HotpotQA 精确匹配（EM）分数。" loading="lazy" src="media/b76bdb0b92b71dba03904433.png"></a></td></tr><tr><td><span class="zh-trans" lang="zh-CN" id="reading-38">ReAct 和不同基线方法（baselines）在 HotPotQA 上进行提示（prompting）和微调（fine-tuning）时，随模型规模变化的结果。ReAct 始终取得最佳微调性能。</span></td></tr></tbody></table>
+<table><tbody><tr>
+<td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgP1HCCuyIgO9D3UQKQSKFAth_Xbtqke0UO0rVbAHYA3tmbGjC6wt_du2bEm12RxFx4uWQs1LxpqaFgmHExL8QRfnPJXHVgmy-TRU3yvsDpHa-oxiX8AzmaWsm92y0J2hxdJdsjxmvFqUyYIdLIfhlr2JOIQzuaXml5YXlrF7MxC22B6thYBl72mNMKvg/s1212/image6.png"><img alt="文本块：展示一段 ReAct 推理序列（reasoning sequence），成功驳斥了有关某部电影上映年份的主张。" loading="lazy" src="media/9f90e7d5b22397bc2ee5e811.png"></a></td></tr>
+<tr><td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi41aji28YNe7jqjXOC0-bdWL6nFc6jlrVXOyVD7v15lYMEJ1JNzV-Q9V1Fh-GpX5iW_gH6CWnnvGyECHQkZF33H9E3RI-GTRKA7ZhaSPjyN2rbniob0_biOcP89qZYtGMpQiodO52CJ5iauN11aitR5brKbYIdB349vFMMwqirnZ2TdufpyHz9QbOyDA/s1216/image2.png"><img alt="文本块：展示一个思维链（Chain of Thought）推理过程，错误地支持了有关电影上映的虚假主张。" loading="lazy" src="media/a65dc94fd5fd3d028940d951.png"></a></td></tr></tbody></table>
+<table><tbody>
+<tr><td><span class="zh-trans" lang="zh-CN" id="reading-39">对比 ReAct（上方）和思维链（CoT，下方）在 Fever 的一个示例上的推理轨迹（reasoning trajectories）；为节省篇幅，省略了 ReAct 的观测（observation）。在这个案例中，ReAct 给出了正确答案。可以看出，ReAct 的推理轨迹更充分地建立在事实和知识之上，而 CoT 则出现了幻觉行为（hallucination behavior）。</span><b></b><b></b></td></tr></tbody></table>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">我们还通过允许人工检查者编辑 ReAct 的推理轨迹（reasoning traces），探索了与 ReAct 的人在回路交互（human-in-the-loop interactions）。我们证明，只需将一个产生幻觉（hallucinating）的句子替换为检查者的提示，ReAct 就能改变自身行为，使其与检查者的修改一致，并成功完成任务。使用 ReAct 后，任务求解变得显著更容易，因为只需手动编辑少数几个思考（thoughts），这使新形式的人机协作（human-machine collaboration）成为可能。</span></p>
+<table><tbody><tr><td><a href="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgORrqQ_PMp1JiljcjCXK3BqVHFR5kJ1mUxISgURlkRa6RH2fCaP3HT6rALL453TM_wD3wyKhJrfAlqlgG6jEU-RsvQsNfb02PNzqgvDLwK1XyZPaaFyc9dGRzkQzLcGGWitXzf2Mthf3YymP-0w09-pxMJxrCScFIfKxDAyFUWQCV7tR8YGGeuiNqiKA/s790/AlfWorld.png"><img alt="文本对比：展示标准 ReAct 与经人工编辑的 ReAct 在 AlfWorld 中完成钥匙串取回任务的过程。" loading="lazy" src="media/1c8d2adadc4cba42bdac80a7.png"></a></td></tr><tr><td><span class="zh-trans" lang="zh-CN" id="reading-41">ReAct 在 AlfWorld 中通过人在回路（human-in-the-loop）方式纠正行为的示例。(a) ReAct 轨迹（trajectory）因一条产生幻觉的推理轨迹（reasoning trace，Act 17）而失败。(b) 人工检查者编辑了 2 条推理轨迹（Act 17、23），随后 ReAct 生成了符合预期的推理轨迹和行动，完成了任务。</span></td></tr></tbody></table>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-42">结论</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">我们提出 ReAct，这是一种简单而有效的方法，用于在语言模型（language models）中使推理（reasoning）与行动（acting）协同发挥作用。通过聚焦多跳问答（multi-hop question-answering）、事实核查（fact checking）和交互式决策（interactive decision-making）任务的多项实验，我们表明，ReAct 能够取得更优的表现，并提供可解释的决策轨迹（interpretable decision traces）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">ReAct 展示了在一个语言模型（language model）内对思考（thought）、行动（actions）和环境反馈（feedback from the environment）进行联合建模（jointly modeling）的可行性，使其成为能够解决需要与环境交互的任务的多功能智能体（agent）。我们计划进一步拓展这一研究方向，通过大规模多任务训练（massive multitask training），以及将 ReAct 与同样强大的奖励模型（reward models）相结合等方法，发挥语言模型的强大潜力，以应对更广泛的具身任务（embodied tasks）。</span></p>
+<div>
+<br>
+</div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-45">致谢</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">我们衷心感谢 Jeffrey Zhao、Dian Yu、Nan Du、Izhak Shafran 和 Karthik Narasimhan 为本项工作作出的重要贡献。我们也感谢 Google 的 Brain 团队和 Princeton NLP Group 共同给予的支持与反馈，包括界定项目范围、提供指导，以及开展富有洞见的讨论。</span><i></i></p>
+</div>
+</div>
+<section aria-label="脚注列表">
+<ol>
+</ol>
+</section>
+</div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-47">快捷链接</span></h2>
+<ul>
+<li>
+<section id="js-quicklinks-share__list-1ea3b96e">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/react-synergizing-reasoning-and-acting-in-language-models/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-1ea3b96e" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-1ea3b96e">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div id="imageModal">
+<span>×</span>
+<span>❮</span>
+<span>❯</span>
+<div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEi41aji28YNe7jqjXOC0-bdWL6nFc6jlrVXOyVD7v15lYMEJ1JNzV-Q9V1Fh-GpX5iW_gH6CWnnvGyECHQkZF33H9E3RI-GTRKA7ZhaSPjyN2rbniob0_biOcP89qZYtGMpQiodO52CJ5iauN11aitR5brKbYIdB349vFMMwqirnZ2TdufpyHz9QbOyDA/s16000/image2.png" height="530" loading="lazy" src="media/a65dc94fd5fd3d028940d951.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgORrqQ_PMp1JiljcjCXK3BqVHFR5kJ1mUxISgURlkRa6RH2fCaP3HT6rALL453TM_wD3wyKhJrfAlqlgG6jEU-RsvQsNfb02PNzqgvDLwK1XyZPaaFyc9dGRzkQzLcGGWitXzf2Mthf3YymP-0w09-pxMJxrCScFIfKxDAyFUWQCV7tR8YGGeuiNqiKA/s16000/AlfWorld.png" height="530" loading="lazy" src="media/1c8d2adadc4cba42bdac80a7.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhoAazr9qsoobs5Nkp7_uxjml4AEWA9iwUfoNfJpcJEnj2ZOdrTXptaf9R2CyRK7Qif64zcPbywR6AeIOaeZs19vQ7OH6n-6vEyh1exiHXC965OSoNX4bsGjuIZ3Po9CuJb-LhDYyYTQr1rZum-FZ285gi11jsuiAG58C8MzifUPj8VCC_-2N3k3Fsosg/s16000/HotPotQA.png" height="530" loading="lazy" src="media/df001cda5da7b8d0b14f61c3.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgP1HCCuyIgO9D3UQKQSKFAth_Xbtqke0UO0rVbAHYA3tmbGjC6wt_du2bEm12RxFx4uWQs1LxpqaFgmHExL8QRfnPJXHVgmy-TRU3yvsDpHa-oxiX8AzmaWsm92y0J2hxdJdsjxmvFqUyYIdLIfhlr2JOIQzuaXml5YXlrF7MxC22B6thYBl72mNMKvg/s16000/image6.png" height="530" loading="lazy" src="media/9f90e7d5b22397bc2ee5e811.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg_0lCKXSvFq4yyjM5PGdM27OF6LWco9qFGQS1dwa3DtEF8AnAuXg9Q_nPDVyAArYwl9sGsB000-iuKJuSsNjo--fi1ZCJbrj-KwsZ6M569nWg-h2xRGHkdvQobUY9RiIr4MYkathIFyiAHZSnHAwVUfeijU-tCLyaHRgqXQah1XObtE71a00IbGdywVw/s16000/image1.png" height="530" loading="lazy" src="media/b76bdb0b92b71dba03904433.png" width="760">
+</div>
+<div>
+<img alt="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEiuuYg9Pduep9GkUfjloNVOiy3qjpPbT017GKlgGEGMaLNu_TCheEeJ7r8Qok6-0BK3KMfLvsN2vSgFQ8xOvnHM9CAb4Ix4I62bcN2oXFWfqAJzGAGbVqbeCyVktu3h9Dyf5ameRe54LEr32Emp0nG52iofpNOTXCxMY12K7fvmDZNPPmfJaT5zo1OBQA/s16000/Screen%20Shot%202022-11-08%20at%208.53.49%20AM.png" height="530" loading="lazy" src="media/17ec3d60c3759290340bc63c.png" width="760">
+</div>
+</div>
+</div>
+</div>
+</main>
+</article></main></body></html>

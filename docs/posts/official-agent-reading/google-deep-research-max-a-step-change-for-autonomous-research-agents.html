@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Deep Research Max：自主研究智能体（agent）的一次跃升 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-deep-research-max-a-step-change-for-autonomous-research-agents" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/next-generation-gemini-deep-research/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Deep Research Max：自主研究智能体（agent）的一次跃升</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-15"><span>如何配置自主研究工作流？<span class="map-english" lang="en">Deep Research Max</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-15"><span>选择研究配置</span><span class="map-note">按延迟与深度取舍</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>交互界面选标准版</span><span class="map-note">Deep Research 优化速度与效率，降低延迟和成本</span></a></li><li><a class="map-leaf" href="#reading-16"><span>后台深研选Max</span><span class="map-note">扩展推理时计算，反复推理、搜索并完善报告</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>接入研究来源</span><span class="map-note">组合网络与专有数据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>MCP接专业数据</span><span class="map-note">支持任意工具定义，可在专业数据存储库查找信息</span></a></li><li><a class="map-leaf" href="#reading-28"><span>按需组合工具</span><span class="map-note">可组合搜索、代码执行等工具，或关闭网络访问</span></a></li><li><a class="map-leaf" href="#reading-29"><span>多模态输入依据</span><span class="map-note">支持组合 PDF、CSV、图像、音频和视频输入</span></a></li></ul></li><li><a class="map-branch" href="#reading-27"><span>控制研究与交付</span><span class="map-note">审阅计划并跟踪产出</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-27"><span>执行前审阅计划</span><span class="map-note">开始执行前可引导、完善研究计划，控制调查范围</span></a></li><li><a class="map-leaf" href="#reading-30"><span>实时跟踪与接收</span><span class="map-note">提供实时思考摘要，并即时输出生成的文本和图像</span></a></li><li><a class="map-leaf" href="#reading-21"><span>原生生成图表</span><span class="map-note">通过 HTML 或 Nano Banana 在内容中生成图表和信息图</span></a></li></ul></li><li><a class="map-branch" href="#reading-32"><span>组织分析证据</span><span class="map-note">扩展来源并权衡冲突</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-32"><span>比较冲突证据</span><span class="map-note">训练强调查阅多样来源，比较和权衡相互冲突的证据</span></a></li><li><a class="map-leaf" href="#reading-12"><span>一次调用启动研究</span><span class="map-note">单次 API 调用结合开放网络与专有数据，产出标注来源的分析</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 4 月 21 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">全新的 Deep Research 智能体（agent）基于 Gemini 3.1 Pro 构建，为面向网络或自定义来源的长程研究工作流（long-horizon research workflows）带来模型上下文协议（MCP）支持、原生可视化（native visualizations）以及前所未有的分析质量。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p>Lukas Haas</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">产品经理（Product Manager），Google DeepMind</span></p>
+</div>
+</div>
+<div>
+<div>
+<p>Srinivas Tadepalli</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">Google DeepMind 项目经理（Program Manager）</span></p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-6">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="Gemini Deep Research 智能体（agent）" loading="lazy" src="media/122e7fbc6a21c67812d9d3c1.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<!-- Workaround for Safari: Safari fails to resolve linear gradients defined in external SVG sprites when referenced via <use>. Inlining them here makes them available in the DOM for the page. -->
+<div>
+<audio controls="" preload="none" title="Deep Research Max：自主研究智能体（agent）的一次跃升">
+<source src="https://storage.googleapis.com/gweb-uniblog-publish-prod/media/tts_audio_84252_umbriel_2026_04_27_14_55_04.wav"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">您的浏览器不支持音频元素（audio element）。</span></p>
+</audio>
+<div aria-label="">
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-8">收听文章</span><span></span><div><span class="zh-trans" lang="zh-CN" id="reading-9">[[duration]] 分钟</span></div>
+<span aria-label="此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段">
+<div><span class="zh-trans" lang="zh-CN" id="reading-10">此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段</span></div>
+<svg viewbox="0 0 20 20">
+<defs><symbol fill="currentColor" id="archive-1-ttf-info" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.16406 14.166H10.8307V9.16602H9.16406V14.166ZM9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666ZM9.16406 7.49935H10.8307V5.83268H9.16406V7.49935Z"></path>
+<path d="M9.16406 5.83398H10.8307V7.50065H9.16406V5.83398ZM9.16406 9.16732H10.8307V14.1673H9.16406V9.16732Z"></path>
+<path d="M9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666Z"></path>
+</symbol></defs><use href="#archive-1-ttf-info" xmlns:xlink="http://www.w3.org/1999/xlink"></use>
+</svg>
+</span>
+</div>
+<div>
+<div>
+<span></span>
+<div>
+</div>
+<span></span>
+</div>
+<div>
+<div>
+</div>
+<div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-11">去年 12 月，我们通过 <a href="https://blog.google/technology/developers/interactions-api">Interactions API</a> 向开发者发布了 Gemini Deep Research 智能体（agent），让开发者能够使用 Google 最先进的自主研究能力。今天，我们推出自主研究智能体的两个全新演进版本——Deep Research 和 Deep Research Max，将这些能力提升到新的水平。<a href="google-build-with-gemini-deep-research.html" class="reference" title="In December">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">随着我们最先进的模型 Gemini 3.1 Pro 的集成，Deep Research 已从一个精密的摘要生成引擎（summarization engine），转变为支撑金融、生命科学、市场研究等领域企业工作流（enterprise workflows）的基础。Deep Research 的报告本身就具有价值，同时也可作为复杂智能体流水线（agentic pipelines）的第一步；这类流水线往往从深入收集上下文（context gathering）开始。现在，开发者只需一次 API 调用，即可触发全面深入的研究工作流，首次将开放网络（open web）与其专有数据流（proprietary data streams）相结合，产出专业级、完整标注来源的分析。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-13">选择适合你工作流（workflow）的研究配置</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-14">在 Gemini Deep Research 初始版本的基础上，我们推出了两个不同的智能体（agent），旨在满足从直接协助用户到大规模离线研究流程的各种需求：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-15">Deep Research：这个全新的智能体（agent）针对速度和效率进行了优化，取代了我们去年 12 月发布的预览版本，在提供更高质量的同时，显著降低了延迟（latency）和成本。对于直接集成到交互式用户界面（interactive user surfaces）、需要较低延迟的研究体验，它是理想的智能体。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-16">Deep Research Max：Max 旨在实现最大程度的全面性与最高质量的综合分析（synthesis），利用扩展的推理时计算（test-time compute），反复进行推理、搜索并完善最终报告。它是异步后台工作流（asynchronous, background workflows）的理想引擎，例如通过每晚运行的 cron 作业（cron job）触发生成全面深入的尽职调查报告（due diligence reports），供分析师团队在早晨使用。</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-17">在衡量检索（retrieval）与推理（reasoning）能力的行业标准基准测试（industry-standard benchmarks）中，Deep Research Max 的性能实现了跃升。</span></p></div>
+</div>
+<div>
+<img alt="在衡量检索（retrieval）与推理（reasoning）能力的行业标准基准测试（industry-standard benchmarks）中，Deep Research Max 的性能实现了跃升。" loading="lazy" src="media/8bbb4d09d71ad5190ab72ae1.png">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-18">释放专有数据（proprietary data）与丰富原生视觉内容（native visuals）的潜力</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-19">Deep Research 现在可以搜索网络、任意远程模型上下文协议服务（remote MCPs）、上传的文件以及已连接的文件存储（file stores）——也可以只搜索其中任意一部分——所引入的这些能力，旨在应对专业人士日常依赖的复杂、受访问权限限制的数据全集（gated data universes）。</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-20">模型上下文协议（Model Context Protocol，MCP）支持：现在，你可以通过 MCP，将 Deep Research 与自定义数据以及专业领域的数据流（例如金融或市场数据提供商的数据流）安全、无缝地连接起来。Deep Research 支持任意工具定义（tool definitions），使它从网络搜索工具转变为能够在任何专业数据存储库（specialized data repositories）中查找信息的自主智能体（agent）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-21">原生图表与信息图（Native charts and infographics）：这是 Gemini API 中的 Deep Research 首次具备的能力。我们的智能体（agent）不再只是生成文本；它还能够通过 HTML 或 <a href="https://blog.google/innovation-and-ai/technology/ai/nano-banana-2/">Nano Banana</a> 在内容中直接原生生成高质量图表和信息图，动态地将复杂数据集可视化，丰富分析报告。</span><b></b><a></a></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="法定货币（Fiat Currency）的赢家与输家：相对于美元（USD）的同比表现（YoY Performance）（2025 年 4 月至 2026 年 4 月）" loading="lazy" src="media/c55eafe2d4faa255291aa986.png">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-22">Deep Research 原生生成丰富的视觉元素，将复杂的定性与定量数据流（qualitative and quantitative data streams）转化为可直接用于演示的图表和信息图（infographics）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="外国收入与收益税制（FIG Regime）无法暂停的 4 年倒计时" loading="lazy" src="media/3268488e7743cf746654d76c.png">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-23">Deep Research 原生生成丰富的视觉元素，将复杂的定性与定量数据流（qualitative and quantitative data streams）转化为可直接用于演示的图表和信息图（infographics）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="支付基础设施（Payments Infrastructure）主导欧洲金融科技（Fintech）的资本配置（Capital Allocation）" loading="lazy" src="media/d762344fc236dc25bd4c0d09.png">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-24">Deep Research 原生生成丰富的视觉元素，将复杂的定性与定量数据流（qualitative and quantitative data streams）转化为可直接用于演示的图表和信息图（infographics）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="全球能源贸易重构（Global Energy Trade Reconfiguration）：主要海运绕行路线（Primary Maritime Detours）（2024-2026）" loading="lazy" src="media/cde71d8984019db8e9cfc3cf.png">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-25">Deep Research 原生生成丰富的视觉元素，将复杂的定性与定量数据流（qualitative and quantitative data streams）转化为可直接用于演示的图表和信息图（infographics）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-26">我们还扩展了智能体（agent）的能力，让研究过程具备更强的可控性与透明度：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-27">协作式规划（Collaborative planning）：在智能体（agent）开始执行之前，审阅、引导并完善其生成的研究计划，从而对调查范围进行精细控制。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-28">扩展工具能力（Extended tooling）：组合使用 Gemini API 的全套工具。同时为 Deep Research 启用 Google Search、远程 MCP 服务器（remote MCP servers）、URL Context、Code Execution 和 File Search——或者完全关闭网络访问，仅搜索你的自定义数据。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-29">多模态研究依据（Multimodal research grounding）：将 PDF、CSV、图像、音频和视频组合起来作为输入，使智能体（agent）的研究以你的自定义上下文（custom context）为依据。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-30">实时流式输出（Real-time streaming）：通过实时思考摘要（live thought summaries）跟踪智能体（agent）的中间推理步骤，并在文本和图像生成时即时接收输出，这对交互式用户界面（interactive user surfaces）尤其有用。</span><b></b></li></ul><h2><span class="zh-trans" lang="zh-CN" id="reading-31">以专家级分析（expert-grade analysis）推动实际成果</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-32">Deep Research Max 以比以往更低的成本、更高的效率，提供高度全面的报告、严格的事实准确性（factuality）和专家级分析（expert-grade analysis）。与我们去年 12 月发布的版本相比，Deep Research Max 查阅的来源显著增多，并能够识别旧版本经常忽略的关键细微差别。我们还着重训练 Deep Research 查阅多样化的来源，并审慎地对相互冲突的证据进行比较和权衡。由此形成的报告细致入微，参考美国证券交易委员会申报文件（SEC filings）、开放获取的同行评审期刊（open-access peer-reviewed journals）等权威来源，清晰地组织信息，并将密集的技术数据转化为可付诸行动、可直接提供给利益相关者的形式。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<img alt="在内部 Deep Research 专家评估（expert eval）中，Deep Research 4/26 相对于 Deep Research 12/25 的胜率（Win-rates）" loading="lazy" src="media/155331e5d81c5ceda8107b91.png">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-33">为确保这项技术能够带来实际成果，我们正与专业化及受监管领域的初创公司和企业密切合作；这些领域的容错空间很小，尤其是金融和生命科学领域。例如，我们正积极与 <a href="https://www.factset.com/">FactSet</a>、<a href="https://www.spglobal.com/ratings/en">S&amp;P Global</a> 和 <a href="https://pitchbook.com/">PitchBook</a> 合作设计其模型上下文协议服务器（MCP server），让共同客户能够将金融数据产品集成到由 Deep Research 驱动的工作流（workflows）中，并让他们能够以极快的速度利用这些公司全面的数据全集（data universes）收集上下文，从而实现生产力的跃升。</span><a></a><a></a><a></a></p><h2><span class="zh-trans" lang="zh-CN" id="reading-34">充分利用经过验证的 Google 规模化性能（scale performance）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-35">当你使用 Deep Research 智能体（agent）进行构建时，你所使用的，是同一套自主研究基础设施（autonomous research infrastructure）；它也为 <a href="https://gemini.google/overview/deep-research/">Gemini App</a>、<a href="https://blog.google/technology/google-labs/notebooklm-deep-research-file-types/">NotebookLM</a>、<a href="https://blog.google/products/search/google-search-ai-mode-update/#deep-search">Google Search</a> 和 <a href="https://blog.google/products/search/new-google-finance-ai-deep-search/">Google Finance</a> 等一些 Google 最受欢迎产品中的研究能力提供支持。</span><a></a><a></a><a></a><a></a></p><h2><span class="zh-trans" lang="zh-CN" id="reading-36">开始通过交互 API（Interactions API）使用 Deep Research</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-37">从今天起，Deep Research 和 Deep Research Max 通过 Gemini API 的付费层级（paid tiers）提供公开预览（public preview）。请前往我们的开发者文档，开始通过 <a href="https://blog.google/technology/developers/interactions-api">Interactions API</a> 使用 Deep Research 进行构建。Deep Research 和 Deep Research Max 也即将通过 Google Cloud 向初创公司和企业提供。<a href="https://ai.google.dev/gemini-api/docs/deep-research" class="reference" title="developer documentation">↗</a></span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-38">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

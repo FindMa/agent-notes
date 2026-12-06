@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Shell + 技能（Skills）+ 上下文压缩（Compaction）：让长时间运行的智能体（agent）完成实际工作的实用建议 | OpenAI Developers · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-shell-skills-compaction-tips-for-long-running-agents-that-do-real-work" class="back">← 专题目录</a><a href="https://developers.openai.com/blog/skills-shell-tips" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Shell + 技能（Skills）+ 上下文压缩（Compaction）：让长时间运行的智能体（agent）完成实际工作的实用建议 | OpenAI Developers</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-11"><span>长时智能体如何持续交付？<span class="map-english" lang="en">Skills + Shell + Compaction</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-11"><span>技能准确触发</span><span class="map-note">按需加载操作规程</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-11"><span>先路由再加载</span><span class="map-note">模型依据名称、描述和路径决策，调用时才读取完整技能。</span></a></li><li><a class="map-leaf" href="#reading-37"><span>反例修复路由</span><span class="map-note">Glean触发率曾下降约20%，加入反例和边界情况后恢复。</span></a></li><li><a class="map-leaf" href="#reading-112"><span>Salesforce技能效果</span><span class="map-note">面向Salesforce的技能将评估准确率从73%提升至85%，首个token响应延迟缩短18.1%。</span></a></li></ul></li><li><a class="map-branch" href="#reading-51"><span>长任务续接</span><span class="map-note">保留环境与对话连续性</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-51"><span>复用执行容器</span><span class="map-note">跨步骤复用同一容器，保留依赖、缓存文件和中间输出。</span></a></li><li><a class="map-leaf" href="#reading-52"><span>续接对话线程</span><span class="map-note">传入previous_response_id，在同一对话线程中继续工作。</span></a></li><li><a class="map-leaf" href="#reading-20"><span>阈值自动压缩</span><span class="map-note">上下文超过阈值时，在流式处理中自动压缩，无需单独调用。</span></a></li></ul></li><li><a class="map-branch" href="#reading-68"><span>执行与交接</span><span class="map-note">落盘产物并选择运行位置</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-68"><span>标准输出目录</span><span class="map-note">托管Shell工作流应将输出写入/mnt/data，供取回、审阅或后续步骤使用。</span></a></li><li><a class="map-leaf" href="#reading-84"><span>本地执行回传</span><span class="map-note">本地模式自行执行shell_call，再回传shell_call_output。</span></a></li><li><a class="map-leaf" href="#reading-88"><span>迁移托管时机</span><span class="map-note">需要可重复性、隔离性和部署一致性时，迁移到托管容器。</span></a></li></ul></li><li><a class="map-branch" href="#reading-62"><span>联网与凭据</span><span class="map-note">限制目标并隔离原始密钥</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-62"><span>约束联网技能</span><span class="map-note">技能与开放网络存在外泄风险；应限制允许列表、不信任工具输出。</span></a></li><li><a class="map-leaf" href="#reading-73"><span>双层访问约束</span><span class="map-note">请求级network_policy必须是组织允许列表的子集。</span></a></li><li><a class="map-leaf" href="#reading-80"><span>凭据运行时注入</span><span class="map-note">模型只见占位符，边车仅向已批准的目标地址注入真实凭据。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content blog-prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">我们正在从单轮助手（single-turn assistants）转向长时间运行的智能体（agent），让它们处理真正的知识工作（knowledge work）：读取大型数据集、更新文件，以及编写应用。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">根据开发者反馈，以及我们构建 Codex 和内部智能体（agent）的经验，我们正在发布一组新的智能体基础能力（agentic primitives），让长周期工作（long-horizon work）更切实可行：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-4">技能（<a href="https://developers.openai.com/api/docs/guides/tools-skills">Skills</a>，与 Agent Skills 开放标准保持一致）：可复用、带版本管理的指令，可挂载到容器（containers）中，让智能体（agent）更可靠地执行任务。</span><a><strong></strong></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5">升级后的 <a href="https://developers.openai.com/api/docs/guides/tools-shell">shell</a> 工具（shell tool）：由 OpenAI 托管、具备受控互联网访问能力的容器（container），智能体（agent）可以在其中安装依赖、运行脚本并写入输出（例如报告和产物）。</span><a><strong></strong></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6">服务端上下文压缩（<a href="https://developers.openai.com/api/docs/guides/context-management">server-side compaction</a>）：一种简单的方法，可自动压缩智能体（agent）长时间运行过程中积累的上下文，让你始终不会触及上下文限制（context limits）。</span><a><strong></strong></a></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">文档和 API 参考（API reference）分别介绍了上述各项内容。本文着重介绍一些不那么显而易见的实用建议和模式：截至目前，我们在 OpenAI 的工作中，以及早期技能（skills）客户 Glean 的生产环境中，发现它们的效果最好。</span></p>
+<h2 id="a-brief-mental-model"><span class="zh-trans" lang="zh-CN" id="reading-8">一个简要的心智模型（mental model）</span></h2>
+<h3 id="skills-procedures-the-model-can-load-on-demand"><span class="zh-trans" lang="zh-CN" id="reading-9">技能（Skills）：模型可按需加载的“操作规程”（Procedures）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-10">一个技能（skill）由一组文件和一个 <code>SKILL.md</code> 清单文件（manifest）组成，后者包含前置元数据（frontmatter）和指令。你可以把它理解为一本带版本管理的操作手册（playbook），模型在需要开展实际工作时可以查阅它。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-11">当有可用的技能（skills）时，平台会向模型提供每个技能的名称、描述和路径。模型利用这些元数据（metadata）判断是否调用某个技能。如果决定调用，就会读取 <code>SKILL.md</code>，以了解完整的工作流程。</span><code>name</code><code>description</code><code>path</code><code></code></p>
+<h3 id="shell-tool-execution-for-agents"><span class="zh-trans" lang="zh-CN" id="reading-12">shell 工具（shell tool）：为智能体（agent）提供“执行能力”（Execution）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-13">shell 工具（shell tool）让模型能够在真实的终端环境（terminal environment）中工作，可采用以下任一种方式：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14">由 OpenAI 管理的托管容器（hosted containers）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-15">由你自行运行的本地 shell 运行时（local shell runtime）（工具语义相同，但机器由你掌控）。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">托管 shell（hosted shell）通过 Responses API 运行，这意味着你的请求具备有状态的工作执行（stateful work）、工具调用（tool calls）、多轮续接（multi-turn continuation）和产物（artifacts）支持。</span></p>
+<h3 id="compaction-keep-long-runs-moving"><span class="zh-trans" lang="zh-CN" id="reading-17">上下文压缩（Compaction）：让长时间运行的任务持续推进</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">随着工作流程变得更长，它们会遇到上下文窗口限制（context window limits）。服务端上下文压缩（server-side compaction）通过管理上下文窗口并自动压缩对话历史，让长时间运行的任务持续推进。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">Responses API 中的上下文压缩（compaction）提供了 2 种应对方式：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-20">服务端上下文压缩（server-side compaction，新增）：当上下文超过阈值时，压缩会在流式处理过程中自动执行，因此无需单独发起压缩调用。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-21">独立压缩端点（standalone compact endpoint）：如果你希望明确控制何时进行上下文压缩（compaction），可以使用 <code>/responses/compact</code>。</span><strong></strong><code></code></li>
+</ul>
+<h3 id="why-theyre-better-together"><span class="zh-trans" lang="zh-CN" id="reading-22">为什么它们结合使用效果更好</span></h3>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-23">技能（Skills）将稳定的操作规程和示例移入可复用的文件包，从而减少提示词的杂乱纠缠（prompt spaghetti）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24">Shell 提供完整的执行环境（execution environment），让你能够安装代码、运行脚本并写入输出。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25">上下文压缩（Compaction）在长时间运行的任务中保持连续性，让同一个工作流程能够持续执行，无需手动调整上下文。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26">将它们结合起来，你就能获得可重复执行、具备实际执行能力的工作流程，而不必把系统提示词（system prompt）变成一份脆弱的巨型文档。</span></li>
+</ul>
+<h2 id="tips-and-tricks"><span class="zh-trans" lang="zh-CN" id="reading-27">实用建议与技巧</span></h2>
+<h3 id="1-write-skill-descriptions-like-routing-logic-not-marketing-copy"><span class="zh-trans" lang="zh-CN" id="reading-28">1) 像编写路由逻辑（routing logic）一样编写技能（skill）描述（不要写成营销文案）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">技能（skill）的描述实际上就是模型的决策边界（decision boundary）。它应该回答：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-30">我应该在什么情况下使用它？</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-31">我不应该在什么情况下使用它？</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-32">输出是什么，成功标准是什么？</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-33">一种实用的做法是，直接在描述中加入一段简短的“何时使用、何时不使用”，并写得具体明确（输入、涉及的工具、预期产物（artifacts））。</span></p>
+<h3 id="2-add-negative-examples-and-edge-cases-to-reduce-misfires"><span class="zh-trans" lang="zh-CN" id="reading-34">2) 添加反例（negative examples）和边界情况（edge cases），减少误触发</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-35">一种令人意外的失败模式（failure mode）是：提供可用的技能（skills），起初反而可能降低正确触发的概率。我们发现，一种有效的修正办法是加入反例（negative examples），并覆盖边界情况（edge cases）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">在实践中，这意味着明确写出几个“在……情况下不要调用此技能（skill）”的情形（以及应当改为怎么做）。这有助于模型更准确地进行路由（routing），尤其是当你有多个乍看之下很相似的技能时。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-37">Glean 直接观察到了这一点：在针对性评估（targeted evals）中，基于技能的路由（skill-based routing）最初使触发率下降了约 20%；随后，他们在描述中添加了反例（negative examples）并覆盖了边界情况（edge cases），触发率才恢复。</span><strong></strong></p>
+<h3 id="3-put-templates-and-examples-inside-the-skill-theyre-basically-free-when-unused"><span class="zh-trans" lang="zh-CN" id="reading-38">3) 把模板（templates）和示例放进技能（skill）中（不用时基本没有成本）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">如果你一直在把模板（templates）硬塞进系统提示词（system prompt），请停止这样做。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">将模板（templates）和带有详细步骤的示例（worked examples）放在技能（skills）中，有 2 个优势：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-41">恰好在需要时可用（即调用技能（skill）时）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-42">不会增加无关查询的词元（tokens）用量。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">这对知识工作（knowledge work）的输出尤其有效，例如：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-44">结构化报告（structured reports）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-45">升级处理事项的分诊摘要（escalation triage summaries）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-46">客户经营计划（account plans）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47">数据分析报告（data analysis writeups）。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-48">Glean 表示，这种模式为他们在生产环境中带来了幅度最大的一部分质量提升和延迟（latency）改善，因为这些示例只有在技能（skill）触发时才会加载。</span></p>
+<h3 id="4-design-for-long-runs-early-with-container-reuse-and-compaction"><span class="zh-trans" lang="zh-CN" id="reading-49">4) 尽早通过容器复用（container reuse）和上下文压缩（compaction），为长时间运行做好设计</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-50">长周期智能体（long-horizon agents）很少能仅靠一次性提示（one-shot prompts）就成功完成工作。从一开始就要规划如何保持连续性：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-51">如果你需要稳定的依赖（dependencies）、缓存文件（cached files）和中间输出（intermediate outputs），就在各步骤之间复用同一个容器（container）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-52">传入 <code>previous_response_id</code>，让模型能够在同一个对话线程（thread）中继续工作。</span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-53">将上下文压缩（compaction）作为长时间运行任务的默认基础能力（primitive），而非紧急兜底手段。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">这种组合能减少重新开始的行为，并在线程（thread）不断增长时，保持多步骤任务的连贯性。</span></p>
+<h3 id="5-when-you-need-determinism-explicitly-tell-the-model-to-use-the-skill"><span class="zh-trans" lang="zh-CN" id="reading-55">5) 当你需要确定性（determinism）时，明确告诉模型使用该技能（skill）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-56">默认行为是由模型决定何时使用技能（skill）。这通常正是你想要的。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-57">但如果你正在运行一个约定（contract）明确的生产工作流程（production workflow）（而且你更希望它行为确定，而非灵活机巧），只需说：</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-58">“使用 <code>&lt;skill name&gt;</code> 技能（skill）。”</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-59">这是你能采用的最简单的可靠性调节手段。它把模糊的路由（routing）变成了明确的约定（contract）。</span></p>
+<h3 id="6-treat-skills-plus-networking-as-a-high-risk-combo-design-for-containment"><span class="zh-trans" lang="zh-CN" id="reading-60">6) 将技能（skills）与联网（networking）的结合视为高风险组合（在设计时做好约束与隔离（containment））</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-61">这条安全建议现在很容易被忽略，但日后要补救却很困难。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-62">将技能（skills）与开放的网络访问（open network access）结合起来，会形成一条数据外泄（data exfiltration）的高风险路径。如果你使用网络功能，请严格限制网络允许列表（network allowlists），将工具输出（tool output）视为不可信内容，并避免在用户期望有严格确认控制机制（confirmation controls）的面向消费者的流程中，将开放互联网访问与功能强大的操作规程（procedures）结合使用。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-63">一种稳健的默认安全策略（default posture）：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-64">技能（Skills）：允许</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-65">Shell：允许</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">网络（Network）：仅针对范围严格限定的任务，按请求启用，并使用最小化的允许列表（allowlist）</span><strong></strong></li>
+</ul>
+<h3 id="7-make-mntdata-your-handoff-boundary-for-artifacts"><span class="zh-trans" lang="zh-CN" id="reading-67">7) 将 <code>/mnt/data</code> 作为产物（artifacts）的交接边界（handoff boundary）</span><code></code></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-68">对于托管 Shell 工作流（hosted shell workflows），请将 <code>/mnt/data</code> 视为写入输出的标准位置；这些输出之后会由你取回、审阅，或传入后续步骤。例如，报告、清洗后的数据集（datasets）以及完成的电子表格（spreadsheets）。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-69">一个实用的心智模型（mental model）是：工具将内容写入磁盘，模型基于磁盘上的内容进行推理，开发者从磁盘取回内容。</span></p>
+<h3 id="8-understand-allowlists-as-a-two-layer-system-org-level-and-request-level"><span class="zh-trans" lang="zh-CN" id="reading-70">8) 将允许列表（allowlists）理解为一个双层系统：组织级（org-level）和请求级（request-level）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-71">网络访问（Networking）由 2 个层面控制：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72">组织级允许列表（org-level allowlist）由管理员配置，用于规定允许访问的目标地址的最大范围。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-73">请求级（request-level）的 <code>network_policy</code> 必须是组织允许列表（org allowlist）的子集。</span><code></code></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-74">这在实际运作中有 2 点重要含义：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-75">让组织允许列表（org allowlist）保持精简且稳定，即“你信任且已批准的目标地址”集合。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-76">让请求允许列表（request allowlists）更精简，即“仅本次任务所需的目标地址”集合。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-77">如果请求包含组织允许列表（org allowlist）之外的域名，就会报错。</span></p>
+<h3 id="9-use-domain_secrets-for-authenticated-calls-avoid-credential-leakage"><span class="zh-trans" lang="zh-CN" id="reading-78">9) 使用 <code>domain_secrets</code> 进行需要身份验证的调用（authenticated calls），避免凭据泄露（credential leakage）</span><code></code></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-79">如果获准访问的域名需要身份验证请求头（auth headers），请使用 <code>domain_secrets</code>，让模型始终无法看到原始凭据（raw credentials）。</span><code></code></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-80">在运行时（runtime），模型看到的是占位符（placeholders），例如 <code>$API_KEY</code>；边车组件（sidecar）仅针对已批准的目标地址注入真实值。只要你的智能体（agent）需要从容器（container）内调用受保护的 API，这都是一种稳健的默认做法。</span><code></code></p>
+<h3 id="10-use-the-same-apis-in-the-cloud-and-locally"><span class="zh-trans" lang="zh-CN" id="reading-81">10) 在云端和本地使用相同的 API</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">你可以同时使用这 2 种基础能力（primitives），而不必将所有内容都托管起来：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-83">技能（Skills）既适用于托管 Shell（hosted shell），也适用于本地 Shell 模式（local shell mode）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-84">Shell 提供本地执行模式（local execution mode）：你自行执行 <code>shell_call</code>，再将 <code>shell_call_output</code> 返回给模型。</span><code></code><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-85">如果你使用 Agents SDK，也可以接入自己的 Shell 执行器（shell executor）。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-86">一个实用的开发循环（dev loop）如下：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-87">从本地开始：迭代快，可以访问内部工具（internal tooling），也便于调试。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-88">当你需要可重复性（repeatability）、隔离性（isolation）和部署一致性（deployment consistency）时，迁移到托管容器（hosted containers）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-89">在这 2 种模式中保持技能（skills）一致，即使执行位置发生变化，工作流（workflow）也能保持稳定。</span></li>
+</ol>
+<h2 id="three-build-patterns"><span class="zh-trans" lang="zh-CN" id="reading-90">3 种构建模式（build patterns）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-91">你完全可以自由尝试这些新的智能体基础能力（agentic primitives）；下面给出 3 个示例，展示如何组合它们来构建实用的应用。</span></p>
+<h3 id="pattern-a-install---fetch---write-artifact"><span class="zh-trans" lang="zh-CN" id="reading-92">模式 A（Pattern A）：安装 -&gt; 获取 -&gt; 写入产物（artifact）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-93">这是发挥托管 Shell（hosted shell）价值最简单的方式：智能体（agent）安装依赖项（dependencies），获取外部数据，并生成具体的交付成果（deliverable）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-94">例如：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-95">安装两个库（libraries）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-96">抓取数据（Scrape）或调用 API。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-97">将报告写入 <code>/mnt/data/report.md</code>。</span><code></code></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-98">这种模式是真正开展工作的智能体（agents）的基础，因为它建立了清晰的审阅边界（review boundary）：你的应用可以向用户展示产物（artifact）、记录产物、比较产物的差异（diff），或将其传入后续步骤。</span></p>
+<h3 id="pattern-b-skills--shell-for-repeatable-workflows"><span class="zh-trans" lang="zh-CN" id="reading-99">模式 B（Pattern B）：技能（Skills）+ Shell，实现可重复的工作流（repeatable workflows）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-100">当你成功构建了 1 个或 2 个 Shell 工作流（shell workflows）后，就会注意到下一个问题：这套方法能奏效，但提示词（prompts）发生偏移时，可靠性会下降。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-101">这时，技能（skills）就派上用场了。下面是一套可长期采用的结构：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-102">将工作流（workflow）的步骤、防护约束（guardrails）和模板（templates）编码到一个技能（skill）中。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-103">将技能（skill）挂载到你的 Shell 环境（shell environment）中。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-104">让智能体（agent）遵循技能（skill），以确定性方式（deterministically）生成产物（artifacts）。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-105">这种方式对以下工作流（workflows）尤其有效：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-106">电子表格（Spreadsheet）分析或编辑。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-107">数据集清洗（Dataset cleaning）及摘要生成（summary generation）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-108">为周期性业务流程（recurring business processes）生成标准化报告。</span></li>
+</ul>
+<h3 id="pattern-c-advanced-skills-as-enterprise-workflow-carriers"><span class="zh-trans" lang="zh-CN" id="reading-109">模式 C（进阶）（Pattern C (advanced)）：将技能（Skills）作为企业工作流载体（enterprise workflow carriers）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-110">我们早期观察到的一种情况是，从单次工具调用（single tool invocation）到多工具编排（multi-tool orchestration）的衔接过程中，准确率会下降。技能（Skills）可以让围绕工具的推理（tool reasoning）更遵循明确的操作步骤，从而弥合这一差距，同时又不使系统提示词（system prompts）变得臃肿。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-111">来自 Glean 的一个具体示例：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-112">一个面向 Salesforce 的技能（skill）将评估准确率（eval accuracy）从 73% 提升至 85%（73% -&gt; 85%），并将首个 token 的响应延迟（time-to-first-token）缩短了 18.1%。</span><strong></strong><strong></strong><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-113">采用的实用策略包括精心设计路由（routing）、使用反面示例（negative examples），以及将模板和示例嵌入技能（skill）内部。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-114">Glean 还使用技能（skills）来编码企业工作流（enterprise workflows）中的重复性任务，包括客户规划（account planning）、升级事项分流（escalation triage），以及符合品牌风格的内容生成（brand-aligned content generation）。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-115">这正是这些能力开始展现强大作用的形态。技能（Skills）成为持续演进的标准操作规程（SOPs，standard operating procedures）：随着组织的发展而更新，并由智能体（agents）一致地执行。</span></p>
+<h2 id="build-once-run-anywhere"><span class="zh-trans" lang="zh-CN" id="reading-116">构建一次，随处运行</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-117">当长期运行的智能体（long-running agents）既能遵循操作规程，又能在计算机上开展实际工作时，它们的实用性就会大幅提升。技能（Skills）、托管 Shell（hosted shell）和上下文压缩（compaction）共同构成了这一基础。回顾一下：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-118">使用技能（skills）来编码“如何做”：操作规程（procedures）、模板（templates）和防护约束（guardrails）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-119">使用 Shell 来执行具体操作：安装、运行、写入产物（artifacts）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-120">使用上下文压缩（compaction）来保持长时间运行过程的连贯性，无须手动管理上下文（context）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-121">需要快速迭代时，从本地开始。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-122">当你需要可重复、隔离的执行（repeatable, isolated execution）时，转向托管容器（hosted containers）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-123">通过组织级（org-level）和请求级（request-level）允许列表（allowlists）严格限制网络访问，并使用域名凭据（domain secrets）进行需要身份验证的调用（authenticated calls）。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-124">在你自己的应用中开始使用。参阅技能（skills）文档、Shell 文档和上下文压缩（compaction）文档，了解具体方法。<a href="https://developers.openai.com/api/docs/guides/tools-skills" class="reference" title="skills docs">↗</a><a href="https://developers.openai.com/api/docs/guides/tools-shell" class="reference" title="shell docs">↗</a><a href="https://developers.openai.com/api/docs/guides/context-management" class="reference" title="compaction docs">↗</a></span><a></a><a></a><a></a></p> </article>
+</article></main></body></html>

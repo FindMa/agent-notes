@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>认识 Jules Tools：Google 异步编码智能体（Async Coding Agent）的命令行伴侣（Command Line Companion）— Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-meet-jules-tools-a-command-line-companion-for-google-s-async-coding-agent-g" class="back">← 专题目录</a><a href="https://developers.googleblog.com/en/meet-jules-tools-a-command-line-companion-for-googles-async-coding-agent/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">认识 Jules Tools：Google 异步编码智能体（Async Coding Agent）的命令行伴侣（Command Line Companion）— Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-6"><span>如何在终端操控 Jules？<span class="map-english" lang="en">Jules Tools</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-6"><span>远程任务机制</span><span class="map-note">终端发起，远程执行</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-6"><span>仓库上下文</span><span class="map-note">Jules 集成现有仓库，理解项目完整上下文并执行编码任务</span></a></li><li><a class="map-leaf" href="#reading-10"><span>按需临时虚拟机</span><span class="map-note">用户启动任务后创建临时虚拟机，完成工作并返回拉取请求</span></a></li></ul></li><li><a class="map-branch" href="#reading-16"><span>命令与定制</span><span class="map-note">命令指定动作，标志调节</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-16"><span>列出远程任务</span><span class="map-note">命令用于指定 Jules 的动作，示例动作是列出所有远程任务</span></a></li><li><a class="map-leaf" href="#reading-18"><span>标志切换主题</span><span class="map-note">标志用于定制行为，示例是切换浅色主题终端界面</span></a></li><li><a class="map-leaf" href="#reading-21"><span>组合其他工具</span><span class="map-note">Jules Tools 可通过脚本调用，与其他 CLI 工具组合使用</span></a></li></ul></li><li><a class="map-branch" href="#reading-7"><span>交互式仪表盘</span><span class="map-note">在终端查看与创建任务</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-7"><span>无需离开工作流</span><span class="map-note">轻量 CLI 支持启动任务和查看 Jules 正在执行的工作</span></a></li><li><a class="map-leaf" href="#reading-25"><span>任务查看与向导</span><span class="map-note">TUI 中 /remote 展示任务仪表盘，/new 逐步引导创建任务</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">认识 Jules Tools：Google 异步编码智能体（Async Coding Agent）的命令行伴侣（Command Line Companion）</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 10 月 2 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/en/search/?author=Jiahao+Cai">Jiahao Cai</a>，Labs 资深软件工程师（Staff Software Engineer）</span><a></a><span></span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/en/search/?author=AK+Kulkarni">AK Kulkarni</a>，Google Labs 产品经理（Product Manager）</span><a></a><span></span><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="Thumb_CLI 2096x1182" loading="lazy" src="media/4dcb16484c8973918f9bc29e.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">现在，你可以直接在命令行（command line）中使用 <a href="http://jules.google/">Jules</a>。Jules 是我们的异步编码智能体（asynchronous coding agent），能够直接与你现有的代码仓库（repositories）集成，理解项目的完整上下文（context），并执行编写测试、开发新功能、提供音频变更日志（audio changelogs）、修复缺陷以及升级依赖版本（dependency versions）等任务。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">在此之前，你主要通过网页浏览器与 Jules 交互，但我们知道，开发者的日常工作离不开终端（terminal）。我们在这里测试、构建、调试和交付。因此，我们开发了 Jules Tools：一个轻量级命令行界面（command line interface），让你能够启动任务、查看 Jules 正在做什么，并按自己的需要使用这个智能体（agent），整个过程都无需离开现有的工作流程（workflow）。</span></p>
+</div>
+<div>
+<video controls="" poster="media/265298162428cd1515d1f987.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/00_Jules_Animation_CLI_2096x1182_1.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+</div> <div>
+<h3 id="why-a-toolkit"><span class="zh-trans" lang="zh-CN" id="reading-9">为什么要提供一套工具包（toolkit）？</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-10">Jules 已经在后台运行，在远程虚拟机（VM）中执行任务，并与你的代码仓库（repos）同步。当你启动一个任务时，它会创建一台临时虚拟机，在那里完成工作，然后发回一个拉取请求（pull request）。在你提出要求之前，它不会运行任何任务。命令行（command line）让你获得更直接的控制，也更清楚地了解运行情况。它让 Jules 可以通过编程控制（programmable）、通过脚本调用（scriptable），并按需定制（customizable）。你可以将它集成到自己的自动化流程中，也可以只输入几条简短的命令，实时指挥 Jules。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">可以把 Jules Tools 看作你的编码智能体（coding agent）的仪表盘（dashboard），同时也是向它发出命令的操作界面（command surface）。</span></p><h3 id="installation"><span class="zh-trans" lang="zh-CN" id="reading-12">安装</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-13">最简单的入门方式是使用 npm：</span></p>
+</div> <div>
+<pre><code>npm install -g @google/jules</code></pre>
+<div>
+        Shell
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-14">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-15">这会打印一份指南，向你展示 Jules Tools 的工作方式。这个命令行界面（CLI）的核心围绕命令（commands）和标志（flags）构建：</span><b></b><b></b><br></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-16">命令（commands）告诉 Jules 要做什么。例如，这条命令会列出你的所有远程任务（remote tasks）。</span><b></b><br></li></ul>
+</div> <div>
+<pre><code>jules remote list --task</code></pre>
+<div>
+        Shell
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-17">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<ul><li><span class="zh-trans" lang="zh-CN" id="reading-18">标志（flags）让你能够按自己的需要定制 Jules。例如，这个标志会切换到浅色主题的终端界面（terminal interface）。</span><b></b></li></ul>
+</div> <div>
+<pre><code>jules --theme light</code></pre>
+<div>
+        Shell
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-19">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<h3 id="practical-examples"><span class="zh-trans" lang="zh-CN" id="reading-20">实际示例</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-21">由于 Jules Tools 可以通过脚本调用（scriptable），你可以将它与其他命令行界面（CLI）工具组合使用，以适应自己的工作流程（workflow）。以下是开发者已经在使用它的一些方式：</span></p>
+</div> <div>
+<pre><code># List all the repos connected to Jules
+jules remote list --repo
+
+# Create a remote session in a repo
+jules remote new --repo torvalds/linux --session "write unit tests"
+
+# Assign multiple sessions from a TODO file
+cat TODO.md | while IFS= read -r line; do
+  jules remote new --repo . --session "$line"
+done
+
+# Pipe GitHub issues directly to Jules
+gh issue list --assignee @me --limit 1 --json title \
+  | jq -r '.[0].title' \
+  | jules remote new --repo .
+
+# Use Gemini CLI to analyze GitHub issues and send the hardest one to Jules
+gemini -p "find the most tedious issue, print it verbatim\n \
+$(gh issue list --assignee @me)" \
+  | jules remote new --repo .</code></pre>
+<div>
+        Shell
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-22">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-23">Jules Tools 不只是一个界面（interface），它还让你能够将 Jules 接入你已经在终端（terminal）中进行的各项工作。</span></p><h3 id="explore-the-dashboard"><span class="zh-trans" lang="zh-CN" id="reading-24">探索仪表盘（dashboard）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-25">对于偏好交互式流程（interactive flows）的开发者，Jules Tools 还提供了终端用户界面（TUI）。/remote 这样的命令可让你通过仪表盘（dashboard）视图查看任务，而 /new 则会逐步引导你创建任务。它提供了你期望从网页用户界面（web UI）获得的同样的控制能力，只是速度更快，也更贴近你现有的本地工作环境。</span></p><h3 id="looking-ahead:-hybrid-by-design"><span class="zh-trans" lang="zh-CN" id="reading-26">展望未来：从设计之初就采用混合模式（hybrid）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-27">我们相信，开发工具（development tools）的未来将采用混合模式（hybrid）。Jules Tools 正朝着这个方向迈进：</span><b></b></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-28">本地（local）+ 远程（remote）：想用自己的机器时就用自己的机器，需要扩大规模时就启动多台虚拟机（VM）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-29">亲自动手（do-it-yourself）+ 委派（delegation）：在继续亲手编写代码的同时，也将一部分工作交给 Jules。</span><b></b></li></ul><h3 id="try-it-today"><span class="zh-trans" lang="zh-CN" id="reading-30">今天就试试</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-31">Jules Tools 让你的编码智能体（coding agent）变得更加可感可触。它不只是运行在云端（cloud）的某个东西，而是就在你的终端（terminal）里，回应你的操作。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-32">使用 npm 安装，运行你的第一条命令，看看 Jules 如何融入你的工作流程（flow）。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-33">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-34"><a href="https://developers.googleblog.com/en/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-35"><a href="https://developers.googleblog.com/en/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-36"><a href="https://developers.googleblog.com/en/search/?tag=Explore">探索</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/en/gemini-2-5-flash-image-now-ready-for-production-with-new-aspect-ratios/"></a><span class="zh-trans" lang="zh-CN" id="reading-37">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-38">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/en/gemini-for-home-expanding-the-platform-for-a-new-era-of-smart-home-ai/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-39">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/en/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-40">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-41">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-42">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-43">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-45">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-46">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-47">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-48">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

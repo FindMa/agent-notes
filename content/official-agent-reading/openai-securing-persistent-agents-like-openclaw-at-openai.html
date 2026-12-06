@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>在 OpenAI 保障 OpenClaw 等持久运行智能体（persistent agent）的安全 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-securing-persistent-agents-like-openclaw-at-openai" class="back">← 专题目录</a><a href="https://developers.openai.com/blog/securing-persistent-agents-like-openclaw-at-openai" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">在 OpenAI 保障 OpenClaw 等持久运行智能体（persistent agent）的安全</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-6"><span>如何约束全天候自主智能体？<span class="map-english" lang="en">OpenClaw</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-6"><span>隔离可信控制</span><span class="map-note">控制组件与智能体分开</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-6"><span>划分信任边界</span><span class="map-note">网络、身份和沙箱逻辑可信；智能体及其代码不可信。</span></a></li><li><a class="map-leaf" href="#reading-7"><span>远程运行框架</span><span class="map-note">Gateway与运行框架分容器，内部部署甚至分集群。</span></a></li></ul></li><li><a class="map-branch" href="#reading-12"><span>强制沙箱限制</span><span class="map-note">限制访问与执行能力</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-12"><span>网络端点管控</span><span class="map-note">使用组织管理的允许列表，对受限端点明确拒绝。</span></a></li><li><a class="map-leaf" href="#reading-13"><span>限制文件写入</span><span class="map-note">只允许向智能体工作目录写入文件。</span></a></li><li><a class="map-leaf" href="#reading-15"><span>代理保管凭据</span><span class="map-note">凭据代理管理机密信息，使智能体无法看到机密。</span></a></li></ul></li><li><a class="map-branch" href="#reading-19"><span>逐行动自动审查</span><span class="map-note">模型筛选人工审批</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-19"><span>第二智能体审查</span><span class="map-note">第二智能体监控并批准行动，将人工注意力留给高价值审批。</span></a></li><li><a class="map-leaf" href="#reading-20"><span>全部行动必审</span><span class="map-note">内部OpenClaw部署对智能体所有行动强制自动审查。</span></a></li></ul></li><li><a class="map-branch" href="#reading-23"><span>身份与审计追踪</span><span class="map-note">独立凭据并记录行为</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-23"><span>唯一身份凭据</span><span class="map-note">每个智能体关联服务账户，支持审计及关闭推理。</span></a></li><li><a class="map-leaf" href="#reading-26"><span>全量受限日志</span><span class="map-note">记录每次配置变更及所有交互轮次，仅指定安全人员可访问。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content blog-prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">OpenClaw 在近 1 年前推出时，向世界展示了持久运行智能体（persistent agent）的能力。常规的 codex 会话（session）围绕固定目标展开，并由人类引导；与之不同，持久运行智能体全天候运行（24/7），工作范围广泛，而且能够在没有用户输入的情况下主动采取行动。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">尽管持久运行智能体（persistent agent）的能力极强，但迄今为止，它们在现实世界中的部署仍然有限。与传统软件（traditional software）相比，这类部署带来了许多全新的挑战。对于传统软件，我们一直依赖配置和代码的确定性（determinism），并假定威胁（大多）来自外部攻击者。持久运行智能体可以更改自身配置，并编写任意代码来实现目标。当智能体采取偏离预期的行动（misaligned actions）时，攻击就来自内部。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">在 OpenAI，我们目前已在全公司部署了持久运行智能体（persistent agent），其中包括数百个 OpenClaw 智能体（agent）。本文介绍了我们为支持 OpenAI 内部的 OpenClaw 部署而采用的一些管控措施（controls）。</span></p>
+<h2 id="separate-trusted-and-untrusted-execution"><span class="zh-trans" lang="zh-CN" id="reading-5">分离可信执行（trusted execution）与不可信执行（untrusted execution）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">为了保障持久运行智能体（persistent agent）的安全，我们需要将可信的确定性逻辑（trusted deterministic logic）与不可信的大语言模型执行（untrusted LLM execution）隔离开来。可信逻辑包括网络通信（networking）、身份（identity）和沙箱隔离（sandboxing）等关键组件。这些组件由传统的静态代码（static code）构成，除软件缺陷之外，应当按照配置运行。智能体（agent）、它们运行所处的环境以及它们编写的代码都被视为不可信。在这样的环境中，智能体可以动态生成代码来实现目标，而其行为没有任何严格保证。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">为了在 OpenClaw 中支持这种隔离，我们最终在这个开源项目（open source project）中实现了远程运行框架执行（<a href="https://docs-enterprise.openclaw.org/guides/topics/remote-harness/#gateway-and-harness">remote harness execution</a>）。这样，<a href="https://github.com/openclaw/openclaw">OpenClaw Gateway</a> 就可以与智能体运行框架（agent harness）分别运行在不同的容器（container）中；在我们的部署中，它们甚至位于不同的集群（cluster）中。</span><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">通过实施这种拆分，我们能够将网关（gateway）——负责配置智能体（agent）的组件——视为可信的确定性代码（trusted deterministic code），并将重点放在通过沙箱隔离（sandboxing）约束作为不可信代码的智能体工作负载（agent workload）上。</span></p>
+<h2 id="enforce-hard-security-boundaries"><span class="zh-trans" lang="zh-CN" id="reading-9">强制落实严格的安全边界（hard security boundaries）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-10">智能体工作负载（agent workloads）的安全边界（security boundaries）通过沙箱隔离（sandboxing）来强制落实，从而限制智能体（agent）能够采取的行动。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-11">在我们的 OpenClaw 部署中，我们使用了以下沙箱管控措施（sandbox controls）：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-12">网络（network）：控制智能体（agent）可以访问哪些端点（endpoints）——我们使用了由组织管理的允许列表（allowlist），并对受限端点设置了明确的拒绝规则。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-13">工作区（workspace）：控制智能体（agent）可以访问哪些文件——我们只允许向智能体工作目录（working directories）写入文件。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14">进程（process）：控制智能体（agent）可以访问哪些进程——我们依靠 codex linux sandbox 提供的进程隔离（process isolation）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-15">机密信息（secrets）：控制智能体（agent）可以访问哪些机密信息——我们通过凭据代理（credential broker）管理机密信息，使智能体无法看到这些信息。</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">在我们的 OpenClaw 部署中，我们使用了 codex 运行框架（harness）内置的沙箱（sandbox）。以下是我们采用的部分设置，分别位于 <a href="https://developers.openai.com/codex/enterprise/managed-configuration#admin-enforced-requirements-requirementstoml">requirements.toml</a>（限制 codex 配置中可用的选项）和 <a href="https://developers.openai.com/codex/config-basic#codex-configuration-file">config.toml</a>（实际的 codex 配置）中。请注意，我们还启用了一些额外的安全管控措施（security controls）：取消使用 <a href="https://developers.openai.com/codex/agent-approvals-security#common-sandbox-and-approval-combinations">danger-full-access</a> 模式的能力，并依靠缓存式网页搜索（<a href="https://developers.openai.com/codex/config-basic#web-search-mode">cached web search</a>），通过 OpenAI 自有索引处理网页搜索查询。</span><a><code>requirements.toml</code></a><a><code>config.toml</code></a><a><code>danger-full-access</code></a><a></a></p>
+<p><strong><code>requirements.toml</code></strong></p>
+<pre><code><span><span># Exclude unrestricted "danger-full-access" sandbox mode.</span></span>
+<span><span>allowed_sandbox_modes = [</span><span>"read-only"</span><span>, </span><span>"workspace-write"</span><span>]</span></span>
+<span></span>
+<span><span># Permit cached hosted search, but not live hosted search.</span></span>
+<span><span>allowed_web_search_modes = [</span><span>"cached"</span><span>]</span></span>
+<span></span>
+<span><span># Require the managed network proxy.</span></span>
+<span><span>experimental_network.enabled = </span><span>true</span></span>
+<span></span>
+<span><span># Prevent user-level configuration from expanding the domain allowlist.</span></span>
+<span><span>experimental_network.managed_allowed_domains_only = </span><span>true</span></span>
+<span></span>
+<span><span># Allow only these destinations; replace with the workload's required hosts.</span></span>
+<span><span>experimental_network.allowed_domains = [</span></span>
+<span><span>  "github.com"</span><span>,</span></span>
+<span><span>  "api.github.com"</span><span>,</span></span>
+<span><span>  "codeload.github.com"</span><span>,</span></span>
+<span><span>]</span></span>
+<span></span>
+<span><span># Explicitly block these destinations, including cloud metadata endpoints.</span></span>
+<span><span>experimental_network.denied_domains = [</span></span>
+<span><span>  "pastebin.com"</span><span>,</span></span>
+<span><span>  "*.pastebin.com"</span><span>,</span></span>
+<span><span>  "webhook.site"</span><span>,</span></span>
+<span><span>  "metadata.google.internal"</span><span>,</span></span>
+<span><span>  "169.254.169.254"</span><span>,</span></span>
+<span><span>]</span></span></code></pre>
+<p><strong><code>config.toml</code></strong></p>
+<pre><code><span><span># Select the permission profile defined below.</span></span>
+<span><span>default_permissions = </span><span>"openclaw"</span></span>
+<span></span>
+<span><span># Use cached hosted search.</span></span>
+<span><span>web_search = </span><span>"cached"</span></span>
+<span></span>
+<span><span>[</span><span>permissions</span><span>.</span><span>openclaw</span><span>.</span><span>filesystem</span><span>]</span></span>
+<span><span># Allow reads needed by the minimal runtime environment.</span></span>
+<span><span>":minimal" = </span><span>"read"</span></span>
+<span></span>
+<span><span># Allow reading and modifying the agent's workspace.</span></span>
+<span><span>"/home/dev-user/openclaw-workspaces" = </span><span>"write"</span></span>
+<span></span>
+<span><span># Allow reading managed assets without modifying them.</span></span>
+<span><span>"/home/dev-user/read-only" = </span><span>"read"</span></span>
+<span></span>
+<span><span># Prevent access to SSH credentials.</span></span>
+<span><span>"/home/dev-user/.ssh" = </span><span>"deny"</span></span>
+<span></span>
+<span><span>[</span><span>permissions</span><span>.</span><span>openclaw</span><span>.</span><span>network</span><span>]</span></span>
+<span><span># Permit network access through the administrator-required proxy.</span></span>
+<span><span>enabled = </span><span>true</span></span>
+<span></span>
+<span><span># Do not inherit an upstream proxy.</span></span>
+<span><span>allow_upstream_proxy = </span><span>false</span></span>
+<span></span>
+<span><span># Keep the proxy's local/private-address guard enabled.</span></span>
+<span><span>allow_local_binding = </span><span>false</span></span>
+<span></span>
+<span><span># Disable the SOCKS5 listener.</span></span>
+<span><span>enable_socks5 = </span><span>false</span></span>
+<span></span>
+<span><span># Disable SOCKS5 UDP support.</span></span>
+<span><span>enable_socks5_udp = </span><span>false</span></span>
+<span></span>
+<span><span># Do not permit proxy listeners on non-loopback addresses.</span></span>
+<span><span>dangerously_allow_non_loopback_proxy = </span><span>false</span></span>
+<span></span>
+<span><span># Do not permit unrestricted Unix-socket access.</span></span>
+<span><span>dangerously_allow_all_unix_sockets = </span><span>false</span></span>
+<span></span>
+<span><span>[</span><span>shell_environment_policy</span><span>]</span></span>
+<span><span># Preserve default filtering of sensitive environment variables.</span></span>
+<span><span>ignore_default_excludes = </span><span>false</span></span>
+<span></span>
+<span><span># Remove GitHub credentials from agent command environments.</span></span>
+<span><span># This does not hide credentials stored in accessible files.</span></span>
+<span><span>exclude = [</span></span>
+<span><span>  "GH_TOKEN"</span><span>,</span></span>
+<span><span>  "GITHUB_TOKEN"</span><span>,</span></span>
+<span><span>  "OPENCLAW_GITHUB_BASIC_AUTH"</span><span>,</span></span>
+<span><span>  "OPENCLAW_GITHUB_READONLY_BASIC_AUTH"</span><span>,</span></span>
+<span><span>]</span></span>
+<span></span>
+<span><span>[</span><span>apps</span><span>.</span><span>_default</span><span>]</span></span>
+<span><span># Disable apps unless individually enabled.</span></span>
+<span><span>enabled = </span><span>false</span></span>
+<span></span>
+<span><span># Disable destructive app operations by default.</span></span>
+<span><span>destructive_enabled = </span><span>false</span></span>
+<span></span>
+<span><span># Disable open-world app operations by default.</span></span>
+<span><span>open_world_enabled = </span><span>false</span></span></code></pre>
+<h2 id="add-model-based-safeguards"><span class="zh-trans" lang="zh-CN" id="reading-17">加入基于模型的防护措施（model-based safeguards）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">到目前为止，我们讨论的所有管控措施（controls）都是静态的（static），也就是说，它们依靠传统的确定性代码（deterministic code）来阻止智能体（agent）采取偏离预期的行动（misaligned actions）。随着模型变得更加智能，我们也必须具备能够随计算量（compute）增加而增强的防御手段——也就是其他模型。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">通过自动审查（<a href="https://alignment.openai.com/auto-review/">Auto-review</a>），第 2 个智能体（agent）可以监控并批准主智能体（primary agent）的行动。不断要求人工审查（human review）会造成审查疲劳（review fatigue），让人逐渐养成盲目接受所有权限提示（permission prompts）的习惯。通过使用基于大语言模型的审查者（LLM based reviewer）进行筛选，我们可以将人的注意力留给高价值的审批。这项功能在 OpenClaw 和 Codex 中都获得了原生支持（native support）。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">在我们的 OpenClaw 部署中，我们对智能体（agent）的所有行动强制实施自动审查（auto review）。</span></p>
+<h2 id="split-agent-identity-from-user-identity"><span class="zh-trans" lang="zh-CN" id="reading-21">将智能体身份（agent identity）与用户身份（user identity）分离</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-22">当智能体（agent）采取行动时，我们需要能够审计（audit）该行动、授予智能体资源访问权限，并区分该行动是由智能体发起还是由用户发起。智能体身份（agent identity）为我们提供了实现这些目标的手段。目前正在出现一些规范（specifications），例如 <a href="https://datatracker.ietf.org/doc/draft-carleton-workload-authz-grant/">WAG</a>，它为智能体提供独立的资源访问权限；另一些规范，例如 <a href="https://datatracker.ietf.org/doc/draft-ietf-oauth-identity-assertion-authz-grant/">XAA</a>，则允许智能体通过 OAuth 委托（OAuth delegation）代表用户行动。请注意，智能体身份不同于服务账户（service accounts），后者为机器人（bots）提供单独的 API 访问权限。这两者应当结合使用——例如，你的智能体应当以自身的智能体身份行动，并通过与该身份关联的服务账户访问第三方服务（third party services）。</span><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-23">在我们的 OpenClaw 部署中，每个智能体（agent）都有一个唯一身份（unique identity），并与一个 <a href="https://learn.chatgpt.com/docs/enterprise/service-accounts">ChatGPT Service Account</a> 关联。这让每个智能体都拥有独立于用户的推理凭据（inference credential），也允许团队将自定义插件（custom plugins）连接到智能体。此外，这还使我们能够审计智能体的行动，并在需要时关闭推理（inference）。</span><a></a></p>
+<h2 id="observe-everything"><span class="zh-trans" lang="zh-CN" id="reading-24">观测一切</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">全面的可观测性（observability）让运维人员（operators）能够了解智能体（agent）的完整生命周期（lifecycle）——从它们如何被配置，到它们采取了哪些行动。对于持久运行智能体（persistent agent），具备这样的覆盖范围至关重要，这样我们才能追踪和检测偏离预期的行动（misaligned actions）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-26">在我们的 OpenClaw 部署中，我们记录一切——控制平面（control plane）上的每一次配置变更，以及智能体（agent）的所有交互轮次（turns）。由于智能体的交互轮次可能包含敏感信息（sensitive information），这些日志（logs）受到严格的访问限制，只有安全团队中少数指定人员能够访问。</span></p>
+<h2 id="closing-thoughts"><span class="zh-trans" lang="zh-CN" id="reading-27">结语</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-28">在部署持久运行智能体（persistent agent）这件事上，我们仍处于采用曲线（adoption curve）的起点。由于缺乏成熟的最佳实践（best practices），如今许多企业仍难以采用智能体（agent）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">当我们在 OpenAI 内部推出 OpenClaw 试点（pilot）时，我们看到全公司技术团队和非技术团队的生产力（productivity）与采用程度（adoption）都大幅提升。现在，我们拥有超过 500 个智能体（agent），它们在后台主动运行，开展有实际意义的工作——涵盖从根据产品反馈自动发起拉取请求（PRs），到持续针对新功能开展数据实验（data experiments）的各种任务。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">在 OpenAI dev day 期间，我们宣布了 OpenClaw Enterprise（OCE），这是一个开源（open source）、厂商中立（vendor neutral）的智能体控制平面（agent control plane）。如果你使用 OCE，并采用标准的 codex 预设（preset），就可以启动一个内置了本文所讨论的许多防护措施（safeguards）的智能体（agent）。请注意，该项目目前仍处于试点阶段（pilot phase），我们计划在年底前发布 1.0 版本。<a href="https://openclaw.ai/blog/openclaw-enterprise" class="reference" title="announced OpenClaw Enterprise (OCE)">↗</a><a href="https://github.com/openclaw/openclaw-enterprise/blob/main/docs/guides/topics/standard-codex-preset.md" class="reference" title="standard codex preset">↗</a></span><a></a><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-31">我们相信，AI 在产业中带来的许多最大收益，将来自持久运行智能体（persistent agent）。通过分享我们学到的经验，并以开放的方式构建 OCE，我们希望让每个人都能更安全地部署它们。</span></p> </article>
+</article></main></body></html>

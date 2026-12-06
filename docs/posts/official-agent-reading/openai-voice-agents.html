@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>语音智能体（voice agents）| OpenAI API · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-voice-agents" class="back">← 专题目录</a><a href="https://developers.openai.com/api/docs/guides/voice-agents" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">语音智能体（voice agents）| OpenAI API</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-15"><span>语音智能体如何选架构与验证<span class="map-english" lang="en">voice agents</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-15"><span>选择音频架构</span><span class="map-note">按交互与控制需求选型</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>全双工独立后端</span><span class="map-note">GPT-Live可同时听说，后端执行推理与工具时用户仍可说话。</span></a></li><li><a class="map-leaf" href="#reading-10"><span>单模型理解回应</span><span class="map-note">同一个模型理解音频、决定行动，并以语音回应。</span></a></li><li><a class="map-leaf" href="#reading-29"><span>链式阶段可控</span><span class="map-note">可存转写、先做策略检查，获批答案后再生成语音。</span></a></li></ul></li><li><a class="map-branch" href="#reading-17"><span>划分委派职责</span><span class="map-note">明确后端与应用边界</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-17"><span>客户端自选后端</span><span class="map-note">应用可自选后端模型与提供商，执行工作后返回结果。</span></a></li><li><a class="map-leaf" href="#reading-18"><span>Responses托管</span><span class="map-note">GPT-Live提供上下文并管理调用，自定义函数仍由应用执行。</span></a></li><li><a class="map-leaf" href="#reading-19"><span>权限与提示分工</span><span class="map-note">应用控制权限和业务记录；说话与业务规则分属两端提示词。</span></a></li></ul></li><li><a class="map-branch" href="#reading-36"><span>验证任务与对话</span><span class="map-note">结果与交互分别检验</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-36"><span>核对口头与操作</span><span class="map-note">检查工具参数、权限及最终应用状态，确认口头承诺与操作一致。</span></a></li><li><a class="map-leaf" href="#reading-39"><span>可靠性单独记录</span><span class="map-note">连接失败、音频丢失、超时和未完成会话与任务评分分开记录。</span></a></li><li><a class="map-leaf" href="#reading-43"><span>多轮并发测试</span><span class="map-note">独立模拟来电者测试后端运行时的澄清、变化、打断与恢复。</span></a></li></ul></li><li><a class="map-branch" href="#reading-48"><span>定位响应延迟</span><span class="map-note">测到有用答案的等待</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-48"><span>统计答案等待</span><span class="map-note">单独跟踪后端耗时，比较相似通话的中位数与第95百分位数。</span></a></li><li><a class="map-leaf" href="#reading-51"><span>提示与答案分测</span><span class="map-note">区分应答提示和所需答案耗时，定位连接、工具、缓冲等延误。</span></a></li><li><a class="map-leaf" href="#reading-52"><span>单因素重复比较</span><span class="map-note">每次只改一个因素，并检查加速对任务成功、工具正确性和打断的影响。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">语音智能体（voice agents）让用户能够通过与应用交谈来提问和完成任务。关键的设计选择在于如何将语音与推理（reasoning）及工具（tools）连接起来：采用配有独立后端（backend）的持续对话、单一语音模型（voice model），还是采用由你逐阶段控制的流水线（pipeline）。</span></p>
+<h2 id="choose-the-right-architecture"><span class="zh-trans" lang="zh-CN" id="reading-3">选择合适的架构（architecture）</span><span></span></h2>
+<div><table>
+<thead>
+<tr>
+<th><span class="zh-trans" lang="zh-CN" id="reading-4">架构（Architecture）</span></th>
+<th><span class="zh-trans" lang="zh-CN" id="reading-5">最适合的场景</span></th>
+<th><span class="zh-trans" lang="zh-CN" id="reading-6">选择理由</span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GPT-Live</td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-7">配有独立后端（backend）的全双工对话（full-duplex conversations）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-8">保留现有的文本工作流（text workflow），并在对话持续进行的同时，独立选择其后端（backend）。</span></td>
+</tr>
+<tr>
+<td>Realtime API</td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-9">在同一会话（session）中完成语音交互、推理（reasoning）和工具使用（tool use）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-10">使用同一个模型来理解音频（audio）、决定要做什么，并以语音作出回应。</span></td>
+</tr>
+<tr>
+<td><span class="zh-trans" lang="zh-CN" id="reading-11">链式语音流水线（chained voice pipeline）</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-12">控制每一个语音和文本处理阶段</span></td>
+<td><span class="zh-trans" lang="zh-CN" id="reading-13">检查或转换中间文本（intermediate text），并独立替换各个组件（components）。</span></td>
+</tr>
+</tbody>
+</table></div>
+<span id="separate-conversation-from-delegated-work"></span>
+<h2 id="build-a-full-duplex-voice-agent"><span class="zh-trans" lang="zh-CN" id="reading-14">构建全双工（full-duplex）语音智能体（voice agent）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-15">GPT-Live 可以同时聆听和说话，这种能力称为全双工（full duplex）。实时模型（live model）负责口头交互，并将推理（reasoning）和工具使用（tool use）委派给独立的后端（backend）。后端工作运行期间，用户可以继续说话。</span><strong></strong></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">你可以保留现有的文本工作流（text workflow），包括其中的业务逻辑（business logic）和工具（tools），并添加 GPT-Live 作为语音界面（voice interface）。你选择的委派模式（delegation mode）决定由谁执行后端（backend）工作，以及由谁提供其对话上下文（conversation context）：</span><strong></strong></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-17">客户端委派（Client delegation）：连接你自己的智能体（agent）或工作流（workflow），使用你选择的后端模型（backend model）和提供商（provider）。你的应用执行相关工作，并将结果返回给 GPT-Live。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-18">Responses 委派（Responses delegation）：选择由 OpenAI 托管的 Responses 模型来执行后端推理（backend reasoning）和工具使用（tool use）。GPT-Live 提供对话上下文（conversation context），并管理对该模型的调用；自定义函数（custom functions）仍由你的应用执行。</span><strong></strong></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">在这两种模式下，权限（permissions）和业务记录（business records）都由你的应用控制。将说话行为（speaking behavior）放在实时模型（live model）的提示词（prompt）中，将业务规则（business rules）放在后端（backend）的提示词中。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">从《GPT-Live 入门（<a href="https://developers.openai.com/api/docs/guides/live">Getting started with GPT-Live</a>）》开始。后端（backend）设置请参阅《委派与工具（<a href="https://developers.openai.com/api/docs/guides/live-delegation">Delegation and tools</a>）》，说话行为（speaking behavior）请参阅《语音模型提示词编写（<a href="https://developers.openai.com/api/docs/guides/live-prompting">Prompting voice models</a>）》。</span><a></a><a></a><a></a></p>
+<span id="speech-to-speech-realtime-architecture"></span>
+<h2 id="build-a-speech-to-speech-voice-agent"><span class="zh-trans" lang="zh-CN" id="reading-21">构建语音到语音（speech-to-speech）的语音智能体（voice agent）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-22">对于 Realtime API，<code>RealtimeAgent</code> 和 <code>RealtimeSession</code> 提供了一个优先面向浏览器（browser-first）的开发起点。会话（session）负责处理音频轮次（audio turns）、工具（tools）、打断（interruptions）和交接（handoffs）。完整的入门示例现已移至《Realtime API 入门（<a href="https://developers.openai.com/api/docs/guides/realtime#build-a-speech-to-speech-voice-agent">Realtime API getting started</a>）》。</span><code></code><code></code><a></a></p>
+<h2 id="build-a-chained-voice-workflow"><span class="zh-trans" lang="zh-CN" id="reading-23">构建链式语音工作流（chained voice workflow）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-24">如果你希望在语音识别（speech recognition）、智能体（agent）和语音生成（speech generation）之间检查或转换文本，可以采用链式路径（chained path）。你的应用负责管理 3 个阶段：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25">语音转文本（Speech-to-text）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26">智能体（agent）工作流（workflow）本身</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-27">文本转语音（Text-to-speech）</span></li>
+</ol>
+<astro-island><div><div><div><span class="zh-trans" lang="zh-CN" id="reading-28">运行链式语音流水线（chained voice pipeline）</span></div><span></span></div><div><div><pre><code><span><span>import</span><span> asyncio</span>
+</span><span><span>import</span><span> numpy </span><span>as</span><span> np</span>
+</span><span>
+</span><span><span>from</span><span> agents </span><span>import</span><span> Agent, function_tool</span>
+</span><span><span>from</span><span> agents.voice </span><span>import</span><span> AudioInput, SingleAgentVoiceWorkflow, VoicePipeline</span>
+</span><span>
+</span><span>
+</span><span><span>@function_tool</span>
+</span><span><span>def</span><span> </span><span>get_weather</span><span>(city: </span><span>str</span><span>) -&gt; </span><span>str</span><span>:</span>
+</span><span><span>    </span><span>"""Get the weather for a given city."""</span>
+</span><span><span>    </span><span>return</span><span> </span><span>f</span><span>"The weather in </span><span>{</span><span>city</span><span>}</span><span> is sunny."</span>
+</span><span>
+</span><span>
+</span><span><span>agent </span><span>=</span><span> Agent(</span>
+</span><span><span>    </span><span>name</span><span>=</span><span>"Assistant"</span><span>,</span>
+</span><span><span>    </span><span>instructions</span><span>=</span><span>"You are a helpful voice assistant."</span><span>,</span>
+</span><span><span>    </span><span>model</span><span>=</span><span>"gpt-6.2-astra"</span><span>,</span>
+</span><span><span>    </span><span>tools</span><span>=</span><span>[get_weather],</span>
+</span><span><span>)</span>
+</span><span>
+</span><span>
+</span><span><span>async</span><span> </span><span>def</span><span> </span><span>main</span><span>() -&gt; </span><span>None</span><span>:</span>
+</span><span><span>    pipeline </span><span>=</span><span> VoicePipeline(</span><span>workflow</span><span>=</span><span>SingleAgentVoiceWorkflow(agent))</span>
+</span><span><span>    audio_input </span><span>=</span><span> AudioInput(</span><span>buffer</span><span>=</span><span>np.zeros(</span><span>24000</span><span> </span><span>*</span><span> </span><span>3</span><span>, </span><span>dtype</span><span>=</span><span>np.int16))</span>
+</span><span><span>    result </span><span>=</span><span> </span><span>await</span><span> pipeline.run(audio_input)</span>
+</span><span><span>    </span><span>async</span><span> </span><span>for</span><span> event </span><span>in</span><span> result.stream():</span>
+</span><span><span>        </span><span>if</span><span> event.type </span><span>==</span><span> </span><span>"voice_stream_event_audio"</span><span>:</span>
+</span><span><span>            </span><span>print</span><span>(</span><span>"Received audio bytes"</span><span>, event.data.nbytes)</span>
+</span><span>
+</span><span>
+</span><span><span>if</span><span> </span><span>__name__</span><span> </span><span>==</span><span> </span><span>"__main__"</span><span>:</span>
+</span><span><span>    asyncio.run(main())</span></span></code></pre></div></div></div><!--astro:end--></astro-island>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">如果每个阶段都需要可见或可替换，可以采用这条路径。例如，你可以存储转写文本（transcript），在文本智能体（text agent）回应之前执行策略检查（policy checks），调用内部系统，然后仅在工作流（workflow）得出经过批准的答案之后生成语音。</span></p>
+<h2 id="evaluate-your-voice-agent"><span class="zh-trans" lang="zh-CN" id="reading-30">评估你的语音智能体（voice agent）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-31">同时测试对话和已完成的任务。对于预约助手（booking assistant），要听取确认内容，并检查是否保存了正确的预约。</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-32">选择具有代表性的场景，并明确其预期结果（expected outcomes）、工具调用（tool calls）和权限（permissions）。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-33">保存验证各项结果所需的音频（audio）、事件（events）、工具结果（tool results）和应用状态（application state）。区分评估运行（evaluation run）本身失败的情况，与评估运行有效、但智能体（agent）未能完成任务的情况。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-34">重复运行这些场景，并比较任务完成情况（task completion）、可听响应延迟（audible response latency）、打断（interruptions）和非预期静默（unwanted silence）。比较变更时，保持来电者（caller）、模型配置（model configuration）、工具（tools）和传输方式（transport）一致。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-35">对于 GPT-Live，分别测量以下维度：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-36">任务与工具结果（Task and tool outcomes）：检查意图保留情况（intent preservation）、委派工作（delegated work）、工具参数（tool arguments）、权限（permissions）以及最终应用状态（application state）。验证口头确认是否与已完成的操作一致。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-37">对话时序（Conversational timing）：测量可听响应的时机（<a href="#measure-latency">audible response timing</a>）、非预期静默（unwanted silence）、重叠说话（overlap），以及在被打断时让出话轮（yielding to interruptions）的表现，包括后端（backend）工作运行期间用户作出纠正的情况。</span><strong></strong><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-38">语音与语言（Speech and language）：测试输入识别（input recognition）在不同口音、背景噪声、语言切换、姓名和数字等情况下的表现。将输出的可理解性（output intelligibility）和语言选择（language choice）与识别表现分开评估。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-39">会话可靠性（Session reliability）：单独跟踪连接失败（connection failures）、音频丢失（dropped audio）、超时（timeouts）和未完成的会话（incomplete sessions），将它们与任务评分（task scores）分开记录。</span><strong></strong></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">采用爬行（Crawl）、行走（Walk）和奔跑（Run）3 个阶段，逐步增加复杂度：</span><strong></strong></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-41">爬行（Crawl）：使用合成语音（synthetic speech）发出受控的单轮请求（single-turn requests）。保持生成的音频、应用上下文（application context）和预期结果（expected outcome）固定，以便进行可重复的比较。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-42">行走（Walk）：重放具有代表性的真人单轮请求录音（human recordings of single-turn requests），测试人声、麦克风、停顿和声学条件（acoustic conditions）如何影响行为。</span><strong></strong></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-43">奔跑（Run）：使用独立的模拟来电者（simulated caller）开展连续的多轮对话（multi-turn conversations）。在对话与后端（backend）工作同时进行时，测试澄清（clarification）、需求变化、打断（interruptions）和恢复（recovery）的表现。</span><strong></strong></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">以人工聆听（human listening）补充自动化评分（automated scores），评估发音、自然度，以及对话节奏是否让人感觉恰当。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-45">关于 GPT-Live 的评估框架（evaluation harness），请参阅《语音智能体评估 Cookbook（<a href="https://developers.openai.com/cookbook/examples/audio/voice_agent_evaluation">voice agent evaluation Cookbook</a>）》。</span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">关于 Realtime 的评估框架（evaluation harness）和完整示例（worked examples），请使用 OpenAI Cookbook 中的《Realtime 评估指南（Realtime evaluation guide）》。<a href="https://developers.openai.com/cookbook/examples/realtime_eval_guide" class="reference" title="Realtime evaluation guide in the OpenAI Cookbook">↗</a></span><a></a></p>
+<h3 id="measure-latency"><span class="zh-trans" lang="zh-CN" id="reading-47">测量延迟（latency）</span><span></span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-48">测量来电者（callers）等待获得有用的口头回答需要多长时间。单独跟踪后端耗时（backend time）以定位延误，并比较相似通话的中位数（median）和第 95 百分位数（95th percentile）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-49">比较前端模型（frontend models）时，保持来电者（caller）、录音、后端模型（backend model）、提示词（prompt）、传输方式（transport）、音频节奏（audio cadence）和评分器（grader）固定。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-50">对于 GPT-Live，记录你的应用能够观测到的各个阶段：收到委派（delegation receipt）、后端请求开始（backend request start）、首个有用结果（first useful result）、工具开始和结束（tool start and end）、结果提交（result submission）、音频到达（audio arrival），以及客户端播放（client playback）。客户端委派（Client delegation）让你的应用能够直接观测其后端请求；Responses 委派（Responses delegation）则会暴露嵌套响应事件（nested response events），以及你的应用执行的自定义工具（custom tools）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-51">利用这些时间测量结果，定位连接建立（connection setup）、模型处理（model work）、工具（tools）、缓冲（buffering）或播放（playback）环节的延误。将“我正在查询”这类应答提示（acknowledgments）的耗时，与来电者（caller）所需答案的耗时分开测量。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-52">每次只改变 1 个因素，并重复相同的场景。检查响应加快是否也影响了任务成功率（task success）、工具正确性（tool correctness）或打断（interruptions）。请参阅《降低后端延迟（<a href="https://developers.openai.com/api/docs/guides/live-delegation#reduce-backend-latency">Reduce backend latency</a>）》。</span><a></a></p>
+<h2 id="voice-agents-still-use-the-same-core-agent-building-blocks"><span class="zh-trans" lang="zh-CN" id="reading-53">语音智能体（voice agents）仍然使用相同的核心智能体构建模块（core agent building blocks）</span><span></span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">语音交互界面（voice surface）改变了传输方式（transport）和音频循环（audio loop），但核心工作流（core workflow）的决策仍然相同：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-55">当语音智能体（voice agent）需要外部能力（external capabilities）时，请使用《使用工具（<a href="https://developers.openai.com/api/docs/guides/tools#usage-in-the-agents-sdk">Using tools</a>）》。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-56">当语音工作流（spoken workflows）需要流式处理（streaming）、继续执行（continuation）或持久状态（durable state）时，请使用《运行智能体（<a href="https://developers.openai.com/api/docs/guides/agents/running-agents">Running agents</a>）》。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57">当语音工作流（spoken workflows）分支转向不同的专业智能体（specialists）时，请使用《编排与交接（<a href="https://developers.openai.com/api/docs/guides/agents/orchestration">Orchestration and handoffs</a>）》。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-58">当语音工作流（spoken workflows）需要安全检查（safety checks）或审批（approvals）时，请使用《护栏与人工审核（<a href="https://developers.openai.com/api/docs/guides/agents/guardrails-approvals">Guardrails and human review</a>）》。</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-59">当你需要由模型上下文协议（Model Context Protocol，MCP）支持的能力，或想检查语音工作流（voice workflow）的实际运行情况时，请使用“集成与可观测性（<a href="https://developers.openai.com/api/docs/guides/agents/integrations-observability">Integrations and observability</a>）”。</span><a></a></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-60">实践中的原则是：先选择音频架构（audio architecture），再按照设计文本智能体的方式，设计智能体（agent）工作流的其余部分。</span></p>
+<h2 id="next-steps"><span class="zh-trans" lang="zh-CN" id="reading-61">后续步骤</span><span></span></h2>
+<a href="https://developers.openai.com/api/docs/guides/audio"><div> <div> <span><svg fill="currentColor" height="1em" viewbox="0 0 24 24" width="1em"><path clip-rule="evenodd" d="M12.5 3.444a1 1 0 0 0-1 0l-6.253 3.61 6.768 3.807 6.955-3.682-6.47-3.735Zm7.16 5.632L13 12.602v7.666l6.16-3.556a1 1 0 0 0 .5-.867V9.076ZM11 20.268v-7.683L4.34 8.839v7.006a1 1 0 0 0 .5.867L11 20.268Zm-.5-18.557a3 3 0 0 1 3 0l6.66 3.846a3 3 0 0 1 1.5 2.598v7.69a3 3 0 0 1-1.5 2.598L13.5 22.29a3 3 0 0 1-3 0l-6.66-3.846a3 3 0 0 1-1.5-2.598v-7.69a3 3 0 0 1 1.5-2.598L10.5 1.71Z" fill-rule="evenodd"></path></svg></span> </div> <div> <div> <div><span class="zh-trans" lang="zh-CN" id="reading-62">音频与语音概览（Audio and voice overview）</span></div> <div> <svg fill="currentColor" height="24" viewbox="0 0 24 24" width="24"><path clip-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" fill-rule="evenodd"></path></svg> </div> </div> <div> <p><span class="zh-trans" lang="zh-CN" id="reading-63">根据你的使用场景（use case），选择合适的实时（realtime）或音频（audio）指南。</span></p> </div> </div> </div></a>
+<a href="https://developers.openai.com/api/docs/guides/realtime-conversations"><div> <div> <span><svg fill="currentColor" height="1em" viewbox="0 0 24 24" width="1em"><path clip-rule="evenodd" d="M15.24 3.486v.002l-1.056 4.517h5.823c1.726 0 2.596 2.021 1.518 3.3l-.002.003-9.308 10.965-.002.002c-1.397 1.656-3.922.223-3.454-1.76v-.003l1.057-4.517H3.993c-1.726 0-2.596-2.021-1.519-3.3l.003-.003 9.308-10.965.002-.002c1.397-1.656 3.922-.223 3.454 1.76Zm-1.95-.444-1.34 5.735a.998.998 0 0 0 .973 1.226h7.074a.04.04 0 0 1 .003.01.045.045 0 0 1-.004.005l-9.287 10.94 1.341-5.735a.998.998 0 0 0-.973-1.226H4.003a.041.041 0 0 1-.003-.01l.004-.005 9.287-10.94Z" fill-rule="evenodd"></path></svg></span> </div> <div> <div> <div><span class="zh-trans" lang="zh-CN" id="reading-64">对话管理（Managing conversations）</span></div> <div> <svg fill="currentColor" height="24" viewbox="0 0 24 24" width="24"><path clip-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" fill-rule="evenodd"></path></svg> </div> </div> <div> <p><span class="zh-trans" lang="zh-CN" id="reading-65">使用 Realtime 会话生命周期（session lifecycle）与事件模型（event model）。</span></p> </div> </div> </div></a>
+<a href="https://developers.openai.com/api/docs/guides/voice-webrtc"><div> <div> <span><svg fill="currentColor" height="1em" viewbox="0 0 24 24" width="1em"><path d="M6.16146 3L17.8385 3C18.3657 2.99998 18.8205 2.99997 19.195 3.03057C19.5904 3.06287 19.9836 3.13419 20.362 3.32698C20.9265 3.6146 21.3854 4.07354 21.673 4.63803C21.8658 5.01641 21.9371 5.40963 21.9694 5.80497C22 6.17954 22 6.6343 22 7.16144V13.3386C22 13.8657 22 14.3205 21.9694 14.695C21.9371 15.0904 21.8658 15.4836 21.673 15.862C21.3854 16.4265 20.9265 16.8854 20.362 17.173C19.9836 17.3658 19.5904 17.4371 19.195 17.4694C18.8205 17.5 18.3657 17.5 17.8385 17.5H16.5V20C16.5 20.5523 16.5523 21 15.5 21H8.5C7.94772 21 7.5 20.5523 7.5 20V17.5H6.16148C5.63432 17.5 5.17955 17.5 4.80497 17.4694C4.40963 17.4371 4.01641 17.3658 3.63803 17.173C3.07354 16.8854 2.6146 16.4265 2.32698 15.862C2.13419 15.4836 2.06287 15.0904 2.03057 14.695C1.99997 14.3205 1.99998 13.8657 2 13.3385V7.16146C1.99998 6.63431 1.99997 6.17955 2.03057 5.80497C2.06287 5.40963 2.13419 5.01641 2.32698 4.63803C2.6146 4.07354 3.07354 3.6146 3.63803 3.32698C4.01641 3.13419 4.40963 3.06287 4.80497 3.03057C5.17955 2.99997 5.63431 2.99998 6.16146 3ZM9.5 17.5V19H14.5V17.5H9.5ZM4.96784 5.02393C4.69617 5.04612 4.59546 5.0838 4.54601 5.109C4.35785 5.20487 4.20487 5.35785 4.109 5.54601C4.0838 5.59546 4.04612 5.69617 4.02393 5.96784C4.00078 6.25117 4 6.62345 4 7.2V13.3C4 13.8766 4.00078 14.2488 4.02393 14.5322C4.04612 14.8038 4.0838 14.9045 4.109 14.954C4.20487 15.1422 4.35785 15.2951 4.54601 15.391C4.59546 15.4162 4.69617 15.4539 4.96784 15.4761C5.25117 15.4992 5.62345 15.5 6.2 15.5H17.8C18.3766 15.5 18.7488 15.4992 19.0322 15.4761C19.3038 15.4539 19.4045 15.4162 19.454 15.391C19.6422 15.2951 19.7951 15.1422 19.891 14.954C19.9162 14.9045 19.9539 14.8038 19.9761 14.5322C19.9992 14.2488 20 13.8766 20 13.3V7.2C20 6.62345 19.9992 6.25118 19.9761 5.96784C19.9539 5.69617 19.9162 5.59546 19.891 5.54601C19.7951 5.35785 19.6422 5.20487 19.454 5.109C19.4045 5.0838 19.3038 5.04612 19.0322 5.02393C18.7488 5.00078 18.3766 5 17.8 5H6.2C5.62345 5 5.25117 5.00078 4.96784 5.02393Z" fill="currentColor"></path></svg></span> </div> <div> <div> <div><span class="zh-trans" lang="zh-CN" id="reading-66">WebRTC 连接（WebRTC connection）</span></div> <div> <svg fill="currentColor" height="24" viewbox="0 0 24 24" width="24"><path clip-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" fill-rule="evenodd"></path></svg> </div> </div> <div> <p><span class="zh-trans" lang="zh-CN" id="reading-67">将浏览器和移动端的音频直接连接到 Realtime 会话（session）。</span></p> </div> </div> </div></a>
+<a href="https://developers.openai.com/api/docs/guides/voice-prompting"><div> <div> <span><svg fill="currentColor" height="1em" viewbox="0 0 24 24" width="1em"><path d="M2 5.57143C2 3.59898 3.59898 2 5.57143 2H8.625C9.0287 2 9.39281 2.24274 9.54808 2.61538L11.4231 7.11538C11.5744 7.47863 11.4987 7.89686 11.2295 8.18394L9.82741 9.67954C10.9044 11.7563 12.2732 13.2047 14.3016 14.2842L15.7929 12.7929C16.0794 12.5064 16.5106 12.4211 16.8846 12.5769L21.3846 14.4519C21.7573 14.6072 22 14.9713 22 15.375V18.4286C22 20.401 20.401 22 18.4286 22C9.35532 22 2 14.6447 2 5.57143ZM5.57143 4C4.70355 4 4 4.70355 4 5.57143C4 13.5401 10.4599 20 18.4286 20C19.2964 20 20 19.2964 20 18.4286V16.0417L16.7336 14.6807L15.2071 16.2071C14.9098 16.5044 14.4582 16.584 14.0771 16.4062C11.0315 14.9849 9.12076 12.9271 7.71882 9.92289C7.54598 9.55251 7.61592 9.11423 7.89546 8.81606L9.32824 7.28777L7.95833 4H5.57143Z" fill="currentColor"></path></svg></span> </div> <div> <div> <div><span class="zh-trans" lang="zh-CN" id="reading-68">Realtime 提示指南（prompting guide）</span></div> <div> <svg fill="currentColor" height="24" viewbox="0 0 24 24" width="24"><path clip-rule="evenodd" d="M9.293 7.293a1 1 0 0 1 1.414 0l4 4a1 1 0 0 1 0 1.414l-4 4a1 1 0 0 1-1.414-1.414L12.586 12 9.293 8.707a1 1 0 0 1 0-1.414Z" fill-rule="evenodd"></path></svg> </div> </div> <div> <p><span class="zh-trans" lang="zh-CN" id="reading-69">调优推理（reasoning）、前置说明（preambles）、工具（tools）、实体捕获（entity capture）和语音行为（voice behavior）。</span></p> </div> </div> </div></a> </article>
+</article></main></body></html>

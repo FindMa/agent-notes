@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>我们构建通用 AI 助手（universal AI assistant）的愿景 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-our-vision-for-building-a-universal-ai-assistant" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/gemini-universal-ai-assistant/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">我们构建通用 AI 助手（universal AI assistant）的愿景</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-9"><span>Gemini如何走向通用助手？<span class="map-english" lang="en">Gemini</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-9"><span>世界模型</span><span class="map-note">理解并模拟世界</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-9"><span>模拟支持规划</span><span class="map-note">拓展Gemini 2.5 Pro，通过理解和模拟世界来制订计划。</span></a></li><li><a class="map-leaf" href="#reading-10"><span>单图生成环境</span><span class="map-note">Genie 2仅凭一张图像提示即可生成可交互的3D模拟环境。</span></a></li><li><a class="map-leaf" href="#reading-11"><span>机器人即时调整</span><span class="map-note">Gemini Robotics教机器人抓取、遵循指令并即时调整操作。</span></a></li></ul></li><li><a class="map-branch" href="#reading-15"><span>实时交互</span><span class="map-note">从Astra走向产品</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>原型能力起点</span><span class="map-note">Project Astra探索了视频理解、屏幕共享和记忆能力。</span></a></li><li><a class="map-leaf" href="#reading-16"><span>语音、记忆与控制</span><span class="map-note">以原生音频改善语音输出，改进记忆，并加入计算机控制能力。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>测试与接入路径</span><span class="map-note">收集受信任测试者反馈，推动能力进入Live API及眼镜等设备。</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>多任务执行</span><span class="map-note">Mariner并行处理事务</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>浏览器研究原型</span><span class="map-note">Project Mariner以浏览器为起点探索人与智能体交互。</span></a></li><li><a class="map-leaf" href="#reading-22"><span>最多十项并行</span><span class="map-note">智能体系统可同时完成最多十项任务，包括预订、购物和研究。</span></a></li><li><a class="map-leaf" href="#reading-23"><span>开放与API接入</span><span class="map-note">已向美国AI Ultra用户开放，计算机使用能力正引入Gemini API。</span></a></li></ul></li><li><a class="map-branch" href="#reading-18"><span>责任约束</span><span class="map-note">伦理研究指导部署</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-18"><span>伦理研究贯穿</span><span class="map-note">先进AI助手伦理研究持续指导其研究、开发和部署。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 5 月 20 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">我们正在拓展 Gemini，使其成为一种世界模型（world model），能够通过模拟世界的某些方面来制订计划，并想象新的体验。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<a href="https://blog.google/authors/demis-hassabis/">
+<p>Demis Hassabis</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">Google DeepMind 首席执行官（CEO）</span></p>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-5">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="抽象插画：一个发光的白色圆点附近分布着多个发光的矩形。" loading="lazy" src="media/f2f39a29ba84af1e97a609cd.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<uni-article-jumplinks>
+<details open="">
+<summary><span class="zh-trans" lang="zh-CN" id="reading-6">本文内容</span><span></span></summary>
+</details>
+</uni-article-jumplinks>
+</div>
+</div>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-7">过去 10 年间，我们为现代人工智能（AI）时代奠定了诸多基础：从开创所有大语言模型（large language models）所基于的 <a href="https://research.google/blog/transformer-a-novel-neural-network-architecture-for-language-understanding/">Transformer</a> 架构（Transformer architecture），到开发像 <a href="https://deepmind.google/research/breakthroughs/alphago/">AlphaGo</a> 和 <a href="https://deepmind.google/research/breakthroughs/alphazero-and-muzero/?_gl=1*1pz0hjt*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMDg2MjEkbzEkZzAkdDE3NDczMDkwMTIkajAkbDAkaDA.">AlphaZero</a> 那样能够学习和规划的智能体（agent）系统。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">我们运用这些技术，在量子计算（<a href="https://blog.google/technology/google-deepmind/alphaqubit-quantum-error-correction/">quantum computing</a>）、数学、生命科学（<a href="https://deepmind.google/discover/blog/alphaproteo-generates-novel-proteins-for-biology-and-health-research/?_gl=1*1dmnab3*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMDg2MjEkbzEkZzAkdDE3NDczMDk0NjEkajAkbDAkaDA.">life sciences</a>）和算法发现（<a href="https://deepmind.google/discover/blog/alphaevolve-a-gemini-powered-coding-agent-for-designing-advanced-algorithms/?_gl=1*16es8jk*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMDg2MjEkbzEkZzAkdDE3NDczMDkzMzQkajAkbDAkaDA.">algorithmic discovery</a>）领域取得了突破。我们也持续加大投入，拓展基础研究（fundamental research）的广度与深度，努力创造实现通用人工智能（artificial general intelligence，AGI）所必需的下一批重大突破。<a href="https://deepmind.google/discover/blog/ai-solves-imo-problems-at-silver-medal-level/?_gl=1*1bl3hx2*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMDg2MjEkbzEkZzAkdDE3NDczMDkzMzYkajAkbDAkaDA." class="reference" title="mathematics">↗</a></span><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-9">正因如此，我们正在努力拓展我们最出色的多模态基础模型（multimodal foundation model）Gemini 2.5 Pro，使其成为一种“世界模型（world model）”：像大脑一样，通过理解和模拟世界的某些方面来制订计划，并想象新的体验。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-10">我们朝这个方向迈进已有一段时间：从率先开展训练智能体（agent）掌握围棋和 <a href="https://deepmind.google/discover/blog/alphastar-mastering-the-real-time-strategy-game-starcraft-ii/">StarCraft</a> 等复杂游戏的工作，到构建 <a href="https://deepmind.google/discover/blog/genie-2-a-large-scale-foundation-world-model/">Genie 2</a>——它仅凭一张图像提示（image prompt），就能生成可供你交互的 3D 模拟环境（simulated environments）。<a href="https://deepmind.google/research/breakthroughs/alphago/" class="reference" title="Go">↗</a></span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">我们已经能看到这些能力开始显现的迹象：Gemini 能够运用关于世界的知识（world knowledge）和推理（reasoning）来表征并模拟自然环境；<a href="https://deepmind.google/technologies/veo/veo-2/?_gl=1*69oxzg*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMTg1MzMkbzMkZzAkdDE3NDczMTg1MzMkajAkbDAkaDA.">Veo</a> 对直觉物理（intuitive physics）有着深刻的理解；<a href="https://deepmind.google/technologies/gemini-robotics/?_gl=1*6jv8a4*_up*MQ..*_ga*MTU3NjU3MjE3OC4xNzQ3MzA4NjIy*_ga_LS8HVHCNQ0*czE3NDczMTg1MzMkbzMkZzAkdDE3NDczMTg3ODAkajAkbDAkaDA.">Gemini Robotics</a> 则能够教会机器人抓取物体、遵循指令，并在操作过程中即时调整。<a href="https://www.youtube.com/watch?v=zvouDoWL6fk" class="reference" title="simulate natural environments">↗</a></span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">让 Gemini 成为世界模型（world model），是开发一种全新、更通用、也更有用的人工智能（AI）的关键一步——也就是通用 AI 助手（universal AI assistant）。这种 AI 具备智能，能够理解你所处的情境（context），并能跨越各种设备，代表你制订计划和采取行动。</span></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="Project Astra 的实时能力（live capabilities）" id="live-capabilities">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-13">将 Project Astra 的实时能力（live capabilities）引入我们的产品</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-14">我们的最终愿景，是将 Gemini 应用转变为通用 AI 助手（universal AI assistant）：为我们执行日常任务，处理琐碎的事务性工作，并主动呈现令人欣喜的新推荐，让我们更高效，也让生活更加丰富。<a href="https://blog.google/products/gemini/gemini%E2%80%93app-updates-io-2025" class="reference" title="Gemini app">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-15">这一切始于我们去年首次在研究原型（research prototype）<a href="https://deepmind.google/technologies/project-astra/?_gl=1*1ueecac*_up*MQ..*_ga*MjU3NzU4MzA2LjE3NDU4NTM0ODU.*_ga_LS8HVHCNQ0*MTc0NTg1MzQ4Mi4xLjAuMTc0NTg1MzQ4OS4wLjAuMA..">Project Astra</a> 中探索的能力，例如视频理解（video understanding）、屏幕共享（screen sharing）和记忆（memory）。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-16">过去一年间，我们一直在将这类能力整合到 <a href="https://gemini.google/overview/gemini-live/?hl=en">Gemini Live</a> 中，让更多人如今就能体验到它们。我们持续不懈地改进，并探索前沿领域的新创新。例如，我们利用原生音频（native audio）将语音输出（voice output）升级得更加自然，改进了记忆（memory），并加入了计算机控制（computer control）能力。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-17">我们现在正在向受信任的测试者收集关于这些能力的反馈，并努力将它们引入 <a href="https://gemini.google/overview/gemini-live/?hl=en">Gemini Live</a>、<a href="https://blog.google/products/search/google-search-ai-mode-update/">Search</a> 中的新体验、面向开发者的 <a href="https://ai.google.dev/gemini-api/docs/live">Live API</a>，以及眼镜等新的设备形态（form factors）。</span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">在这一过程的每一步中，安全与责任都是我们工作的核心。我们最近开展了一项大型研究项目，探索先进 AI 助手（advanced AI assistants）所涉及的伦理问题（ethical issues）；这项工作也持续为我们的研究、开发和部署提供指导。<a href="https://deepmind.google/discover/blog/the-ethics-of-advanced-ai-assistants/" class="reference" title="ethical issues surrounding advanced AI assistants">↗</a></span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="能够为你同时处理多项任务的人工智能（AI）" id="agentic-capabilities">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-19">构建能够为你同时处理多项任务的人工智能（AI）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-20">我们也一直通过 <a href="https://deepmind.google/project-mariner">Project Mariner</a> 探索智能体（agent）能力（agentic capabilities）如何帮助人们同时处理多项任务。这是一个研究原型（research prototype），以浏览器为起点，探索人与智能体（agent）交互（human-agent interaction）的未来。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">自去年 12 月推出 Project Mariner 以来，我们一直与一组受信任的测试者密切合作，收集反馈并改进其试验性能力。<a href="https://blog.google/technology/google-deepmind/google-gemini-ai-update-december-2024/#project-mariner" class="reference" title="last December">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-22">Project Mariner 现在包含一个智能体（agent）系统，能够同时完成最多十项不同的任务。这些智能体（agent）可以帮助你查找信息、进行预订、购买物品、开展研究等等——所有这些都可以同时进行。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-23">更新后的 Project Mariner 已向美国的 <a href="https://blog.google/products-and-platforms/products/google-one/google-ai-ultra/">Google AI Ultra</a> 订阅用户开放。我们正在将其计算机使用（computer use）能力引入 <a href="https://ai.google.dev/">Gemini API</a>，并计划在全年陆续将其更多能力引入 Google 产品。进一步了解我们在 <a href="https://blog.google/products/search/google-search-ai-mode-update">Search</a> 和 Gemini 应用中的智能体（agent）能力（agentic capabilities）。<a href="https://blog.google/products/gemini/gemini%E2%80%93app-updates-io-2025" class="reference" title="Gemini app">↗</a></span><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">通过这项工作，以及我们所有开创性的工作，我们正在构建更加个性化、更主动、也更强大的人工智能（AI），让生活更加丰富，加快科学进步的步伐，并开启一个充满发现与惊奇的新黄金时代。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-related-content-tout title="I/O 2025">
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">专题合集（Collection）</span></p>
+<h2 id="tout-title">
+          I/O 2025
+        </h2>
+<div><span class="zh-trans" lang="zh-CN" id="reading-26">我们正在开展前沿研究，打造最能提供帮助、更加智能、具备更强智能体能力（agentic）且更加个性化的人工智能（AI）。</span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-27">查看更多</span><uni-cta aria-label="查看更多" href="https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2025-collection/"></uni-cta></div>
+</div>
+<div>
+<img alt="白色网格背景上，以鲜艳渐变色呈现的风格化 3D 文字“IO25”。" loading="lazy" src="media/1d245448045e4303e283a19d.webp">
+</div>
+</div>
+</uni-related-content-tout>
+</section>
+<uni-portal>
+<section>
+<div>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-28">在你的收件箱中接收 Google 的最新消息</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">订阅我们的电子通讯（newsletters），获取产品更新、活动信息、特别优惠等内容。</span></p>
+<div>
+<div>
+<uni-newsletter-form>
+</uni-newsletter-form>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">已完成。只差最后一步。</span></p>
+<p id="subscribe_success_label"><span class="zh-trans" lang="zh-CN" id="reading-31">请查看收件箱，确认你的订阅。</span></p>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">你也可以通过一个  来订阅。</span></p>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-33">你的信息将按照 Google 的隐私政策（privacy policy）使用。你可以随时取消订阅。<a href="https://policies.google.com/privacy" class="reference" title="Google's privacy policy.">↗</a></span><a></a></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</uni-portal>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-34">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

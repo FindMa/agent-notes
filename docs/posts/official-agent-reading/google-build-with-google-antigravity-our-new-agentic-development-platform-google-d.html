@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>使用 Google Antigravity，我们全新的智能体开发平台（agentic development platform）进行构建 - Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-build-with-google-antigravity-our-new-agentic-development-platform-google-d" class="back">← 专题目录</a><a href="https://developers.googleblog.com/build-with-google-antigravity-our-new-agentic-development-platform/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">使用 Google Antigravity，我们全新的智能体开发平台（agentic development platform）进行构建 - Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-9"><span>Antigravity如何委派并验收开发？<span class="map-english" lang="en">Google Antigravity</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-9"><span>双界面协作</span><span class="map-note">同步编码与异步编排</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-9"><span>亲自同步编码</span><span class="map-note">编辑器提供Tab补全与行内命令，支持同步工作流。</span></a></li><li><a class="map-leaf" href="#reading-10"><span>跨工作区编排</span><span class="map-note">管理界面可创建、编排和观察跨工作区异步运行的多个智能体。</span></a></li></ul></li><li><a class="map-branch" href="#reading-13"><span>完整任务委派</span><span class="map-note">贯通开发验证与维护</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-13"><span>跨工具验证</span><span class="map-note">智能体写代码、终端启动应用，再用浏览器测试组件。</span></a></li><li><a class="map-leaf" href="#reading-15"><span>后台缺陷修复</span><span class="map-note">可委派复现问题、生成测试用例并实现修复，异步观察进展。</span></a></li></ul></li><li><a class="map-branch" href="#reading-17"><span>成果验收反馈</span><span class="map-note">用具体产物审查执行</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-17"><span>生成成果产物</span><span class="map-note">智能体生成任务清单、实施计划、截图和浏览器录制，供用户核验。</span></a></li><li><a class="map-leaf" href="#reading-18"><span>产物直接批注</span><span class="map-note">用户可在产物上反馈，智能体采纳意见而不中断执行。</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>知识与使用条件</span><span class="map-note">复用上下文并选择模型</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>知识库复用</span><span class="map-note">智能体可保存有用上下文和代码片段，供未来任务使用。</span></a></li><li><a class="map-leaf" href="#reading-21"><span>预览平台模型</span><span class="map-note">公开预览个人免费；支持三大桌面系统及Gemini、Claude、GPT-OSS。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">使用 Google Antigravity，我们全新的智能体开发平台（agentic development platform）进行构建</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 11 月 20 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/search/?author=Google+Antigravity+Team">Google Antigravity 团队</a></span><a></a></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<div>
+<div>
+<img alt="AGYBlogHero" loading="lazy" src="media/8f9df951a84aa61eff1afbc7.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">开发正在起飞。过去的工具着重帮助你更快地编写代码；未来的工具则需要帮助你编排（orchestrate）代码。今天，我们推出 <a href="http://goo.gle/AGY">Google Antigravity</a>，这是一个全新的智能体开发平台（agentic development platform），旨在帮助你在更高的、以任务为导向的层面开展工作。</span><a><b></b></a><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-6">Antigravity 不只是一个编辑器（editor）——它是一个开发平台（development platform），将熟悉的 AI 驱动编程体验与全新的智能体优先界面（agent-first interface）结合起来。借助这一平台，你可以部署智能体（agent），让它们在编辑器、终端（terminal）和浏览器（browser）中自主规划、执行并验证复杂任务。</span></p><h3 id="a-new-way-to-work"><span class="zh-trans" lang="zh-CN" id="reading-7">一种全新的工作方式</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-8">我们构建 Antigravity，是因为我们相信，智能体（agent）不应只是侧边栏中的聊天机器人（chatbot）；它们应该拥有专属的工作空间。该平台提供了 2 种不同的代码交互方式：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-9">编辑器视图（Editor View）：当你需要亲自动手时，你可以使用一个先进的、由 AI 驱动的集成开发环境（IDE），配备 Tab 补全（tab completions）和行内命令（inline commands），支持你已经熟悉的同步工作流（synchronous workflow）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-10">管理界面（Manager Surface）：转变发生在这里。这是一个专门的界面，你可以在其中创建、编排（orchestrate）并观察多个智能体（agent），让它们跨不同的工作区（workspace）异步（asynchronously）工作。</span><b></b><br></li></ul>
+</div>
+<div>
+<div>
+<img alt="editor-open-agent-manager" loading="lazy" src="media/da9bc7bcdaf2e7faee6591a6.png">
+</div>
+</div>
+<div>
+<h3 id="practical-use-cases-for-your-workflow"><span class="zh-trans" lang="zh-CN" id="reading-11">适用于你的工作流（workflow）的实际用例</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-12">Antigravity 让你可以把过去需要不断切换上下文（context switching）的端到端任务（end-to-end tasks）交由它处理。以下是将它应用于日常开发的 3 种方式：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-13">将复杂的、涉及多种工具的软件任务委派给智能体（agent）：智能体可以在编辑器（editor）、终端（terminal）和浏览器（browser）中自主规划并执行任务。例如，为新功能编写代码，使用终端启动应用，再使用浏览器测试并验证新组件是否按预期运行，整个过程都无需人工同步介入。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-14">通过提出用户界面（UI）修改需求，在更高的、以任务为导向的层面开展工作：智能体（agent）会自主修改代码库（codebase），进行 UI 迭代（UI iteration），然后通过成果产物（Artifacts）传达进展和结果，例如截图和操作演示（walkthroughs）。这些产物提供了必要且充分的上下文（context），让你可以轻松审查并验证智能体的工作，建立信任。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-15">利用智能体优先（agent-first）的管理界面（Manager surface），派遣智能体（agent）在后台执行长时间运行的维护任务或缺陷修复（bug fixes）：这一能力让你能够委派完整任务，例如复现问题、生成测试用例（test case）并实现修复，从而在异步观察智能体进展的同时，专注于自己的主要工作。</span><b></b><br></li></ul>
+</div>
+<div>
+<div>
+<img alt="settings-review-policy-manual" loading="lazy" src="media/6ee647c2758ea03aa807a687.png">
+</div>
+</div>
+<div>
+<h3 id="verify-with-artifacts-not-logs"><span class="zh-trans" lang="zh-CN" id="reading-16">通过成果产物（Artifacts）验证，而非日志（logs）</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-17">将工作委派给智能体（agent）需要信任，但滚动查看原始工具调用（raw tool calls）十分繁琐。Antigravity 通过让智能体生成成果产物（Artifacts）来解决这个问题——这些具体的交付成果包括任务清单、实施计划、截图和浏览器录制内容（browser recordings）。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">这些成果产物（Artifacts）让你一眼就能核验智能体（agent）的逻辑。如果发现某处似乎不对，你可以直接在成果产物上留下反馈——就像在文档上发表评论一样——智能体会采纳你的意见，而不必中断其执行流程（execution flow）。</span></p><p></p><h3 id="built-for-choice-and-speed"><span class="zh-trans" lang="zh-CN" id="reading-19">为选择自由与速度而构建</span><b></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-20">我们希望 Antigravity 成为你在智能体（agent）时代的大本营。它将学习视为一种核心原语（core primitive），允许智能体将有用的上下文（context）和代码片段（code snippets）保存到知识库（knowledge base）中，以便在未来的任务中表现得更好。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">Google Antigravity 今日起开放公开预览（public preview），个人用户可免费使用。这一跨平台解决方案（cross-platform solution）兼容 MacOS、Windows 和 Linux，提供多种模型选择（model optionality），为 Gemini 3 Pro 提供宽裕的速率限额（rate limits），并全面支持 Anthropic 的 Claude Sonnet 4.5 和 OpenAI 的 GPT-OSS。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-22">前往 <a href="http://goo.gle/AGY">antigravity.google/download</a> 下载，体验起飞。</span><a><b></b></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-23">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26"><a href="https://developers.googleblog.com/search/?content_type_categories=Solutions">解决方案</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-27"><a href="https://developers.googleblog.com/search/?tag=Solve">解决问题</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/unlocking-peak-performance-on-qualcomm-npu-with-litert/"></a><span class="zh-trans" lang="zh-CN" id="reading-28">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-29">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/building-ai-agents-with-google-gemini-3-and-open-source-frameworks/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-30">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-31">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-33">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-34">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-35">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-36">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-37">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-39">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

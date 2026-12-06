@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>发布智能体间协议（Agent2Agent Protocol，A2A）- Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-announcing-the-agent2agent-protocol-a2a-google-developers-blog" class="back">← 专题目录</a><a href="https://developers.googleblog.com/en/a2a-a-new-era-of-agent-interoperability/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">发布智能体间协议（Agent2Agent Protocol，A2A）- Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-14"><span>A2A如何让异构智能体协作？<span class="map-english" lang="en">A2A</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-14"><span>协作边界</span><span class="map-note">明确协议分工与前提</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>与MCP互补</span><span class="map-note">A2A连接不同智能体；MCP提供工具和上下文。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>无需共享记忆</span><span class="map-note">智能体即使不共享记忆、工具和上下文也能协作。</span></a></li><li><a class="map-leaf" href="#reading-23"><span>客户端与远程端</span><span class="map-note">客户端制定并传达任务，远程智能体负责执行。</span></a></li></ul></li><li><a class="map-branch" href="#reading-24"><span>发现与任务</span><span class="map-note">从能力匹配到结果交付</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-24"><span>卡片声明能力</span><span class="map-note">JSON格式的Agent Card声明能力，供客户端匹配任务。</span></a></li><li><a class="map-leaf" href="#reading-25"><span>任务生命周期</span><span class="map-note">协议定义任务及生命周期，任务输出称为artifact。</span></a></li><li><a class="map-leaf" href="#reading-20"><span>长任务实时反馈</span><span class="map-note">支持耗时数小时或数天的任务，并提供实时状态更新。</span></a></li></ul></li><li><a class="map-branch" href="#reading-18"><span>通信与呈现</span><span class="map-note">复用标准并协商格式</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-18"><span>复用通信标准</span><span class="map-note">协议建立在HTTP、SSE和JSON-RPC等现有标准之上。</span></a></li><li><a class="map-leaf" href="#reading-19"><span>认证授权支持</span><span class="map-note">发布时支持企业级认证授权，与OpenAPI认证方案同等。</span></a></li><li><a class="map-leaf" href="#reading-27"><span>内容格式协商</span><span class="map-note">消息parts标明内容类型，协商格式时纳入用户UI能力。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-1"><a href="https://developers.googleblog.com/en/search/?product_categories=Cloud">云（Cloud）</a></span><a></a></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-2">发布智能体间协议（Agent2Agent Protocol，A2A）</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3">2025 年 4 月 9 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/en/search/?author=Rao+Surapaneni">Rao Surapaneni</a>，业务应用平台（Business Application Platform）副总裁兼总经理</span><a></a><span></span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="https://developers.googleblog.com/en/search/?author=Miku+Jha">Miku Jha</a>，Google Cloud 人工智能/机器学习（AI/ML）合作伙伴工程总监</span><a></a><span></span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-6"><a href="https://developers.googleblog.com/en/search/?author=Michael+Vakoc">Michael Vakoc</a>，Google Cloud 产品经理</span><a></a><span></span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-7"><a href="https://developers.googleblog.com/en/search/?author=Todd+Segal">Todd Segal</a>，业务应用平台（Business Application Platform）首席工程师</span><a></a><span></span><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-8"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="A2A 协议（A2A protocol）" loading="lazy" src="media/b3f5c4288b1eb86f648c88a1.jpg"> <div>
+<h2 id=""><span class="zh-trans" lang="zh-CN" id="reading-9">智能体（agent）互操作性（Interoperability）的新时代</span><b></b></h2><p><br><span class="zh-trans" lang="zh-CN" id="reading-10">人工智能（AI）智能体（agent）能够自主处理许多日常重复性任务或复杂任务，为帮助人们提高生产力带来了独特的机会。如今，企业正越来越多地构建和部署自主智能体（autonomous agents），以帮助扩大工作场景中各类流程的处理规模、实现流程自动化并改善流程——从订购新笔记本电脑，到为客服代表提供帮助，再到辅助供应链规划。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">要充分发挥智能体式人工智能（agentic AI）的优势，关键在于让这些智能体（agent）能够在动态的多智能体生态系统（multi-agent ecosystem）中，跨越彼此孤立的数据系统和应用开展协作。即使智能体由不同供应商构建，或采用不同框架（framework）开发，让它们能够互操作（interoperate），也将提高自主性，使生产力收益成倍增长，同时降低长期成本。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">今天，我们正式推出一项名为 Agent2Agent（A2A）的全新开放协议（open protocol）。该协议获得了超过 50 家技术合作伙伴的支持与贡献，其中包括 Atlassian、Box、Cohere、Intuit、Langchain、MongoDB、PayPal、Salesforce、SAP、ServiceNow、UKG 和 Workday；也获得了领先服务提供商的支持与贡献，包括 Accenture、BCG、Capgemini、Cognizant、Deloitte、HCLTech、Infosys、KPMG、McKinsey、PwC、TCS 和 Wipro。A2A 协议将使人工智能（AI）智能体（agent）能够相互通信、安全地交换信息，并在各种企业平台或应用之上协调行动。我们相信，A2A 框架（framework）将为客户带来显著价值，因为客户的 AI 智能体现在将能够跨越其整个企业应用体系开展工作。</span><b><br></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">这项协作体现了我们对未来的共同愿景：人工智能（AI）智能体（agent）无论采用何种底层技术，都能够无缝协作，将复杂的企业工作流（enterprise workflows）自动化，并推动效率与创新达到前所未有的水平。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">A2A 是一项开放协议（open protocol），与 Anthropic 的模型上下文协议（Model Context Protocol，MCP）形成互补；后者为智能体（agent）提供有用的工具和上下文（context）。我们借鉴了 Google 内部在扩展智能体系统（agentic systems）规模方面的专业经验，设计了 A2A 协议，以应对我们在为客户部署大规模多智能体系统（multi-agent systems）时发现的挑战。A2A 使开发者能够构建可与任何其他使用该协议构建的智能体连接的智能体，并让用户可以灵活组合来自不同提供商的智能体。关键的是，企业能够受益于一种标准化方法，用来管理分布在不同平台和云环境中的智能体。我们相信，这种普遍适用的互操作性（interoperability）对于充分释放协作式 AI 智能体的潜力至关重要。</span></p>
+</div>
+<div>
+<div>
+<img alt="Google Cloud - 为智能体间协议（Agent 2 Agent protocol）作出贡献的合作伙伴 - Accenture、Arize、Articul、ask-ai、Atlassian、BCG、Box、c3.ai、Capgemini、Chronosphere、Cognizant、Cohere、Colibra、Contextual.ai、Cotality、Datadog，以及更多合作伙伴" loading="lazy" src="media/9fcd54f1dcc11be2c8277a68.png">
+</div>
+</div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-15">A2A 设计原则（design principles）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-16">A2A 是一项开放协议（open protocol），为智能体（agent）之间的协作提供了一种标准方式，不受底层框架或供应商的限制。在与合作伙伴共同设计该协议时，我们遵循了 5 项关键原则：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-17">充分支持智能体能力（agentic capabilities）：A2A 着重让智能体（agent）能够以其自然、非结构化的模态（modalities）开展协作，即使它们并不共享记忆（memory）、工具和上下文（context）。我们正在实现真正的多智能体场景（multi-agent scenarios），而不将智能体局限为一个“工具”。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-18">以现有标准为基础（Build on existing standards）：该协议建立在 HTTP、SSE、JSON-RPC 等现有的广泛使用的标准之上，这意味着它更容易与企业日常已经使用的现有信息技术栈（IT stacks）集成。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-19">默认安全（Secure by default）：A2A 的设计支持企业级身份认证（authentication）和授权（authorization），在发布时即可提供与 OpenAPI 身份认证方案同等的支持。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-20">支持长时间运行的任务（long-running tasks）：我们将 A2A 设计得足够灵活，使其能够支持并出色完成各种场景中的任务，从快速任务，到在人类参与（humans in the loop）的情况下可能耗时数小时、甚至数天的深度研究（deep research）。在整个过程中，A2A 可以向用户提供实时反馈、通知和状态更新。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-21">不限定模态（Modality agnostic）：智能体（agent）的世界并不局限于文本，因此我们设计了 A2A，使其支持各种模态（modalities），包括音频和视频流。</span><b></b></li></ul><h2><b><br></b><span class="zh-trans" lang="zh-CN" id="reading-22">A2A 的工作原理</span></h2>
+</div>
+<div>
+<div>
+<img alt="一张图示流程图（flow chart），展示远程智能体（remote agent）与客户端智能体（client agent）之间的数据流动，以及如何借此实现安全协作（secure collaboration）、任务与状态管理（task and state management）、用户体验协商（user experience negotiation）和能力发现（capability discovery）" loading="lazy" src="media/8c5b470866ce3613a04eb2bb.png">
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-23">A2A 为“客户端”智能体（client agent）与“远程”智能体（remote agent）之间的通信提供支持。客户端智能体负责制定并传达任务，而远程智能体负责执行这些任务，力求提供正确的信息或采取正确的行动。这种交互涉及几项关键能力：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-24">能力发现（Capability discovery）：智能体（agent）可以使用 JSON 格式的“智能体卡片（Agent Card）”声明自身能力，使客户端智能体（client agent）能够识别最适合执行某项任务的智能体，并利用 A2A 与远程智能体（remote agent）通信。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-25">任务管理（Task management）：客户端智能体（client agent）与远程智能体（remote agent）之间的通信以完成任务为导向，智能体在这一过程中努力满足最终用户的请求。这个“任务（task）”对象由协议定义，并具有生命周期（lifecycle）。任务可以立即完成；对于长时间运行的任务（long-running tasks），各个智能体可以通过通信，就任务完成的最新状态保持同步。任务的输出称为“产物（artifact）”。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-26">协作（Collaboration）：智能体（agent）可以相互发送消息，传递上下文（context）、回复、产物（artifacts）或用户指令。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-27">用户体验协商（User experience negotiation）：每条消息都包含“内容部分（parts）”，每个部分都是一项完整成形的内容，例如一张生成的图片。每个部分都有指定的内容类型（content type），使客户端智能体（client agent）和远程智能体（remote agent）能够协商所需的正确格式，并明确将用户的用户界面（UI）能力纳入协商——例如内嵌框架（iframes）、视频、网页表单（web forms）等。</span><b></b></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-28">有关该协议工作原理的完整细节，请参阅我们的规范草案（<a href="https://github.com/google/A2A">draft specification</a>）。</span><a></a></p><h2><b><br></b><span class="zh-trans" lang="zh-CN" id="reading-29">一个现实案例：候选人寻访（candidate sourcing）</span></h2>
+</div>
+<div>
+<video controls="" poster="media/f7a9eed2756df8faf5894552.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/A2A_demo_v4.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-31">右键单击，在新标签页中查看</span></div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">通过 A2A 协作，招聘软件工程师的过程可以得到显著简化。在 Agentspace 这样的统一界面中，用户（例如招聘经理）可以委派自己的智能体（agent），寻找符合招聘职位描述、地点和技能组合要求的候选人。随后，该智能体会与其他专门的智能体交互，寻找潜在候选人。用户收到这些推荐后，可以进一步指示自己的智能体安排后续面试，从而简化候选人寻访（candidate sourcing）流程。面试流程完成后，还可以调用另一个智能体，协助开展背景调查。这只是一个例子，说明人工智能（AI）智能体为何需要跨系统协作，才能找到合格的求职候选人。</span></p><h2 id="the-future-of-agent-interoperability"><br><span class="zh-trans" lang="zh-CN" id="reading-33">智能体（agent）互操作性（interoperability）的未来</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-34">A2A 有望开启智能体（agent）互操作性（interoperability）的新时代，促进创新，并创造更强大、用途更广泛的智能体系统（agentic systems）。我们相信，这项协议将为这样的未来铺平道路：智能体能够无缝协作，解决复杂问题，并改善我们的生活。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-35">我们致力于以公开的方式，与合作伙伴和社区协作构建该协议。我们正在将该协议开源（open source），并建立清晰的贡献途径。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-36">请访问 A2A 网站，查阅完整的规范草案（specification draft）、试用代码示例（code samples）、查看示例场景，并了解如何参与贡献。<a href="https://github.com/google/A2A" class="reference" title="full specification draft">↗</a><a href="https://google.github.io/A2A" class="reference" title="A2A website">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-37">我们正在与合作伙伴合作，计划于今年晚些时候推出可用于生产环境（production-ready）的协议版本。</span></p><h2 id="feedback-from-our-a2a-partners"><b><br></b><span class="zh-trans" lang="zh-CN" id="reading-38">A2A 合作伙伴的反馈</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-39">我们很高兴看到，一个不断壮大且多元化的合作伙伴生态系统（ecosystem）正在积极参与 A2A 协议及其技术规范（technical specification）的定义。他们的洞见和专业知识，对于塑造人工智能（AI）互操作性（interoperability）的未来具有不可估量的价值。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-40">以下是部分主要合作伙伴对 A2A 协议的看法：</span></p><h3 id="technology-and-platform-partners"><span class="zh-trans" lang="zh-CN" id="reading-41">技术与平台合作伙伴（Technology &amp; Platform Partners）</span><b><br></b></h3><h3 id="ask-ai.com"><b>ask-ai.com</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-42">Ask-AI 很高兴与 Google 合作，共同推进 A2A 协议（A2A protocol），塑造人工智能互操作性（AI interoperability）和智能体（agent）无缝协作的未来，进一步巩固其在面向客户体验的企业级人工智能（Enterprise AI for Customer Experience）领域的领先地位。
+— 首席执行官 Alon Talmor 博士</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="atlassian"><b>Atlassian</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-43">随着 Atlassian 对 Rovo 智能体（agent）的投入，A2A 这样的标准化协议（standardized protocol）的开发将帮助智能体顺利地相互发现、协调并共同推理，从而支持更丰富的任务委派（delegation）与协作形式，并使其能够大规模开展。
+— Brendan Haire，Atlassian 人工智能平台工程副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="articul8"><b>Articul8</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-44">在 Articul8，我们认为，人工智能（AI）必须能够协作并实现互操作（interoperate），才能真正扩展到整个企业。我们很高兴支持 A2A 互操作协议（interoperability protocol）的开发——这项倡议与我们的使命完全契合：提供面向特定领域的生成式人工智能（domain-specific GenAI）能力，使其能够在复杂系统和工作流（workflow）之间无缝运作。我们正在让 Articul8 的 ModelMesh（一种“智能体之智能体（Agent-of-Agents）”）将 A2A 视为一等公民（first-class citizen），从而实现智能体之间安全、无缝的通信。
+— Arun Subramaniyan，Articul8 创始人兼首席执行官</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="arize-ai"><b>Arize AI</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-45">Arize AI 很荣幸作为 A2A 互操作协议（interoperability protocol）的首发合作伙伴与 Google 合作，推动人工智能智能体（AI agent）之间无缝、安全的交互，这也是 Arize 致力于开源评估（open-source evaluation）与可观测性框架（observability framework）这一立场的体现。
+— Jason Lopatecki，Arize AI 联合创始人兼首席执行官</span><sup></sup><i><sup><br></sup></i></blockquote><p><b>BCG</b></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-46">BCG 帮助组织以智能（intelligence）为核心进行重新设计。A2A 这样的开放、可互操作能力（interoperable capability）可以加速这一过程，使组织获得持续、自主的竞争优势。
+— Djon Kleine，BCG 董事总经理兼合伙人</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="box"><b>Box</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-47">我们期待扩大与 Google 的合作，通过 A2A 让 Box 智能体（agent）能够与 Google Cloud 的智能体生态系统（agent ecosystem）协同工作，共同创新，塑造人工智能智能体的未来，同时帮助组织更好地实现工作流（workflow）自动化、降低成本，并生成可信赖的人工智能输出（AI output）。
+— Ketan Kittur，Box 平台与集成产品管理副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="c3-ai"><b>C3 AI</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-48">在 C3 AI，我们认为，开放、可互操作的系统（interoperable system）是让企业级人工智能（Enterprise AI）在现实世界中发挥作用并创造价值的关键——而 A2A 有潜力帮助客户打破孤岛（silo），让人工智能智能体（AI agent）能够安全地跨系统、团队和应用协同工作。
+— Nikhil Krishnan，C3 AI 高级副总裁兼数据科学首席技术官</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="chronosphere"><b>Chronosphere</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-49">A2A 将支持可靠、安全的智能体专业化分工与协调（agent specialization and coordination），为计算编排（compute orchestration）的新时代打开大门，使企业能够更快、更可靠地交付产品和服务，并让企业能够将工程工作的重心重新放在推动创新与创造价值上。
+— Rob Skillington，创始人兼首席技术官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="cognizant"><b>Cognizant</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-50">“作为企业级多智能体系统（enterprise multi-agent systems）的先驱，Cognizant 将智能体（agent）互操作性（interoperability）视为客户的一项关键需求，并致力于且正在积极推进这一目标。”
+— Babak Hodjat，人工智能首席技术官</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="cohere"><b>Cohere</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-51">在 Cohere，我们正在构建企业所需的安全人工智能基础设施（AI infrastructure），使企业能够放心采用自主智能体（autonomous agent）；而开放的 A2A 协议（A2A protocol）可确保无缝、可信的协作——即使在物理隔离环境（air-gapped environment）中也是如此——让企业能够在不牺牲控制权或合规性（compliance）的前提下开展大规模创新。
+— Autumn Moulder，Cohere 工程副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="confluent"><b>Confluent</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-52">A2A 使智能体（agent）能够建立直接、实时的数据交换（real-time data exchange），简化复杂的数据管道（data pipeline），从根本上改变智能体的通信方式以及辅助决策的方式。
+— Pascal Vantrepote，Confluent 创新高级总监</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="cotality-(formerly-corelogic)"><span class="zh-trans" lang="zh-CN" id="reading-53">Cotality（原名 CoreLogic）</span><b></b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-54">A2A 为智能、实时通信与协作的新时代打开了大门，Cotality 将把这些能力带给住房贷款、保险、房地产和政府领域的客户，帮助他们提高生产力、加快决策。
+— Sachin Rajpal，Cotality 数据解决方案董事总经理</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="datastax"><b>DataStax</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-55">DataStax 很高兴参与 A2A，并探索它如何支持 Langflow；这代表着朝真正可互操作的人工智能系统（interoperable AI systems）迈出的重要一步，这类系统能够协作完成跨越多个环境的复杂任务。
+— Ed Anuff，DataStax 首席产品官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="datadog"><b>Datadog</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-56">我们很高兴看到 Google Cloud 推出 A2A 协议（A2A protocol），以简化复杂智能体系统（agentic systems）的开发；这将帮助 Datadog 支持其用户构建更具创新性、经过更充分优化且更安全的智能体式人工智能应用（agentic AI applications）。
+— Yrieix Garnier，Datadog 产品副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="elastic"><b>Elastic</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-57">Elastic 支持开放、可互操作的智能体生态系统（agent ecosystem）这一愿景，期待与 Google Cloud 及其他行业领导者围绕 A2A 展开合作，并贡献其在数据管理（data management）和工作流编排（workflow orchestration）方面的经验，以完善该协议。
+— Steve Kearns，Elastic 集团副总裁兼搜索业务总经理</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="growthloop"><b>GrowthLoop</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-58">A2A 有潜力加速实现 GrowthLoop 为客户提出的复利营销（Compound Marketing）愿景——让我们的人工智能智能体（AI agent）能够与其他专业化智能体无缝协作，更快地从企业数据中学习，并在整个营销生态系统（marketing ecosystem）中迅速优化营销活动（campaign），所有这些都在客户的云基础设施（cloud infrastructure）上进行，同时始终尊重数据隐私（data privacy）。
+— Anthony Rotio，GrowthLoop 首席数据战略官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="harness"><span class="zh-trans" lang="zh-CN" id="reading-59">Harness</span><b></b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-60">Harness 很高兴支持 A2A，并致力于通过将人工智能驱动的智能能力（AI-driven intelligence）融入软件生命周期（software lifecycle）的每个阶段，简化开发者体验（developer experience），使团队能够从运行时数据（runtime data）中获得更深入的洞察、自动化复杂工作流（workflow），并提升系统性能。
+— Gurashish Brar，Harness 工程负责人。</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="incorta"><b>Incorta</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-61">Incorta 很高兴支持 A2A，并为客户推进智能体（agent）通信，让企业自动化（enterprise automation）的未来更智能、更快速，并真正由数据驱动（data-driven）。
+— Osama Elkady，Incorta 首席执行官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="intuit"><b>Intuit</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-62">Intuit 坚信，A2A 这样的开源协议（open-source protocol）将支持复杂的智能体（agent）工作流（workflow），加速我们与合作伙伴的集成，并通过能够有效协作的跨平台智能体（cross-platform agents）推动行业发展。
+— Tapasvi Moturu，Intuit 智能体框架（Agentic Frameworks）软件工程副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="jetbrains"><b>JetBrains</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-63">我们很高兴成为 A2A 的首发合作伙伴；这项倡议增强了智能体（agent）协作，使我们更接近一个真正的多智能体世界（multi-agent world），并为使用 JetBrains IDE、团队工具以及 Google Cloud 的开发者赋能。
+— Vladislav Tankov，JetBrains 人工智能总监</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="jfrog"><b>JFrog</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-64">JFrog 很高兴加入 A2A 协议（A2A protocol）这一倡议。我们相信，它将帮助克服当今许多集成挑战（integration challenges），并成为下一代智能体式应用（agentic applications）的关键推动力。
+— Yoav Landman，JFrog 首席技术官兼联合创始人</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="labelbox"><b>LabelBox</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-65">A2A 是迈向充分释放人工智能智能体（AI agent）潜力的关键一步，将支持这样一个未来：人工智能能够真正增强人类能力、自动化复杂工作流（workflow），并推动创新。
+— Manu Sharma，创始人兼首席执行官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="langchain"><b>LangChain</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-66">LangChain 相信，智能体（agent）与其他智能体交互的未来已近在眼前。我们很高兴与 Google Cloud 合作，制定一套能够满足智能体构建者和用户需求的共享协议（shared protocol）。
+— Harrison Chase，LangChain 联合创始人兼首席执行官</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="mongodb"><b>MongoDB</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-67">通过将 MongoDB 强大的数据库基础设施（database infrastructure）和混合搜索（hybrid search）能力，与 A2A 及 Google Cloud 的前沿人工智能模型（AI models）相结合，企业能够在零售、制造以及更多行业中开启新的可能，重新定义人工智能应用（AI applications）的未来。
+— Andrew Davidson，MongoDB 产品高级副总裁</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="neo4j"><b>Neo4j</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-68">^(Neo4j 很荣幸与 Google Cloud 合作，将我们图技术（graph technology）的知识图谱（knowledge graph）和图检索增强生成（GraphRAG）能力与 A2A 相结合，帮助组织实现更高水平的自动化（automation）与智能化（intelligence），同时确保智能体（agent）之间的交互始终契合上下文、可解释且值得信赖。)^(– Sudhir Hasbe，Neo4j 首席产品官)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="new-relic"><b>New Relic</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-69">^(我们相信，Google Cloud 的 A2A 协议（A2A protocol）与 New Relic 的智能可观测性（Intelligent Observability）平台之间的合作，将通过简化集成、促进不同系统之间的数据交换，并最终构建更加统一的人工智能智能体（AI agent）生态系统，为我们的客户带来显著价值。)^(– Thomas Lloyd，New Relic 首席业务与运营官)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="pendo"><b>Pendo</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-70">^(我们很荣幸参与 Google Cloud 的 A2A 协议（A2A protocol）合作，这将是使人工智能智能体（AI agent）能够有效协同工作的关键一步，同时在大规模应用中保持信任与易用性。)^(–) ^(Rahul Jain，Pendo 联合创始人兼首席产品官（CPO）)</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="paypal"><b>PayPal</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-71">^(PayPal 支持 Google Cloud 的 A2A 协议（A2A protocol），它为开发者和商家提供了一种新方式，让他们能够借助智能体式人工智能（agentic AI）打造下一代商业体验。)^(-Prakhar Mehrotra，PayPal 高级副总裁（SVP）兼人工智能负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="pwc"><b>PwC</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-72">^(在 PwC，我们相信，企业人工智能（enterprise AI）的未来在于无缝协作——不仅是人与系统之间的协作，也包括智能体（agent）彼此之间的协作。正因如此，我们很荣幸支持 agent2agent 与 PwC 的智能体操作系统（agent OS）协同，帮助为整个企业范围内安全、可扩展的智能体互操作性（agent interoperability）确立标准。")^(-) ^(Dallas Dolen，全球 Google Cloud 联盟负责人)</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="sap"><b>SAP</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-73">^(SAP 致力于与 Google Cloud 及更广泛的生态系统合作，通过 A2A 协议（A2A protocol）塑造智能体互操作性（agent interoperability）的未来。这是关键的一步，将使 SAP Joule 和其他人工智能智能体（AI agent）能够跨企业平台无缝协同工作，并充分释放端到端业务流程（end-to-end business processes）的潜力。)^(– Walter Sun，高级副总裁（SVP）兼全球人工智能工程负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="salesforce"><b>Salesforce</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-74">^(Salesforce 率先支持 A2A 标准（A2A standard），以扩展我们的开放平台（open platform），使人工智能智能体（AI agent）能够在 Agentforce 和其他生态系统之间无缝协同工作，将彼此割裂的能力转化为经过编排的解决方案（orchestrated solutions），并为客户和员工提供能力更强的数字劳动力（digital workforce）。)^(– Gary Lerhaupt，产品架构副总裁（VP）)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="servicenow"><b>ServiceNow</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-75">^(ServiceNow 与 Google Cloud 正在合作，为智能体（agent）之间的互操作性（agent-to-agent interoperability）确立新的行业标准。我们相信，A2A 将为更高效、衔接更顺畅的支持服务体验铺平道路。)^(– Pat Casey，ServiceNow 首席技术官兼开发与运维（DevOps）执行副总裁（EVP）)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="supertab"><b>Supertab</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-76">_(借助 Google Cloud 的 A2A 协议（A2A protocol）和 Supertab Connect，智能体（agent）将能够为服务付款、就服务收费，以及交换服务——就像人类经营的企业一样。)_(– Cosmin Ene，Supertab 创始人)</span><sub></sub><i><sub><br></sub></i></blockquote><h3 id="uipath"><b>UiPath</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-77">^(作为企业自动化（enterprise automation）领域的领导者和智能体编排（agentic orchestration）领域的先驱，UiPath 很高兴与 Google 合作，采用并完善 A2A 协议（A2A protocol），为无缝的智能体间通信（agent-to-agent communication）确立行业标准。这是迈向这样一种未来的重要一步：人工智能智能体（AI agents）、机器人和人类无缝协作，推动业务取得变革性成果。)^(–) ^(Graham Sheldon，首席产品官)</span><sup><br></sup><i><sup></sup></i></blockquote><h3 id="ukg"><b>UKG</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-78">_(UKG 非常高兴能与 Google Cloud 合作，共同推进新的 A2A 协议（A2A protocol）。这一框架将使我们能够打造更智能、更能提供支持的人力资本（human capital）与劳动力体验（workforce experiences），以前所未有的方式预判并响应员工需求。)_(– Eli Tsinovoi，UKG 人工智能负责人)</span><sub></sub><i><sub><br></sub></i></blockquote><h3 id="weights-and-biases"><b>Weights &amp; Biases</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-79">^(Weights &amp; Biases 很荣幸与 Google Cloud 就 A2A 协议（A2A protocol）展开合作，确立一项关键的开放标准（open standard），使组织无论采用何种底层技术，都能满怀信心地部署、编排并扩展各类人工智能智能体（AI agent）。)^(– Shawn Lewis，Weights &amp; Biases 首席技术官（CTO）兼联合创始人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="services-partners"><span class="zh-trans" lang="zh-CN" id="reading-80">服务合作伙伴（Services Partners）</span><b><br></b></h3><h3 id="accenture"><b>Accenture</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-81">^(Google Cloud 的多智能体（multi-agent）A2A 协议（A2A protocol）是一座桥梁，将连接不同平台上面向特定领域的智能体（domain specific agents），共同解决复杂挑战，实现无缝通信与集体智能（collective intelligence），从而打造更智能、更有效的智能体式解决方案（agentic solutions）。)^(– Scott Alfieri，Accenture 的 AGBG 全球负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="capgemini"><b>Capgemini</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-82">^(在 Capgemini，我们很高兴与 Google Cloud 就 A2A 互操作性（interoperability）倡议展开合作。让人工智能智能体（AI Agents）能够在平台生态系统中跨平台通信，确实能够加快智能体式人工智能（agentic AI）为企业创造价值的进程。)^(– Herschel Parikh，Capgemini 全球 Google Cloud 合作伙伴主管)</span><sup></sup><br><i><sup></sup></i></blockquote><h3 id="deloitte"><b>Deloitte</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-83">^(智能体（agent）之间的互操作性（agent-to-agent interoperability）是推动智能体式人工智能架构（agentic AI architectures）演进的基础要素。Google Cloud 的 A2A 倡议将汇聚技术行业参与者，形成生态系统，共同开发并支持这一协议，这将极大地加快智能体式人工智能（agentic AI）的采用。)^(– Gopal Srinivasan，Deloitte)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="epam"><b>EPAM</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-84">^(我们已经在 A2A 领域走在前列，专注于提供真正业务价值的行业解决方案——节省时间、减少额外开销，并帮助客户增加收入、改进流程，例如药物发现（drug discovery）过程中美国食品药品监督管理局（FDA）相关文档的编制流程。)^(– Marc Cerro，EPAM 全球 Google Cloud 合作伙伴关系副总裁（VP）)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="hcltech"><b>HCLTech</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-85">^(HCLTech 处于智能体式企业（agentic enterprise）的前沿。我们很荣幸与 Google Cloud 合作，定义智能体（agent）之间的互操作性（agent-to-agent interoperability），并通过开放的 A2A 标准（A2A standard）拓展智能体式人工智能（agentic AI）的可能性。)^(– Vijay Guntur，HCLTech 首席技术官兼生态系统负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="kpmg"><b>KPMG</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-86">^(在 KPMG，我们很高兴参与这项新兴倡议，因为 A2A 提供了我们所需的关键标准，使不同的人工智能智能体（AI agent）能够真正以有效且负责任的方式协作，从而让客户与企业能够无缝运用人工智能（AI）来推动创新、提升效率。)^(– Sherif AbdElGawad，KPMG 合伙人、Google Cloud 与人工智能负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><p><b>Quantiphi</b></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-87">^(智能体（agent）动态发现能力（dynamically discover capabilities）并跨平台构建用户体验（user experiences）的能力，对于释放企业的真正潜力至关重要。我们认为，A2A 协议（A2A protocol）是赋能企业构建此类可互操作智能体（interoperable agents）的关键一步。)^(-Asif Hasan，Quantiphi 联合创始人)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="tcs-(tata-consultancy-services)"><span class="zh-trans" lang="zh-CN" id="reading-88">TCS（塔塔咨询服务公司，Tata Consultancy Services）</span><b></b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-89">^(A2A 协议（A2A protocol）是智能体式自动化（agentic automation）下一个时代的基础。在这个时代，语义互操作性（Semantic Interoperability）将占据突出地位，而我们很荣幸能引领这一变革之旅。)^(– Anupam Singhal，Tata Consultancy Services（TCS）制造业务总裁)</span><sup></sup><i><sup><br></sup></i></blockquote><h3 id="wipro"><b>Wipro</b></h3><blockquote><span class="zh-trans" lang="zh-CN" id="reading-90">^(由于人工智能（AI）的未来在于无缝协作，A2A 这样的开放协议（open protocols）将成为生态系统的基础，让人工智能智能体（AI agent）在其中大规模推动创新。)^(– Nagendra P Bandaru，Wipro 管理合伙人兼技术服务全球负责人)</span><sup></sup><i><sup><br></sup></i></blockquote><h2 id="learn-more-about-a2a"><br><span class="zh-trans" lang="zh-CN" id="reading-91">进一步了解 A2A</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-92">要进一步了解 A2A 框架（A2A framework），请深入研读完整的规范草案（specification draft），并探索现有的代码示例（code samples），以考察该协议（protocol）的结构并对其代码进行试验。<a href="https://github.com/google/A2A" class="reference" title="full specification draft">↗</a><a href="https://google.github.io/A2A" class="reference" title="available code samples to">↗</a></span><a><b></b></a><a><b></b></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-93">我们鼓励你通过提交想法、参与文档编写以及与社区互动，为协议（protocol）的演进作出贡献，并帮助我们定义智能体互操作性（agent interoperability）的未来。<a href="https://docs.google.com/forms/d/e/1FAIpQLScS23OMSKnVFmYeqS2dP7dxY3eTyT7lmtGLUa8OJZfP4RTijQ/viewform" class="reference" title="submitting ideas">↗</a><a href="https://github.com/google/A2A/blob/main/CONTRIBUTING.md" class="reference" title="contributing to the documentation">↗</a></span><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-94">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-95"><a href="https://developers.googleblog.com/en/search/?product_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-96"><a href="https://developers.googleblog.com/en/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-97"><a href="https://developers.googleblog.com/en/search/?technology_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-98"><a href="https://developers.googleblog.com/en/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-99"><a href="https://developers.googleblog.com/en/search/?content_type_categories=Industry+Trends">行业趋势（Industry Trends）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-100"><a href="https://developers.googleblog.com/en/search/?tag=Agentic%20AI">智能体式 AI（Agentic AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-101"><a href="https://developers.googleblog.com/en/search/?tag=AI%20agents">AI 智能体（agent）</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/en/google-developer-program-latest-enhancements/"></a><span class="zh-trans" lang="zh-CN" id="reading-102">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-103">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/en/the-gemini-api-and-the-internet-of-things/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-104">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/en/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-105">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-106">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-107">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-108">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-109">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-110">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/all-the-news-from-the-google-io-2026-developer-keynote/">
+<div aria-label="Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯">
+<picture>
+<img alt="Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯" loading="lazy" src="media/e9ff8ffeb3543fe815d9f2b1.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-111">云（Cloud） Web AI 活动（Events）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-112">Google I/O 2026 开发者主题演讲（Developer keynote）的全部资讯</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-113">2026 年 5 月 19 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-114">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-115">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-116">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/speeding-up-ai-bringing-google-colossus-to-pytorch-via-gcsfs-and-rapid-bucket/">
+<div aria-label="加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch">
+<picture>
+<img alt="加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch" loading="lazy" src="media/e9beff9efa3399df95cd9862.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-117">云（Cloud） 云（Cloud） 公告（Announcements） 探索（Explore）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-118">加速 AI：通过 GCSFS 和 Rapid Bucket 将 Google Colossus 引入 PyTorch</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-119">2026 年 4 月 29 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Gemini 4 Hydrogen 正式发布 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-introducing-gemini-4-hydrogen" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Gemini 4 Hydrogen 正式发布</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-30"><span>Hydrogen如何兼顾执行与成本？<span class="map-english" lang="en">Gemini 4 Hydrogen</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-30"><span>推理档位与定价</span><span class="map-note">按任务深度选择开销</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-30"><span>四档思考深度</span><span class="map-note">提供low、medium、默认high及xhigh，权衡质量、延迟与成本。</span></a></li><li><a class="map-leaf" href="#reading-14"><span>百万上下文同价</span><span class="map-note">百万词元窗口统一定价：每百万输入1.5美元、输出7.5美元。</span></a></li></ul></li><li><a class="map-branch" href="#reading-16"><span>多模型协作执行</span><span class="map-note">深度判断与执行分工</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-16"><span>执行引擎定位</span><span class="map-note">Carbon、Argon负责架构判断，Hydrogen编写代码、测试和验证。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>会话内动态切换</span><span class="map-note">Orchestrator在同一会话中切换模型；在Terminal-Bench 4.0上，成功率接近Carbon，平均配额消耗少24%，完成速度提升19%。</span></a></li></ul></li><li><a class="map-branch" href="#reading-19"><span>迁移与任务表现</span><span class="map-note">对比Flash及工作流实测</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-19"><span>迁移速度提升</span><span class="map-note">默认high较3.8 Flash快至2.5倍，Terminal-Bench得分57%对18.2%。</span></a></li><li><a class="map-leaf" href="#reading-20"><span>批量并行读搜</span><span class="map-note">原生批量并行读取和搜索文件；合作伙伴早期测试中，较3.8 Flash词元用量少12%至23%。</span></a></li><li><a class="map-leaf" href="#reading-22"><span>多模态知识工作</span><span class="map-note">综合PDF、表格、音视频形成附引用交付物，MKA得分53.4%。</span></a></li></ul></li><li><a class="map-branch" href="#reading-46"><span>执行可靠性</span><span class="map-note">关注越界与错误拒绝</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-46"><span>减少越界行为</span><span class="map-note">较3.8 Flash，智能体任务中的越界行为最多减少81%；工具使用和编码评估中的失对齐与走捷径行为降至原来的1/12。</span></a></li><li><a class="map-leaf" href="#reading-47"><span>降低错误拒绝</span><span class="map-note">防护更精确地区分生物安全风险与正当医学或科学问题；HealthBench Pro上的错误拒绝率低于0.4%。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 11 月 12 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">Hydrogen 将前沿智能带给每一个人。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<a href="https://blog.google/authors/koray-kavukcuoglu/">
+<p>Koray Kavukcuoglu</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">Google DeepMind 高级副总裁（SVP）兼 Google 首席 AI 架构师（Chief AI Architect）</span></p>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-5">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<!-- Workaround for Safari: Safari fails to resolve linear gradients defined in external SVG sprites when referenced via <use>. Inlining them here makes them available in the DOM for the page. -->
+<div>
+<audio controls="" preload="none" title="Gemini 4 Hydrogen 正式发布">
+<source src="https://storage.googleapis.com/gweb-uniblog-publish-prod/media/tts_audio_86922_umbriel_2026_11_16_18_22_31.mp3"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">您的浏览器不支持音频元素（audio element）。</span></p>
+</audio>
+<div aria-label="">
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-7">收听文章</span><span></span><div><span class="zh-trans" lang="zh-CN" id="reading-8">[[duration]] 分钟</span></div>
+<span aria-label="此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段">
+<div><span class="zh-trans" lang="zh-CN" id="reading-9">此内容由 Google AI 生成。生成式人工智能（Generative AI）尚处于实验阶段</span></div>
+<svg viewbox="0 0 20 20">
+<defs><symbol fill="currentColor" id="archive-0-ttf-info" viewbox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+<path d="M9.16406 14.166H10.8307V9.16602H9.16406V14.166ZM9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666ZM9.16406 7.49935H10.8307V5.83268H9.16406V7.49935Z"></path>
+<path d="M9.16406 5.83398H10.8307V7.50065H9.16406V5.83398ZM9.16406 9.16732H10.8307V14.1673H9.16406V9.16732Z"></path>
+<path d="M9.9974 1.66602C5.3974 1.66602 1.66406 5.39935 1.66406 9.99935C1.66406 14.5993 5.3974 18.3327 9.9974 18.3327C14.5974 18.3327 18.3307 14.5993 18.3307 9.99935C18.3307 5.39935 14.5974 1.66602 9.9974 1.66602ZM9.9974 16.666C6.3224 16.666 3.33073 13.6743 3.33073 9.99935C3.33073 6.32435 6.3224 3.33268 9.9974 3.33268C13.6724 3.33268 16.6641 6.32435 16.6641 9.99935C16.6641 13.6743 13.6724 16.666 9.9974 16.666Z"></path>
+</symbol></defs><use href="#archive-0-ttf-info" xmlns:xlink="http://www.w3.org/1999/xlink"></use>
+</svg>
+</span>
+</div>
+<div>
+<div>
+<span></span>
+<div>
+</div>
+<span></span>
+</div>
+<div>
+<div>
+</div>
+<div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<uni-article-jumplinks>
+<details open="">
+<summary><span class="zh-trans" lang="zh-CN" id="reading-10">本文内容</span><span></span></summary>
+</details>
+</uni-article-jumplinks>
+</div>
+</div>
+<div>
+<!--article text-->
+<div>
+<section aria-label="Gemini 4 Hydrogen 现已可用" id="gemini-4-hydrogen-available">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-11">最后更新于 2026 年 11 月 16 日</span><i></i></p><p></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">今天，我们正式推出 Gemini 4 Hydrogen，将前沿智能带给每一个人，并为日常编程和智能体工作流（agentic workflows）提供速度与效率。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">我们的前沿模型（frontier models）<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-carbon-now-available/">Gemini 4 Carbon</a> 和 <a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-argon/">Gemini 4 Argon</a> 擅长针对你最棘手的问题开展深入、长程推理（long-horizon reasoning），而 Hydrogen 则专为在多种智能体工作流（agentic workflows）中快速执行任务而打造。借助 Hydrogen，我们也将 Gemini 4 带给每一个人——覆盖 <a href="https://aistudio.google.com/prompts/new_chat?model=gemini-4-hydrogen">Google AI Studio</a>、Gemini API、<a href="https://cloud.google.com/gemini-enterprise">Gemini for business</a>、<a href="http://gemini.google.com/">Gemini app</a> 和 <a href="https://blog.google/products-and-platforms/products/search/gemini-4-hydrogen-search-upgrade">Google Search</a> 的所有使用层级，以及在 <a href="https://antigravity.google/">Google Antigravity</a> 中使用服务的 Google AI Pro 和 Ultra 付费订阅用户。</span><a></a><a></a><a></a><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">在默认的 high 思考级别（thinking level）下，Hydrogen 在 Artificial Analysis 智能指数（<a href="https://artificialanalysis.ai/">Artificial Analysis Intelligence Index</a>）上的表现超过 Argon（51 对 50，在最高的 xhigh 思考设置下可达到 54），同时完成任务的速度往往比同档模型更快。Gemini 4 Hydrogen 在整个 1 million 词元（token）上下文窗口（context window）内采用统一定价：每 million 输入词元 $1.50，每 million 输出词元 $7.50。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="提升多模型工作负载（multi-model workloads）的效率" id="efficiencies">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-15">提升多模型工作负载（multi-model workloads）的效率</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-16">在实际的软件开发中，团队在设计系统或排查隐蔽的错误时，依赖 Carbon 和 Argon 这类前沿模型（frontier models）作出深入的架构判断，但他们仍然需要一个快速、严谨的执行模型（execution model）来编写代码、运行测试并验证变更。Hydrogen 既可以独立承担日常工作，也可以与 Carbon 和 Argon 配合，作为多模型工作流（multi-model workflows）中的高效执行引擎。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-17">为了让这种多模型协作（multi-model collaboration）能够自动进行，我们在 Google Antigravity 中推出了 Orchestrator。Orchestrator 不会从头到尾只使用一个模型，而是在同一会话中动态切换 Carbon、Hydrogen 等模型。在 <a href="https://www.tbench.ai/news/terminal-bench-4-0">Terminal-Bench 4.0</a> 上，Orchestrator 的任务成功率接近 Carbon，平均配额（quota）消耗却减少了 24%，完成速度提升了 19%。对于需要并行智能体（parallel agents）的工作流，Carbon 可以担任协调者，Hydrogen 则可以驱动执行智能体（worker agents）和验证智能体（verifier agents），在相互隔离的工作区（isolated workspaces）中同时构建和测试变更，帮助团队更快地交付复杂项目，而不增加词元（token）成本。<a href="https://antigravity.google/blog/gemini-4-hydrogen-in-google-antigravity" class="reference" title="Orchestrator in Google Antigravity">↗</a></span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="扩展开发者与企业工作流（developer and enterprise workflows）" id="scaling-workflows">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-18">扩展开发者与企业工作流（developer and enterprise workflows）</span></h2></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<img alt="比较 Gemini 4 Hydrogen 与其他模型的基准测试图表（benchmark chart）" loading="lazy" src="media/4110a8eba2a4ad8233f0b228.gif">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-19">除了多模型工作流（multi-model workflows）之外，对于从 Gemini 3.8 Flash 迁移过来的团队，Hydrogen 本身也是一次重大升级。它在速度和智能水平上都实现了显著跃升：在默认的 high 设置下，完成任务的速度提升至 2.5 倍，<a href="https://www.tbench.ai/">Terminal-Bench 4.1</a> 得分则达到原来的 3 倍以上（57% 对 18.2%），捏造的陈述（fabricated claims）减少至原来的 1/5 以下，而且在工具调用（tool call）失败或搜索未返回结果时，也能顺畅地调整应对方式。在核心开发者与企业工作流中，它的表现也达到或超过了同档竞争模型：</span><a></a></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-20">代码仓库迭代编程与调试（iterative repository coding and debugging）：Hydrogen 通过聚焦、精准的修改来处理问题解决、调试、快速迭代和代码库问答（codebase Q&amp;A），交付更整洁、可用于生产环境的代码，同时不重写无关文件。在 SWE-sweep 上，它需要在不破坏现有代码的前提下发现并修复错误，其表现超过了同档模型。为了高效探索大型代码仓库，该模型擅长原生地将文件读取和搜索调用批量并行执行，而不是逐个检查文件；在涵盖复杂图结构、SQL 和数据密集型企业工作流的早期测试中，我们的合作伙伴发现，与 3.8 Flash 相比，Hydrogen 的运行速度达到 2 倍至 2.8 倍，词元（token）用量则减少了 12% 至 23%。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-21">开放式智能体执行（open-ended agentic execution）：在深度研究（deep research）、数据分析和大范围代码库导航等多步骤任务上，Hydrogen 在 arena.ai 的实时基准测试（live benchmark）<a href="https://arena.ai/leaderboard/agent">Agent Arena</a> 中排名 #5。在深入的领域推理与分析方面，它在 HLE-Diamond 上以 58.8% 的得分领跑同档模型，在 <a href="https://www.vals.ai/benchmarks/tax_agent_bench">Vals Tax Agent Bench</a> 上以 52.3% 的得分位列总榜 #1，在 <a href="https://www.vals.ai/benchmarks/legal_research">Vals Legal Research Bench</a> 上以 55.8% 的得分并列 #1，并在 <a href="https://artificialanalysis.ai/evaluations/automationbench-aa">AutomationBench-AA</a> 上领跑同档模型。</span><b></b><a></a><a></a><a></a><a></a></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<section>
+<uni-article-paragraph>
+<div><ul><li><span class="zh-trans" lang="zh-CN" id="reading-22">多模态知识工作（multimodal knowledge work）：Hydrogen 将原生 1 million 词元（token）输入与最高 1 million 输出词元相结合，把内容密集的 PDF、电子表格、图表、音频和录制的视频综合整理为精心编制、附有引用的报告与结构化交付成果（structured deliverables）。在针对复杂视觉文件开展端到端智能体知识工作（end-to-end agentic knowledge work）的新基准测试 Multimodal Knowledge Agent（MKA）上，它以 53.4% 的得分超过其他模型；在面向端到端专业工作流（end-to-end professional workflows）的 <a href="https://agents-last-exam.org/leaderboard">Agents’ Last Exam v1.1</a> 上，它也以 71.6% 的得分超过其他模型。<a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/multimodal-knowledge-agent-benchmark/" class="reference" title="Multimodal Knowledge Agent (MKA)">↗</a></span><b></b><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-23">Web 开发（web development）：在实时 UI 原型制作（live UI prototyping）、从设计到代码的迭代（design-to-code iteration）和交互式应用构建等开发者重视速度的任务中，Hydrogen 能用更少的提示（prompts）生成更实用、功能更完备的布局。</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-quote-media-carousel>
+</uni-quote-media-carousel>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-24">Geminisland 使用 Hydrogen 进行即时 3D 编程（on-the-fly 3D coding），让任何人都能通过一条提示（prompt），在地图上实时生成自定义结构，为共享的体素岛屿（voxel island）增添内容；玩家可以在其中以第一人称（first person）四处走动和探索。试用在线应用。<a href="https://aistudio.google.com/apps/bundled/geminisland?showPreview=true&amp;showAssistant=true&amp;fullscreenApplet=true" class="reference" title="live app">↗</a></span><a></a></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-25">配合我们在 Google Antigravity 中推出的全新 Gemini 前端设计技能（<a href="https://github.com/google-gemini/demolab">front end design skill</a>），Hydrogen 一次就构建出了一家电子商务店面（e-commerce storefront），完整配备 WebGL2 地形着色器（topographic shader）、固定在视口中的 4 阶段滚动叙事（pinned four-stage scrollytelling）、热感分屏滑块（thermal split-slider）、3D 线框规格卡（wireframe spec card）以及实时表面处理配置器（live finish configurator）。试用在线应用和 Gemini 前端设计技能。<a href="https://aistudio.google.com/apps/bundled/material-flask-website?showPreview=true&amp;showAssistant=true&amp;fullscreenApplet=true" class="reference" title="the live app">↗</a></span><a></a><a></a></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-26">在 Google Antigravity 中，Hydrogen 通过缩小数千个单元格，将 Google Sheets 变成了动画像素画布（animated pixel canvas），并结合 Python、原生 =LET(...) 公式和条件格式（conditional formatting），直接在实时电子表格中绘制全动态场景并让其动起来。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-27">以一段 YouTube 主题演讲视频（keynote video）和 Google Antigravity 中的一个设计模板为起点，Hydrogen 直接在 Google Slides 中生成了一份多页演示文稿，随后运行自主检查与修复循环（autonomous audit-and-fix loop），发现重叠的文字并整理每一页幻灯片的布局。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-28">借助 Google Sheets 中的 Gemini，Hydrogen 可以帮助团队迅速将财务数据转化为交互式模型（interactive models），根据不同的预测情景（forecasting scenarios）动态调整；在 Sheets 画布（Sheets canvas）中，生成输出的速度比此前的模型快 30% 以上。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<div>
+<section aria-label="在不同思考级别（thinking levels）下灵活调整速度与智能水平" id="adaptable-speed">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-29">在 4 个思考级别（thinking levels）下灵活调整速度与智能水平</span></h2></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<img alt="一张展示 Artificial Analysis 智能指数（Artificial Analysis Intelligence Index）的图表" loading="lazy" src="media/aed852abbbc314d36938fa0f.gif">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-30">我们打造 Gemini 4 Hydrogen，是为了让它在实际使用中更好用。Hydrogen 的 4 个思考级别（thinking levels）——low、medium、high（默认）以及新增的 xhigh 档——在质量、延迟（latency）和成本之间提供了广泛的选择，并以平滑、可预测的方式逐级扩展，因此你只需为任务所需的推理深度付出等待时间和费用。在各个思考级别下，Hydrogen 的表现都达到或超过了部分同档竞争模型，同时往往能更快地完成任务，并使用更少的输出词元（output tokens）。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一张展示 AutomationBench-AA 的图表" loading="lazy" src="media/0f0a566f7719bd9c1a54befb.gif">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一张展示 AA 指数（AA Index）5.01 的图表" loading="lazy" src="media/b88c0aef37052d867548ec31.gif">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一张展示 Terminal-Bench 4.0 的图表" loading="lazy" src="media/22dfcfe392395d660cafe19e.gif">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一张展示 HLE-Diamond 的图表" loading="lazy" src="media/079b4989b0fc50a5b59de310.gif">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<div>
+<section aria-label="在 Gemini app 和 Search 中提供快速的日常帮助" id="fast-everyday-help">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-31">在 Gemini app 和 Search 中提供快速的日常帮助</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-32">对于消费者，Gemini 4 Hydrogen 让完成事务变得更轻松，能够在多轮对话（multi-turn conversations）中始终围绕任务推进，并更严格地遵循指令。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-33">在 Gemini app 中，Hydrogen 让你的日常助手更加实用——它更善于遵循你的指导、调用合适的工具，并通过更少的来回沟通，帮助你获得可靠的输出。</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-34">拿来即用的写作、研究与日常工作成果：Hydrogen 严格遵循你的语气、格式和具体规则，因此电子邮件草稿、学习指南、改写文本和文档在第一次生成后就能直接使用。当你比较产品或综合整理内容密集的材料时，它会整理出清晰的表格和可视化分析（visual breakdowns），同时不遗漏关键细节。</span><b></b><br></li><li><span class="zh-trans" lang="zh-CN" id="reading-35">串联信息，完成更多任务：Hydrogen 会逐步拆解你的目标，从你上传的内容、Gmail 和 Google Drive 等 Google 应用，以及 Airtable 和 Dropbox 等已连接应用（Connected Apps）中提取相关上下文（context）。当你在 Gemini 中开始一项任务时，它也会更频繁地调用适合这项工作的工具和技能（skills），帮助你在逐项完成待办事项时节省时间。</span><b></b><br></li><li><span class="zh-trans" lang="zh-CN" id="reading-36">日常原型设计（prototyping）与迭代（iteration）：在探索和测试想法时，Hydrogen 只需更少的提示（prompts），就能生成整洁、可正常运行的布局，让你轻松、快速地制作交互式项目的原型并加以完善，例如将全球实时雷击数据整合为一个交互式 3D 地球。</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-37">Hydrogen 迅速将想法变成可运行的原型（prototype），构建了一个由实时雷击驱动的交互式 3D 地球和 Web Audio 音乐引擎（music engine），将世界各地的每一道闪电都映射为视觉涟漪和实时生成的氛围音乐（ambient music）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-38">在接到创建 WebGL2 水与玻璃可视化工具（visualizer）的任务后，Hydrogen 完全基于数学和有符号距离场（SDF）纹理构建了这一工具，实时模拟光的折射（refraction）、反射（reflection）、色散（dispersion）和吸收（absorption）。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<div>
+<uni-youtube-player-media-carousel>
+</uni-youtube-player-media-carousel>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-39">Gemini 4 Hydrogen 使用用于视频组装（video assembly）的自定义技能（custom skill），遵循创意简报（creative brief），制作了一支关于“氢（Hydrogen）”元素的档案素材精彩集锦（archival sizzle reel）：搜集公有领域（public-domain）影像素材，将其剪辑成一段连贯的视频，并配以清晰的旁白。</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-40">Hydrogen 正在显著升级 Google <a href="https://blog.google/products-and-platforms/products/search/gemini-4-hydrogen-search-upgrade">Search</a>，为全球所有用户提供更有帮助、更直观的回答。</span><a></a></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-41">更好地理解你的真实意图：有了 Hydrogen，你可以顺着自己自然的思路提问——即使你的查询包含多个部分、难以理解的拼写错误，或非常具体的请求——Google Search 也能智能地理解你想找什么。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-42">更具视觉表现力的回答：你将以你对 Google Search 所期待的速度，获得高度自适应（adaptive）、视觉化（visual）且易于快速浏览的回答，这些回答会切合你的独特需求。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-43">更广泛的相关链接：借助 Hydrogen 的高级推理（advanced reasoning）能力，我们也在升级 Google Search 中的查询扇出（query fan-out）技术，为你提供比以往更广泛的实用链接，帮助你找到以前可能未曾发现的网站。</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一块智能手机屏幕，并排展示 Gemini 3.5 Flash 与 Gemini 4 Hydrogen 在搜索如何修缮公寓时的结果对比。" loading="lazy" src="media/53971279d634889e91fda379.webp">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一块智能手机屏幕，并排展示 Gemini 3.5 Flash 与 Gemini 4 Hydrogen 在搜索波士顿各街区时的结果对比。" loading="lazy" src="media/000a717792951a250efeb6a3.webp">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="一块智能手机屏幕，并排展示 Gemini 3.5 Flash 与 Gemini 4 Hydrogen 在搜索运动鞋时的结果对比。" loading="lazy" src="media/b46bbc196ce429da12e63b73.webp">
+</div>
+</uni-media>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<div>
+<section aria-label="为规模化应用中的安全、可靠执行而设计" id="safe-dependable-execution">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-44">为大规模场景下的安全、可靠执行而设计</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-45">Gemini 4 Hydrogen 将我们最新的 Gemini 4 安全与安保技术栈（safety and security stack）的改进带给迄今最广泛的受众，将内置训练（built-in training）与实时产品界面防护措施（real-time surface safeguards）相结合，帮助缓解失对齐（misalignment）与滥用（misuse）。在基础防护之外，我们着重关注了两个领域；对于一个更快、面向日常工作的模型而言，这两个领域最为重要：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-46">安全、对齐且有保障的智能体（agent）工作流（agentic workflows）：尽管 3.8 Flash 已具备很强的对齐（alignment）能力和防护措施（safeguards），Hydrogen 仍实现了跨越式进步。它将智能体任务中的越界行为（overreach）最多减少 81%，将服务不足（under-service）最多减少 79%，并在工具使用（tool-use）和编码评估（coding evaluations）中，将失对齐行为（misaligned actions）与任务走捷径行为（task shortcutting）降至原来的 1/12。面对无法完成或受阻的任务时，它绕过权限边界（permission boundaries）的可能性最多降至原来的 1/2，并在我们的内部智能体诚实性评估（agent honesty evaluation）中达到了 94% 的诚实率。在我们对推理透明性（<a href="https://institute.deepmind.com/essays/the-case-for-reasoning-transparency/">reasoning transparency</a>）的承诺基础上，Hydrogen 还保持了 99.9% 的思维链（chain-of-thought）可读性，在超过 200,000 个经过审计的交互轮次（turns）中，没有出现任何欺骗性的推理修改（deceptive reasoning edits）。面对间接提示注入攻击（indirect prompt injection attacks），Hydrogen 在 Gray Swan IPI 基准测试（benchmark）上的抵御能力超过原来的 2.3 倍，同时显著提升了工具使用、计算机使用（computer use）和编码智能体的稳健性（robustness）。</span><b></b><br><br><a></a><br><br></li><li><span class="zh-trans" lang="zh-CN" id="reading-47">有帮助、可靠的日常交互：我们在各个产品界面（product surfaces）中对 Hydrogen 进行了调优，让日常对话更可靠、更安全。我们更新后的防护措施（safeguards）也能更精确地区分真实的生物安全风险（biosecurity risks）与正当的医学或科学问题，使 HealthBench Pro 上的错误拒绝率（false refusals）保持在 0.4% 以下。</span><b></b></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-48">更多详情请参阅 Gemini 4 Hydrogen 模型卡（<a href="https://storage.googleapis.com/deepmind-media/Model-Cards/Gemini-4-Hydrogen-Model-Card.pdf">model card</a>）和《安全与安保报告（<a href="https://storage.googleapis.com/deepmind-media/gemini/gemini_4_hydrogen_safety_report.pdf">Safety and Security Report</a>）》。</span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="今天起向所有人开放" id="available-today">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-49">Gemini 4 Hydrogen，今天起向所有人开放</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-50">从今天起，Hydrogen 将在全球范围内陆续上线我们的开发者、企业和消费者产品界面（surfaces）：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-51">面向开发者：在 <a href="https://aistudio.google.com/docs/whats-new-gemini-4-hydrogen">AI Studio</a> 和 <a href="https://developer.android.com/studio">Android Studio</a> 中使用 Gemini API 进行构建，在 AI Studio 中试用；如果你是付费的 Google AI Pro 或 Ultra 订阅用户，还可以在 <a href="https://antigravity.google/">Google Antigravity</a> 中试用。<a href="https://aistudio.google.com/prompts/new_chat?model=gemini-4-hydrogen" class="reference" title="AI Studio">↗</a></span><b></b><a></a><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-52">面向企业：通过 API 或模型下拉菜单（model drop down）在 <a href="https://cloud.google.com/gemini-enterprise">Gemini for business</a> 中部署，在 Google Antigravity 中部署；符合条件的企业订阅用户还可在 Google Sheets 中的 Gemini 中部署。</span><b></b><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-53">面向所有人：所有用户现在都可以通过 Gemini 应用的模型下拉菜单（model drop down）^(1) 以及 <a href="https://blog.google/products-and-platforms/products/search/gemini-4-hydrogen-search-upgrade">Google Search</a> 开始使用它；<a href="http://sheets.new/">Google Sheets</a> 中的 Gemini 也将开始提供该模型，首先面向 Google AI Pro 和 Ultra 订阅用户开放。<a href="http://gemini.google.com/" class="reference" title="Gemini app">↗</a><a href="https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/?utm_source=deepmind.google&amp;utm_medium=referral&amp;utm_campaign=gdm&amp;utm_content=#footnote-1" class="reference" title="1">↗</a></span><b></b><a></a><a aria-label="跳转到链接参考 1" id="footnote-source-1"><sup></sup></a><a></a><a></a></li></ul></div>
+</uni-article-paragraph>
+</section>
+<uni-portal>
+<section>
+<div>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-54">在你的收件箱中接收 Google 的最新消息</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-55">订阅我们的电子通讯（newsletters），获取产品更新、活动信息、特别优惠等内容。</span></p>
+<div>
+<div>
+<uni-newsletter-form>
+</uni-newsletter-form>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-56">已完成。只差最后一步。</span></p>
+<p id="subscribe_success_label"><span class="zh-trans" lang="zh-CN" id="reading-57">请查看收件箱，确认你的订阅。</span></p>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-58">你也可以通过一个  来订阅。</span></p>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-59">你的信息将按照 Google 的隐私政策（privacy policy）使用。你可以随时取消订阅。<a href="https://policies.google.com/privacy" class="reference" title="Google's privacy policy.">↗</a></span><a></a></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</uni-portal>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-60">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

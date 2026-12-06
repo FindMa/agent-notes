@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>A2UI 简介：一个用于智能体（agent）驱动界面的开放项目 - Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-introducing-a2ui-an-open-project-for-agent-driven-interfaces-google-develop" class="back">← 专题目录</a><a href="https://developers.googleblog.com/introducing-a2ui-an-open-project-for-agent-driven-interfaces/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">A2UI 简介：一个用于智能体（agent）驱动界面的开放项目 - Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-23"><span>远程智能体如何安全生成原生界面？<span class="map-english" lang="en">A2UI</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-23"><span>跨越信任边界</span><span class="map-note">远程界面通过消息传递</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-23"><span>远端必须发消息</span><span class="map-note">远程智能体无法直接操作宿主界面，必须发送消息。</span></a></li><li><a class="map-leaf" href="#reading-24"><span>iframe的取舍</span><span class="map-note">隔离远程HTML或JavaScript较笨重，样式难统一。</span></a></li><li><a class="map-leaf" href="#reading-34"><span>可信组件目录</span><span class="map-note">客户端预先批准组件，智能体只能请求目录内组件。</span></a></li></ul></li><li><a class="map-branch" href="#reading-27"><span>声明与增量渲染</span><span class="map-note">界面描述由客户端实现</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-27"><span>JSON传输渲染</span><span class="map-note">JSON经A2A或AG UI传输，客户端用原生组件渲染。</span></a></li><li><a class="map-leaf" href="#reading-35"><span>扁平列表更新</span><span class="map-note">组件扁平列表通过ID引用，支持渐进渲染和增量修改。</span></a></li><li><a class="map-leaf" href="#reading-36"><span>同载荷跨框架</span><span class="map-note">客户端映射抽象描述，同份JSON可在不同框架渲染。</span></a></li></ul></li><li><a class="map-branch" href="#reading-42"><span>协议分工与取舍</span><span class="map-note">明确宿主与协议的边界</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-42"><span>补充宿主框架</span><span class="map-note">AG UI连接宿主，A2UI作为格式承载内外部智能体响应。</span></a></li><li><a class="map-leaf" href="#reading-48"><span>原生组件蓝图</span><span class="map-note">发送组件蓝图，界面继承宿主样式和无障碍功能。</span></a></li><li><a class="map-leaf" href="#reading-51"><span>样式权归客户端</span><span class="map-note">更多样式控制权交给客户端，相应减少智能体控制权。</span></a></li></ul></li><li><a class="map-branch" href="#reading-45"><span>当前接入范围</span><span class="map-note">区分已提供与尚未提供</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-45"><span>REST尚未提供</span><span class="map-note">REST等传输方式技术上可行，但目前尚未提供。</span></a></li><li><a class="map-leaf" href="#reading-64"><span>GenUI采用格式</span><span class="map-note">Flutter GenUI以A2UI声明远程智能体与应用间的界面。</span></a></li><li><a class="map-leaf" href="#reading-81"><span>v0.8客户端</span><span class="map-note">格式处于v0.8，已有Flutter、Web Components和Angular库。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">A2UI 简介：一个用于智能体（agent）驱动界面的开放项目</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 12 月 15 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/search/?author=Google+A2UI+Team">Google A2UI 团队</a></span><a></a></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="免费使用 JAX 在张量处理单元（TPU）上训练 GPT2 模型" loading="lazy" src="media/717f397a64ba45ec139419ca.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">生成式人工智能（Generative AI）在生成文本、图像和代码方面表现出色。现在，是时候用它来生成与上下文相关的界面了。今天，我们将 <a href="https://github.com/google/A2UI/">A2UI</a> 项目公开，以便与其他人共同完善这一尚处于早期阶段的格式及其实现。A2UI 的设计旨在解决智能体（agent）以生成式或基于模板的方式提供用户界面（UI）响应时，在互操作性和跨平台方面面临的特定挑战。A2UI 允许智能体生成最适合当前与智能体对话情境的界面，并将其发送到前端应用。我们一直在为自己的部分产品构建 A2UI，希望与社区携手，帮助完善 A2UI 规范、增加更多传输机制（transports），并添加更多客户端渲染器（client renderers）和集成。</span><b></b><a></a><i></i><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-6">A2UI 是一个开源项目（open-source project），包含一种经过优化、用于表示可更新的智能体（agent）生成用户界面（UI）的格式，以及一组初始渲染器（renderers）。它允许智能体生成或填充丰富的用户界面，使这些界面能够显示在不同的宿主应用（host applications）中，并由 Lit、Angular 或 Flutter 等多种 UI 框架进行渲染（未来还将支持更多框架）。渲染器支持一组通用组件（common components）和/或客户端声明支持的一组自定义组件（custom components），这些组件可组合成布局（layouts）。客户端掌控渲染，并可将其无缝融入自身品牌的用户体验（UX）。编排智能体（orchestrator agents）和远程 A2A 子智能体（subagents）都可以生成 UI 布局，这些布局以消息的形式安全传递，而非以可执行代码的形式传递。</span><b></b><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">以下是由 A2UI 渲染的卡片示例，展示了 A2UI 能够实现的多种用户界面（UI）组合。</span></p>
+</div>
+<div>
+<div>
+<img alt="a2ui-blog-1-component-gallery (2)" loading="lazy" src="media/ef36b084a901cc2caec1ed87.png">
+</div>
+</div>
+<div>
+<h2 id="the-problem:-agents-need-to-speak-ui"><span class="zh-trans" lang="zh-CN" id="reading-8">问题：智能体（agent）需要用用户界面（UI）来表达</span><b></b><b><i></i></b><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-9">设想有一个智能体（agent），专门帮助你预订餐厅座位。纯文本交互（text-only interaction）可能会涉及一连串繁琐的来回对话：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-10">用户：（输入）“预订 2 人的餐桌。”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">智能体（agent）：“好的，哪一天？”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">用户：（输入）“明天。”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">智能体（agent）：“什么时间？”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">用户：（输入）“也许晚上 7 点。”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-15">智能体（agent）：“那个时间没有可预订的座位，还有其他时间吗？</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-16">用户：（输入）“你们有哪些时间可以预订？”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-17">智能体（agent）：“我们在 5:00、5:30、6:00、8:30、9:00、9:30 和 10:00 都有空位。这些时间里有适合你的吗？”</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">这可能既缓慢又低效。更好的体验是让智能体（agent）快速生成或使用一个简单的表单（form），其中包含日期选择器（date picker）、时间选择器（time selector）和提交按钮（submit button）。借助 A2UI，大语言模型（LLMs）可以从控件目录（catalog of widgets）中组合出量身定制的用户界面（UIs），为眼前的具体任务提供图形化、美观且易于使用的界面。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-19">例如，你可以使用 A2UI 组合出这个预订用户界面（UI），取代上面基于文本的来回聊天。下图展示了餐厅预订的 A2UI 表示（representation）的一种可能渲染效果；由于 A2UI 的设计赋予前端宿主应用（front-end host app）很大的样式控制权，因此还存在许多其他可能的渲染方式。</span></p>
+</div>
+<div>
+<div>
+<img alt="a2ui-blog-2-reserve-table" loading="lazy" src="media/74dd3b3dc82f3e8ccbe2c64b.png">
+</div>
+</div>
+<div>
+<h2 id="the-challenge:-rendering-across-trust-boundaries"><span class="zh-trans" lang="zh-CN" id="reading-20">挑战：跨越信任边界（trust boundaries）进行渲染（rendering）</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-21">我们正在进入多智能体网格（multi-agent mesh）时代。来自 Google 的智能体（agent）正在与来自 Cisco、IBM、SAP 和 Salesforce 的智能体交流，以解决复杂任务。正因如此，我们共同创建了智能体间协议（<a href="https://a2a-protocol.org">Agent-to-Agent (A2A) Protocol</a>），并将其捐赠给 Linux Foundation：即使智能体之间不共享记忆（memory）、工具（tools）或上下文（context），也能协作。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-22">然而，这种去中心化（decentralization）也带来了用户界面（user interface）方面的问题。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-23">如果你的智能体（agent）位于你的应用内部，它就可以直接操作视图层（view layer）（例如文档对象模型（DOM））。但在多智能体（multi-agent）的世界里，执行工作的智能体往往位于远端——在后台运行、运行在另一台服务器上，或归另一个组织所有。它无法直接操作你的用户界面（UI）；它必须发送消息。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">过去，要渲染（rendering）来自远程、不可信来源的用户界面（UI），就意味着发送 HTML 或 JavaScript，并将其放在 iframe 中进行沙箱隔离（sandboxing）。这种方式较为笨重，视觉上可能缺乏一致性（它很少能与你应用的原生样式相匹配），而且会增加安全边界（security boundaries）方面的复杂性。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-25">我们需要一种传输用户界面（UI）的方式，既像数据一样安全，又像代码一样具有表达力。</span><b></b></p><h2 id="the-solution:-ui-spec-as-a-sequence-of-messages"><span class="zh-trans" lang="zh-CN" id="reading-26">解决方案：将用户界面规范（UI spec）表示为一系列消息</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-27">A2UI 提供了一种标准格式，既可以作为结构化输出（structured output）即时生成，也可以用作模板，并填入具体值（hydrated with values）。生成这一响应的智能体（agent）可以是远程 A2A 智能体，也可以是用户正在与之交互的编排智能体（orchestrator）。JSON 载荷（payload）可以通过 A2A、AG UI，以及潜在的其他传输机制（transports）发送到客户端。客户端应用使用自身的原生用户界面组件（native UI components）进行渲染。这意味着客户端保留对样式和安全性的完全控制权，有助于确保智能体的输出始终具有与你的应用一致的原生观感。</span><b></b></p>
+</div>
+<div>
+<video controls="" poster="media/abf49a852bcb517c974f7072.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/landscape-architect-demo.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-28">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-29">在这个示例中，用户上传了一张照片，远程智能体（agent）使用 Gemini 理解照片内容，并针对景观绿化客户的具体需求制作了一份量身定制的表单（bespoke form）。</span></div>
+</div>
+<div>
+<video controls="" poster="media/c8d9b50e0b1f0202c64cb9e3.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/a2ui-custom-compnent.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-30">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-31">在这个示例中，智能体（agent）决定使用一个包含交互式图表（interactive chart）的自定义组件（custom component），以及一个包含 Google Maps 的自定义组件来响应。</span></div>
+</div> <div>
+<h2 id="core-philosophy:-secure-updateable-and-decoupled"><span class="zh-trans" lang="zh-CN" id="reading-32">核心理念：安全（Secure）、可更新（updateable）、解耦（decoupled）</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-33">我们围绕几项关键原则设计了 A2UI：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-34">安全优先（Security first）：运行大语言模型（LLM）生成的任意代码，可能带来重大安全风险。A2UI 是一种声明式数据格式（declarative data format），而非可执行代码（executable code）。你的客户端应用维护着一个由可信且已预先批准的用户界面组件（UI components）组成的“目录”（catalog）（例如 <code>Card</code>、<code>Button</code>、<code>TextField</code>），智能体（agent）只能请求渲染该目录中的组件。这有助于降低 UI 注入（UI injection）和其他漏洞带来的风险。</span><b></b><i></i><code></code><code></code><code></code></li><li><span class="zh-trans" lang="zh-CN" id="reading-35">对大语言模型友好（LLM-friendly），并支持增量更新（incrementally updateable）：用户界面（UI）以带有 ID 引用（ID references）的组件扁平列表（flat list of components）表示，便于大语言模型以增量方式生成，从而支持渐进式渲染（progressive rendering）和响应迅速的用户体验。随着对话推进，智能体（agent）可以根据用户的新请求，高效地对 UI 进行增量修改。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-36">框架无关（Framework-agnostic），且可移植（portable）：A2UI 将用户界面（UI）的结构与实现分离。智能体（agent）发送组件树（component tree）及其关联数据模型（data model）的描述。你的客户端应用负责将这些抽象描述映射为自身的原生控件（native widgets）——无论是 Web 组件（web components）、Flutter 控件（Flutter widgets）、React 组件（React components）、SwiftUI 视图（SwiftUI views），还是完全不同的其他形式。来自智能体的同一份 A2UI JSON 载荷（payload），可以在基于不同框架构建的多个不同客户端上渲染。</span><b></b><i></i><i></i></li></ul>
+</div>
+<div>
+<div>
+<img alt="a2ui-blog-3-end-to-end-data-flow" loading="lazy" src="media/026b8b942fe7b62329218b8c.png">
+</div>
+</div>
+<div>
+<h2 id="navigating-the-agentic-ui-ecosystem"><span class="zh-trans" lang="zh-CN" id="reading-37">了解智能体式用户界面（agentic UI）生态系统</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-38">智能体式用户界面（agentic UI）领域正在快速发展，优秀工具不断涌现，用于解决技术栈（stack）中不同部分的问题。我们认为，A2UI 并非这些框架的替代品，而是一种专门的协议（protocol），旨在解决生成式或基于模板的响应在互操作性和跨平台方面的特定问题。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-39">为了帮助你选择合适的工具或工具组合，以下是我们对这一领域的梳理：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-40">1. 构建“宿主”（host）应用的用户界面（UI）</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-41">如果你正在构建全栈应用（full-stack application）（也就是用户与之交互的“宿主”用户界面（host UI）），那么除了构建实际的 UI，你还可以使用框架（AG UI、Vercel AI SDK、GenUI SDK for Flutter，其中 GenUI SDK for Flutter 已经在底层使用 A2UI）来处理这些“管道”（pipes）：状态同步（state synchronization）、聊天历史（chat history）和输入处理（input handling）。</span><b></b></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-42">A2UI 可以发挥作用的地方：A2UI 与这些工具互为补充。如果你使用 AG UI 连接宿主应用（host application），就可以使用 A2UI 作为数据格式（data format），来渲染来自宿主智能体（host agent）以及第三方或远程智能体（agent）的响应。这样，你就可以兼得两者的优势：一个功能丰富、有状态（stateful）的宿主应用，能够安全地渲染来自其无法控制的外部智能体的内容。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-43">A2UI 与 A2A 配合使用：你可以通过 A2A 直接发送到客户端前端（client front end）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-44">A2UI 与 AG UI 配合使用：AG UI 提供脚手架（scaffolding），让你可以轻松构建和部署支持 A2UI 的应用。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-45">A2UI 与 REST 及其他传输机制（transports）配合使用在技术上可行，但目前尚未提供。</span><b></b></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-46">2. 将用户界面（UI）作为一种“资源”（resource）（MCP 应用（MCP apps））</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-47">模型上下文协议（Model Context Protocol，MCP）最近推出了 MCP Apps，这是一项新标准，整合了 MCP-UI 和 OpenAI 的工作，使服务器能够提供交互式界面（interactive interfaces）。这种方式将用户界面（UI）视为工具可以返回的一种资源（resource），通过 <code>ui:// URI</code> 访问，通常在沙箱化的 <code>iframe</code>（sandboxed iframe）中渲染预先构建的 HTML 内容，以确保隔离性和安全性。<a href="https://blog.modelcontextprotocol.io/posts/2025-11-21-mcp-apps/" class="reference" title="recently introduced MCP Apps">↗</a></span><b></b><a><b></b></a><code></code><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-48">A2UI 有何不同：A2UI 采用“原生优先（native-first）”的方式，与 MCP Apps 的资源获取模型（resource-fetching model）有所区别。A2UI 智能体（agent）发送的是原生组件（native components）的蓝图，而不是获取一个不透明的载荷（opaque payload）并将其显示在沙箱（sandbox）中。这使用户界面（UI）能够完整继承宿主应用（host app）的样式和无障碍功能（accessibility features）。在多智能体系统（multi-agent system）中，编排智能体（orchestrator agent）可以轻松理解子智能体（subagent）发来的轻量级 A2UI 消息内容，从而让智能体之间的协作更加流畅。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-49">3. 特定平台的生态系统（Platform-specific ecosystems）（OpenAI ChatKit）</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-50">ChatKit 等工具为专门在 OpenAI 生态系统（ecosystem）内部署智能体（agent）提供了高度集成且经过优化的体验。</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-51">A2UI 有何不同：A2UI 面向在 Web、Flutter 和原生移动平台（native mobile）上构建自己的智能体交互界面（agentic surfaces）的开发者，也面向企业网格（enterprise meshes，例如 A2A）这类智能体（agent）需要跨越信任边界（trust boundaries）进行通信的场景。A2UI 将更多样式控制权交给客户端（client），相应减少智能体的控制权，以使界面在视觉上与宿主客户端应用（host client application）更加一致。</span><b></b><b></b></p><h2 id="built-for-the-real-world"><span class="zh-trans" lang="zh-CN" id="reading-52">为现实世界而构建</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-53">从第一天起，A2UI 就一直由 Google 内外的多个团队合作开发，以解决现实世界中的问题。我们很高兴能够在以下重要合作伙伴的支持下开展构建工作：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-54">AG UI / CopilotKit：强大的组合</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-55">我们相信协作的生态系统（ecosystem）。<a href="https://ag-ui.com/">AG UI</a> / <a href="https://www.copilotkit.ai/">CopilotKit</a> 背后的团队与我们共同努力，确保在发布当天就实现兼容（day-zero compatibility），为开发者提供强大的“协同使用，效果更佳”的组合体验。</span><a></a><a></a></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-56">“智能体与用户交互协议（Agent-User Interaction Protocol，AG-UI）连接智能体后端（agentic backends）与智能体前端（agentic frontends）。它为开发者提供实用的构建模块，用于构建功能丰富的全栈智能体应用（fullstack agentic applications）。AG-UI 全面支持 A2UI 规范（spec），支持由智能体（agent）动态生成的丰富的声明式生成式用户界面（declarative generative UIs）。AG-UI 还实现了与 A2A 协议（A2A protocol）的完整握手（handshake），可与任何 A2A 系统进行无缝、全功能的集成。我们很高兴能够在发布当天就实现 AG-UI 与 A2UI 之间的兼容。”——Atai Barkai，CopilotKit 和 AG UI 创始人</span><i></i></blockquote><p><span class="zh-trans" lang="zh-CN" id="reading-57">Opal：为实验性 AI 迷你应用（AI mini-apps）提供动力</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-58"><a href="http://opal.google/">Opal</a> 让数十万人能够使用自然语言（natural language）构建、编辑和分享 AI 迷你应用（AI mini-apps）。Google 的 Opal 团队一直是 A2UI 的核心贡献者。除了参与构建 A2UI，该团队也一直在使用它快速制作原型，并将它集成到核心应用构建流程中。Opal 中的 A2UI 将使任何人都能构建 AI 迷你应用，并为每种使用场景定制动态的生成式用户界面（generative UI）。在接下来的几周里，你将能够在 Opal 中看到并体验 A2UI 的实际运行效果。</span><a></a><b></b></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-59">“A2UI 是我们工作的基础。它赋予我们灵活性，让 AI 能以新颖的方式驱动用户体验（user experience），而不受固定前端（front-end）的限制。它的声明式特性（declarative nature）和对安全性的重视，让我们能够快速而安全地开展实验。”——Dimitri Glazkov，Opal 团队首席工程师（Principal Engineer）</span><i></i></blockquote><p><span class="zh-trans" lang="zh-CN" id="reading-60">Gemini Enterprise：为企业智能体（agent）定制用户界面（UI）</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-61">Gemini Enterprise 使企业能够构建强大的定制 AI 智能体（agent）。目前正在集成 A2UI，以便这些企业智能体能够在其宿主应用（host applications）中渲染（render）丰富的交互式用户界面（interactive UIs）。</span></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-62">“我们的客户需要智能体（agent）做的不只是回答问题；他们需要智能体引导员工完成复杂的工作流（workflows）。A2UI 将使基于 Gemini Enterprise 进行构建的开发者，能够让自己的智能体生成任何任务所需的动态、定制用户界面（UI），从数据录入表单（data entry forms）到审批仪表盘（approval dashboards），从而大幅加快工作流自动化（workflow automation）。”——Fred Jabbour，Gemini Enterprise 产品经理</span><i></i></blockquote><p><span class="zh-trans" lang="zh-CN" id="reading-63">Flutter：多平台生成式用户界面（Generative UI）应用体验</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-64"><a href="http://flutter.dev/">Flutter</a> 及其 <a href="https://github.com/flutter/genui">GenUI SDK</a> 帮助你借助 Gemini（或其他大语言模型（LLMs））生成动态、个性化的用户界面（UI），从而显著提升你的生成式 AI（GenAI）和基于智能体（agent）的用户体验的易用性与满意度。这些生成式用户界面（generative UIs）遵循你既有的品牌规范（brand guidelines），并使用你自己的组件目录（widget catalog）。GenUI SDK 使用 A2UI 作为远程服务器端智能体（remote server-side agents）与应用之间的用户界面声明格式（UI declaration format）。</span><a></a><a></a></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-65">“我们的开发者选择 Flutter，是因为它让他们能够快速创建富有表现力、充分体现品牌特色的定制设计系统（design systems），并在每个平台上都带来出色的使用感受。A2UI 非常适合 Flutter 的 GenUI SDK，因为它确保每位用户在每个平台上都能获得高质量、具有原生质感的体验（native feeling experience）。”——Vijay Menon，Dart 工程总监</span><i></i></blockquote><p><span class="zh-trans" lang="zh-CN" id="reading-66">AI Powered Google：标准化智能体用户界面（Agentic UI）</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-67">随着 Google 在全公司范围内采用 AI，A2UI 为各团队提供了一种标准化方式，让 AI 智能体（agent）能够交换用户界面（user interfaces），而不只是文本。这种互操作性（interoperability）使智能体能够在任何前端（frontend）上渲染（render）界面，支持每个交互界面（surface）涉及多个智能体或每个智能体涉及多个交互界面的工作流（workflows），并使内部构建的智能体能够轻松向外部开放，例如在 Gemini Enterprise 中。</span></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-68">“就像 A2A 能让任意智能体（agent）不受平台限制地与另一个智能体通信一样，A2UI 将用户界面层（user interface layer）标准化，并通过编排器（orchestrator）支持远程智能体的使用场景。这为内部团队带来了极其强大的能力，使他们能够快速开发智能体，让丰富的用户界面成为常态，而不是例外。随着 Google 进一步推进生成式用户界面（generative UI），A2UI 为能够在任何客户端（client）上渲染的服务器驱动用户界面（server-driven UI）提供了一个理想的平台。”——James Wren，AI Powered Google 高级资深工程师（Senior Staff Engineer）</span><i></i></blockquote><p></p><h2 id="get-started:-try-out-a2ui"><span class="zh-trans" lang="zh-CN" id="reading-69">开始使用：试用 A2UI</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-70">理解 A2UI 的最佳方式，就是看看它的实际运行效果。</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-71">首先访问 <a href="http://a2ui.org/">a2ui.org</a>，阅读快速入门指南（quickstart guide）和文档。</span><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-72">接下来进入 samples 文件夹，试用一个客户端用户界面（client UI）和一些在后台运行的示例智能体（agent），例如餐厅查找器（restaurant finder）。</span></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-73">以下是启动餐厅查找器（restaurant finder）的方法：</span></p>
+</div> <div>
+<pre><code>git clone https://github.com/google/A2UI.git
+export GEMINI_API_KEY="your_gemini_api_key"
+
+# Run the restaurant finder A2A agent
+cd A2UI/samples/agent/adk/restaurant_finder
+uv run .
+
+# Run the lit client that uses the A2UI lit renderer library
+cd A2UI/samples/client/lit/shell
+npm install
+npm run dev</code></pre>
+<div>
+        Shell
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-74">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">另一种查看 A2UI 实际运行效果的方式，是试用适用于 Flutter 的 GenUI SDK。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-76">适用于 Flutter 的 GenUI SDK 在与远程或服务器端智能体（agent）通信时，会在底层使用 A2UI。入门很简单，访问 <a href="https://docs.flutter.dev/ai/genui">https://docs.flutter.dev/ai/genui</a>，或观看《GenUI 入门（Getting started with GenUI）》视频即可。在 GitHub 上的 GenUI SDK 仓库（repo）中，你还可以找到一个使用 A2UI 的客户端—服务器示例（client-server sample）。<a href="https://www.youtube.com/watch?v=nWr6eZKM6no" class="reference" title="Getting started with GenUI video">↗</a><a href="https://github.com/flutter/genui/tree/main/examples/verdure" class="reference" title="client-server sample that uses A2UI">↗</a></span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-77">CopilotKit 还提供了一个公开的 A2UI 组件构建器（<a href="https://go.copilotkit.ai/A2UI-widget-builder">A2UI Widget Builder</a>），可供试用。</span><a></a></p><h2 id="supported-integrations"><span class="zh-trans" lang="zh-CN" id="reading-78">支持的集成</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-79">以下列出了项目目前已有的几项关键集成（integrations），以及一些我们希望项目未来能够支持的集成。我们欢迎社区在这些领域作出贡献。</span></p>
+</div>
+<div>
+<div>
+<img alt="a2ui-blog-4-checklist" loading="lazy" src="media/a02e6f2a17f08668345deaf4.png">
+</div>
+</div>
+<div>
+<h2 id="the-future-is-open:-join-us!"><span class="zh-trans" lang="zh-CN" id="reading-80">未来是开放的：加入我们！</span><b></b></h2><p><span class="zh-trans" lang="zh-CN" id="reading-81">今天标志着 A2UI 的第一个公开里程碑。我们的格式（format）目前处于 <code>v0.8</code>，因为我们已经针对最初的使用场景进行了多轮实战打磨（battle hardening）和测试，而未来还有更多需要演进和探索的内容。我们已经为 Flutter、Web Components 和 Angular 提供了仍处于早期阶段、但已能正常工作的客户端库（client libraries）。</span><code></code><b></b><b></b><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-82">如今项目已经开放，我们很高兴能与生态系统（ecosystem）携手开展以下工作：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-83">完善并演进格式（format）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-84">将 A2UI 接入你喜爱的客户端库（client libraries）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-85">在未来构建更健壮、更实用的工具</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-86">为开发者入门（developer onboarding）作出贡献，并提供示例</span></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-87">A2UI 是一个采用 Apache 2 许可证（Apache 2 license）的项目，我们相信，它的成功取决于社区。我们邀请你探索代码、试用演示，尤其欢迎你作出贡献。无论你是想为自己喜爱的用户界面框架（UI framework）构建客户端（client），为智能体构建库（agent-building library）添加支持，还是制作一个精彩的演示，我们都希望听到你的想法，并与你合作。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-88">查看我们的公开路线图（public roadmap），了解我们的发展方向，以及你可以如何参与其中。让我们共同构建智能体（agent）用户体验（agentic user experiences）的未来。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-89">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-90"><a href="https://developers.googleblog.com/search/?technology_categories=Mobile">移动端（Mobile）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-91"><a href="https://developers.googleblog.com/search/?technology_categories=Web">网页（Web）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-92"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-93"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-94"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-95"><a href="https://developers.googleblog.com/search/?content_type_categories=Solutions">解决方案</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-96"><a href="https://developers.googleblog.com/search/?tag=Solve">解决问题</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-97"><a href="https://developers.googleblog.com/search/?tag=Learn">学习</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/introducing-agent-development-kit-for-typescript-build-ai-agents-with-the-power-of-a-code-first-approach/"></a><span class="zh-trans" lang="zh-CN" id="reading-98">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-99">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/building-agents-with-the-adk-and-the-new-interactions-api/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-100">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-101">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-102">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-103">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-104">支付（Pay） Google Pay 移动端（Mobile） 网页（Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-105">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-106">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/accelerating-development-for-massive-git-repositories/">
+<div aria-label="加快大型 Git 仓库（Git repositories）的开发">
+<picture>
+<img alt="加快大型 Git 仓库（Git repositories）的开发" loading="lazy" src="media/b6d52b9faf89d16e7b94f831.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-107">移动端 AI 案例研究 公告</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-108">加快大型 Git 仓库（Git repositories）的开发</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-109">2026 年 11 月 17 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

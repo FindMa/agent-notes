@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>智能体开发套件（Agent Development Kit）：让多智能体（multi-agent）应用的构建变得轻松 — Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-agent-development-kit-making-it-easy-to-build-multi-agent-applications-goog" class="back">← 专题目录</a><a href="https://developers.googleblog.com/en/agent-development-kit-easy-to-build-multi-agent-applications/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">智能体开发套件（Agent Development Kit）：让多智能体（multi-agent）应用的构建变得轻松 — Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-14"><span>ADK如何编排并交付多智能体？<span class="map-english" lang="en">ADK</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-14"><span>编排与委派</span><span class="map-note">选择流程与转交机制</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>固定或动态编排</span><span class="map-note">顺序、并行、循环定义可预测流程；LLM转交支持动态路由</span></a></li><li><a class="map-leaf" href="#reading-33"><span>LLM参考信息</span><span class="map-note">处理用户消息时，LLM会参考查询、当前智能体描述及父子智能体的描述。</span></a></li><li><a class="map-leaf" href="#reading-35"><span>角色描述须区分</span><span class="map-note">清晰且有明确区别的描述是有效任务路由的关键</span></a></li></ul></li><li><a class="map-branch" href="#reading-27"><span>工具与系统接入</span><span class="map-note">定义工具并连接数据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-27"><span>函数即天气工具</span><span class="map-note">ADK依据Python函数的文档字符串理解何时及如何调用</span></a></li><li><a class="map-leaf" href="#reading-12"><span>跨生态工具接入</span><span class="map-note">支持搜索、代码执行、MCP及将其他框架智能体作为工具</span></a></li><li><a class="map-leaf" href="#reading-55"><span>百余连接器</span><span class="map-note">100多个预构建连接器接入系统；访问所列数据源无需复制数据</span></a></li></ul></li><li><a class="map-branch" href="#reading-39"><span>评估与部署</span><span class="map-note">验证路径再选择运行时</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-39"><span>路径与响应双评</span><span class="map-note">按预定义数据集测试执行路径和响应质量，支持代码、CLI及Web</span></a></li><li><a class="map-leaf" href="#reading-40"><span>容器或托管部署</span><span class="map-note">可部署到任意容器运行时，或集成Vertex AI Agent Engine</span></a></li></ul></li><li><a class="map-branch" href="#reading-44"><span>框架选型</span><span class="map-note">比较ADK与Genkit侧重</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-44"><span>ADK面向复杂协作</span><span class="map-note">为复杂及多智能体提供高层抽象，内置两类模型集成</span></a></li><li><a class="map-leaf" href="#reading-48"><span>Genkit基础模块</span><span class="map-note">提供基础构建模块，用于构建多种AI驱动体验</span></a></li><li><a class="map-leaf" href="#reading-52"><span>按项目目标选择</span><span class="map-note">复杂协作智能体可选ADK；其他需灵活性及广泛模型支持的项目可选Genkit</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">智能体开发套件（Agent Development Kit）：让多智能体（multi-agent）应用的构建变得轻松</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 4 月 9 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/en/search/?author=Erwin+Huizenga">Erwin Huizenga</a> 机器学习负责人（Machine Learning Lead）</span><a></a><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/en/search/?author=Bo+Yang">Bo Yang</a> 软件工程师（Software Engineer）</span><a></a><span></span></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="智能体开发套件（Agent Development Kit）：让多智能体（multi-agent）应用的构建变得轻松" loading="lazy" src="media/f51babf3d9d6455980d9151d.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">人工智能（AI）领域正在迅速超越单一用途模型，迈向智能、自主的多智能体系统（multi-agent systems）。然而，构建这些多智能体系统也带来了新的挑战。因此，我们今天在 Google Cloud NEXT 2025 上推出了智能体开发套件（Agent Development Kit，ADK）。这是 Google 推出的一个全新开源框架（open-source framework），旨在简化智能体（agent）和多智能体系统的全栈端到端开发（full stack end-to-end development）。ADK 让像你这样的开发者能够以更大的灵活性和精确的控制，构建可投入生产的智能体应用（agentic applications）。<a href="https://cloud.google.com/blog/products/ai-machine-learning/build-and-manage-multi-system-agents-with-vertex-ai" class="reference" title="introduced Agent Development Kit">↗</a></span><a></a><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">ADK 正是为 Agentspace 和 Google Customer Engagement Suite（CES）等 Google 产品中的智能体（agent）提供支持的框架。通过将 ADK 开源，我们希望为开发者提供强大而灵活的工具，帮助他们在快速演进的智能体领域开展构建。ADK 在设计上注重灵活性，支持使用不同的模型，并为不同的部署环境构建可投入生产的智能体。</span></p><h2><br><span class="zh-trans" lang="zh-CN" id="reading-8">ADK 的核心支柱（Core Pillars）：构建、交互、评估、部署</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-9">ADK 提供覆盖智能体（agent）整个开发生命周期（development lifecycle）的能力：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-10">从设计之初就支持多智能体（Multi-Agent by Design）：通过按层级结构组合多个专业化的智能体（agent），构建模块化且可扩展的应用，实现复杂的协调与委派（delegation）。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-11">丰富的模型生态系统（Model Ecosystem）：选择最适合你需求的模型。ADK 支持你所选择的模型，无论是 Gemini，还是任何可通过 Vertex AI Model Garden 访问的模型。该框架还提供 LiteLLM 集成，让你能够从 Anthropic、Meta、Mistral AI、AI21 Labs 等众多提供商的广泛模型中进行选择！</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-12">丰富的工具生态系统（Tool Ecosystem）：为智能体（agent）配备多样化的能力：使用预置工具（pre-built tools），如搜索（Search）、代码执行（Code Exec）；使用模型上下文协议（Model Context Protocol，MCP）工具；集成第三方库（3rd-party libraries），如 LangChain、LlamaIndex；甚至将其他智能体用作工具，如 LangGraph、CrewAI 等。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-13">内置流式传输（streaming）：借助 ADK 独特的双向音视频流式传输（bidirectional audio and video streaming）能力，以如同人与人交谈的方式与你的智能体（agent）互动。只需几行代码，你就能创建自然的交互，改变你与智能体协作的方式——从文本进一步迈向丰富的多模态对话（multimodal dialogue）。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-14">灵活的编排（Orchestration）：使用工作流智能体（workflow agents），包括顺序（<code>Sequential</code>）、并行（<code>Parallel</code>）和循环（<code>Loop</code>）类型，定义工作流，以构建行为可预测的流水线（pipelines）；或利用由大语言模型（LLM）驱动的动态路由（dynamic routing，通过 <code>LlmAgent</code> transfer），实现自适应行为。</span><b></b><code></code><code></code><code></code><code></code></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-15">集成的开发者体验（Integrated Developer Experience）：借助强大的命令行界面（CLI）和可视化 Web 用户界面（Web UI），在本地进行开发、测试和调试。逐步检查事件（events）、状态（state）和智能体（agent）的执行过程。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-16">内置评估（Evaluation）：对照预定义的测试用例，同时评估最终响应的质量和逐步执行轨迹（execution trajectory），系统地衡量智能体（agent）的表现。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-17">轻松部署（Deployment）：将你的智能体（agent）容器化（containerize），并部署到任何地方。</span><b></b></li></ul><h2><br><span class="zh-trans" lang="zh-CN" id="reading-18">开始构建你的第一个智能体（agent）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-19">我们鼓励你探索文档中的示例，但其核心理念是符合 Python 风格的简洁性（Pythonic simplicity）。你定义智能体（agent）的逻辑、它可以使用的工具，以及它应如何处理信息。ADK 提供相应的结构，用于管理状态（state）、编排工具调用（tool calls），并与底层大语言模型（LLMs）交互。下面是一个基础智能体的示例。<a href="https://google.github.io/adk-docs/" class="reference" title="docs">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-20">代码可以在快速入门指南（<a href="https://google.github.io/adk-docs/agents/llm-agents/">quickstart guide</a>）中找到。</span><a></a></p>
+</div> <div>
+<pre><code>from google.adk.agents import LlmAgent 
+from google.adk.tools import google_Search
+
+dice_agent = LlmAgent(
+    model="gemini-2.0-flash-exp", # Required: Specify the LLM 
+    name="question_answer_agent", # Requdired: Unique agent name
+    description="A helpful assistant agent that can answer questions.",
+    instruction="""Respond to the query using google search""",
+    tools=[google_search], # Provide an instance of the tool
+)
+
+# you can run this by using adk web</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-21">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-22">这个简单的示例展示了基本结构。当构建涉及多个智能体（agent）、复杂工具使用（tool use）和动态编排（dynamic orchestration）的更复杂应用，同时又要始终保持控制时，ADK 的优势才能真正显现。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-23">ADK 为你与智能体（agent）的交互方式提供了灵活选择：命令行界面（CLI）、Web 用户界面（Web UI）、API 服务器（API Server）和 API（Python）。无论你选择哪种交互方式，定义智能体的方式，也就是 <code>agent.py</code> 中的核心逻辑，都是相同的。区别在于你如何发起和管理交互。你可以在 ADK 文档中找到所有这些方式的示例。<a href="https://google.github.io/adk-docs/" class="reference" title="ADK documentation">↗</a></span><code></code><a></a></p>
+</div>
+<div>
+<div>
+<img alt="ADK 架构（architecture）" loading="lazy" src="media/0d151ebc36110545a0268529.png">
+</div>
+</div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-24">使用 ADK 构建多智能体应用（Multi-Agent Applications）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-25">当你从单个智能体（agent）进一步迈向构建利用工具协作的多智能体系统（multi-agent systems）时，ADK 的优势才能真正显现。设想创建一个由专业化智能体组成的团队，其中一个主智能体（primary agent）可以根据对话委派任务。ADK 通过层级结构（hierarchical structures）和智能路由（intelligent routing），让这一切变得轻松。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-26">让我们一起看一个示例：<code>WeatherAgent</code> 负责处理天气查询，但会将问候委派给专门的 GreetingAgent。</span><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-27">1. 定义工具（Tool）：智能体（agent）使用工具来执行操作。在这里，我们的 <code>WeatherAgent</code> 需要一个获取天气数据的工具。我们定义一个 Python 函数；ADK 会使用该函数的文档字符串（<code>docstring</code>）来理解何时以及如何使用它。</span><b><br></b><code></code><code></code></p>
+</div> <div>
+<pre><code>def get_weather(city: str) -&gt; Dict:
+
+    # Best Practice: Log tool execution for easier debugging
+    print(f"--- Tool: get_weather called for city: {city} ---")
+    city_normalized = city.lower().replace(" ", "") # Basic input normalization
+
+    # Mock weather data for simplicity (matching Step 1 structure)
+    mock_weather_db = {
+        "newyork": {"status": "success", "report": "The weather in New York is sunny with a temperature of 25°C."},
+        "london": {"status": "success", "report": "It's cloudy in London with a temperature of 15°C."},
+        "tokyo": {"status": "success", "report": "Tokyo is experiencing light rain and a temperature of 18°C."},
+        "chicago": {"status": "success", "report": "The weather in Chicago is sunny with a temperature of 25°C."},
+        "toronto": {"status": "success", "report": "It's partly cloudy in Toronto with a temperature of 30°C."},
+        "chennai": {"status": "success", "report": "It's rainy in Chennai with a temperature of 15°C."},
+ }
+
+    # Best Practice: Handle potential errors gracefully within the tool
+    if city_normalized in mock_weather_db:
+        return mock_weather_db[city_normalized]
+    else:
+        return {"status": "error", "error_message": f"Sorry, I don't have weather information for '{city}'."}</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-28">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">2. 定义智能体（agent）及其关系：我们使用 <code>LlmAgent</code> 创建智能体。请特别留意 instruction 和 description 字段——大语言模型（LLM）在理解角色，以及通过对子智能体（sub agents）的自动委派（auto delegations）做出委派决策时，会高度依赖这些字段。</span><b></b><code></code></p>
+</div> <div>
+<pre><code>greeting_agent = Agent(
+         model=LiteLlm(model="anthropic/claude-3-sonnet-20240229"),
+            name="greeting_agent",
+            instruction="You are the Greeting Agent. Your ONLY task is to provide a friendly greeting to the user. " "Do not engage in any other conversation or tasks.",
+            # Crucial for delegation: Clear description of capability
+            description="Handles simple greetings and hellos",
+            
+ )
+
+farewell_agent = Agent(
+          model=LiteLlm(model="anthropic/claude-3-sonnet-20240229"),
+            name="farewell_agent",
+            instruction="You are the Farewell Agent. Your ONLY task is to provide a polite goodbye message. "
+                        "Do not perform any other actions.",
+            # Crucial for delegation: Clear description of capability
+            description="Handles simple farewells and goodbyes",
+            
+ )
+
+root_agent = Agent(
+        name="weather_agent_v2", 
+        model="gemini-2.0-flash-exp",
+        description="You are the main Weather Agent, coordinating a team. - Your main task: Provide weather using the `get_weather` tool. Handle its 'status' response ('report' or 'error_message'). - Delegation Rules: - If the user gives a simple greeting (like 'Hi', 'Hello'), delegate to `greeting_agent`. - If the user gives a simple farewell (like 'Bye', 'See you'), delegate to `farewell_agent`. - Handle weather requests yourself using `get_weather`. - For other queries, state clearly if you cannot handle them.",
+        tools=[get_weather], # Root agent still needs the weather tool
+        sub_agents=[greeting_agent, farewell_agent]
+)</code></pre>
+<div>
+        Python
+    </div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-30">已复制</span><span></span></div>
+<div>
+</div>
+</div> <div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-31">委派（Delegation）如何运作：</span><b></b></h3><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-32">智能体（agent）的默认行为是允许委派（delegation）。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-33">在处理用户消息时，大语言模型（LLM）会考虑查询、当前智能体（agent）的描述，以及相关智能体的 <code>description</code> 字段；相关智能体是指层级结构中定义的父智能体／子智能体（parent / sub agents）。</span><code></code><code>description</code></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-34">如果大语言模型（LLM）根据另一个智能体（agent）的描述判定它更适合处理该请求，例如，用户说“嗨”，与 <code>GreetingAgent</code> 的描述相符，大语言模型就会发起转交（transfer）。</span><code></code></li></ul><p></p><p><span class="zh-trans" lang="zh-CN" id="reading-35">清晰且彼此有明确区别的描述至关重要！大语言模型（LLM）会利用这些描述来有效地路由（route）任务。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-36">在这种设置下，如果用户以“嗨”开场，<code>WeatherAgent</code>（如果它是处理输入的根智能体（root agent））就能识别出这不是天气查询，通过 <code>GreetingAgent</code> 的描述判断它适合处理，并自动转交控制权（transfer control）。如果用户问“芝加哥的天气怎么样？”，WeatherAgent 就会直接使用它的 <code>get_weather</code> 工具来处理。</span><code></code><code></code><code>WeatherAgent</code><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-37">这个示例展示了 ADK 的层级结构（hierarchical structure）和由描述驱动的委派（description-driven delegation）如何让你构建组织有序、易于维护且复杂精细的多智能体应用（multi-agent applications）。</span></p><h2><br><span class="zh-trans" lang="zh-CN" id="reading-38">完成生命周期（Lifecycle）：评估（Evaluation）与部署（Deployment）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-39">构建像我们的天气智能体（agent）这样的智能智能体是基础，但要可靠地将它们交付给用户，还需要完成接下来至关重要的步骤：严格的评估（evaluation）和顺畅的部署（deployment）。在上线之前，确保智能体的行为可预测且正确，是重中之重。ADK 的集成评估工具正是为此设计的，让你能够对照预定义的数据集，例如 <code>evaluation.test.json</code> 或 test.json，系统地测试执行路径（execution paths）和响应质量。你可以在测试套件（test suites）中使用 <code>AgentEvaluator.evaluate()</code>，以编程方式运行这些检查。你也可以通过 ADK eval 命令行工具或 Web 用户界面（web UI）直接进行评估。</span><code></code><code>test.json</code><code></code></p><p><span class="zh-trans" lang="zh-CN" id="reading-40">一旦你对性能感到满意，ADK 就能提供一条清晰、简便的生产落地路径：你可以选择部署到任何容器运行时（container runtime），或使用它与 Vertex AI Agent Engine 的集成。这让你能够利用完全托管、可扩展且达到企业级标准的运行时（runtime），完成整个开发生命周期（development lifecycle），并从复杂精细的原型迈向稳健、可投入生产的智能体应用（agentic applications）。</span></p><h2><br><span class="zh-trans" lang="zh-CN" id="reading-41">选择适合你的框架（framework）：ADK 还是 Genkit？</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-42">当你探索使用 ADK 构建多智能体系统（multi-agent systems）的各种可能性时，你也许会想，它在 Google 更广泛的生成式人工智能（GenAI）开发工具体系中处于什么位置。虽然已有多种软件开发工具包（SDKs）和框架（frameworks）可供选择，例如 Genkit 框架，但了解 ADK 相较之下的侧重点会有所帮助。下面是一个简要比较：<a href="https://github.com/firebase/genkit" class="reference" title="Genkit framework">↗</a></span><a></a></p><h3><span class="zh-trans" lang="zh-CN" id="reading-43">智能体开发套件（Agent Development Kit）：</span><b><br></b></h3><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-44">针对复杂智能体（agent）和多智能体系统（multi-agent systems）进行了优化，为智能体开发提供更高层次的抽象（higher-level abstractions），并内置 LiteLLM 和 Vertex AI Model Garden 集成，支持多种模型。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-45">侧重于定义智能体（agent）的行为和交互。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-46">支持双向流式传输（bidirectional streaming）。</span></li></ul><h3><span class="zh-trans" lang="zh-CN" id="reading-47">Genkit：</span><b><br></b></h3><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-48">提供基础构建模块（fundamental building blocks），用于构建多种多样的 AI 驱动体验。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-49">包含开发者工具（developer tooling），用于迭代、测试和调试与 AI 相关的交互。</span></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-50">支持来自 Google AI、Vertex AI 的多种大语言模型（large language models），以及通过社区插件（community plugins）提供的第 3 方大语言模型。</span></li></ul><h3><span class="zh-trans" lang="zh-CN" id="reading-51">选择合适的工具</span><b><br></b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-52">归根结底，最佳选择取决于你项目的具体目标。如果你正在一个定义明确的框架（framework）内构建复杂的协作式智能体（agent）系统，ADK 能提供强大的解决方案。对于许多其他需要灵活性和广泛模型支持的生成式 AI（GenAI）项目，Genkit 是一个出色的选择。</span></p><h2><br><span class="zh-trans" lang="zh-CN" id="reading-53">ADK 可在任何环境中运行，并针对 Google Cloud 进行了优化</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-54">智能体开发套件（Agent Development Kit，ADK）可以灵活地与各种工具配合使用，同时也针对 Google Cloud 生态系统内的无缝集成（seamless integration）进行了优化，尤其是与 Gemini 模型和 Vertex AI 的集成。这种有针对性的设计，让开发者能够充分利用 Gemini 的高级能力，例如 Gemini 2.5 Pro Experimental 中增强的推理（reasoning）和工具使用（tool use）能力；同时，它还提供了一条直接的原生部署路径，可将这些智能体（agents）部署到 Vertex AI 的全托管（fully-managed）、企业级运行时（runtime）上，以实现可扩展性（scalability）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-55">关键在于，这种深度集成（deep integration）还延伸到了你更广泛的企业环境；ADK 让智能体（agent）能够通过 100 多个预构建连接器（pre-built connectors）直接连接系统和数据，使用通过 Application Integration 构建的工作流（workflows），并访问存储在 AlloyDB、BigQuery 和 NetApp 等系统中的数据，而无需复制数据。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-56">此外，使用 ADK 构建的智能体（agent）能够安全地利用你所在组织通过 Apigee 管理的现有 API 投入成果，借助已经建立的接口（interfaces）进一步增强自身能力。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-57">这种全面的连接能力（connectivity）贯通了先进的 AI 模型（AI models）、可扩展的部署（scalable deployment）、多样的数据源（data sources）和现有 API，使 ADK 在 Google Cloud 环境中使用时格外强大。</span></p><h2><br><span class="zh-trans" lang="zh-CN" id="reading-58">使用 ADK 构建下一代智能体（agent）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-59">智能体（agent）开发工具包（Agent Development Kit，ADK）为构建下一代 AI 应用提供了强大、灵活且开源（open-source）的基础。它通过提供以下能力，应对多智能体开发（multi-agent development）的核心挑战：</span></p><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-60">对智能体（agent）的行为与编排（orchestration）进行精确控制。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-61">丰富的工具（tools）与集成（integrations）生态系统（ecosystem）。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-62">用于构建和调试（debugging）的一体化开发者体验（integrated developer experience）。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-63">构建可靠智能体（agent）所必需的健全评估框架（evaluation framework）。</span><b></b></li></ul><p></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-64">清晰的部署（deployment）路径，包括托管选项（managed options）。</span><b></b></li></ul><p></p><p><span class="zh-trans" lang="zh-CN" id="reading-65">我们满怀期待，迫不及待地想看到你用 ADK 构建出的成果！</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-66">探索代码（Code）：ADK 官方文档（<a href="https://google.github.io/adk-docs">Official ADK Documentation</a>）。</span><b></b><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-67">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-68"><a href="https://developers.googleblog.com/en/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69"><a href="https://developers.googleblog.com/en/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li>
+<a href="https://developers.googleblog.com/en/search/?tag=Genkit">Genkit</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/en/search/?tag=ADK">ADK</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70"><a href="https://developers.googleblog.com/en/search/?tag=multi-agent%20systems">多智能体（agent）系统（multi-agent systems）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71"><a href="https://developers.googleblog.com/en/search/?tag=open-source%20framework">开源框架（open-source framework）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72"><a href="https://developers.googleblog.com/en/search/?tag=Generative%20AI">生成式 AI（Generative AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-73"><a href="https://developers.googleblog.com/en/search/?tag=Agentic%20AI">智能体式 AI（Agentic AI）</a></span><a></a></li>
+<li>
+<a href="https://developers.googleblog.com/en/search/?tag=Vertex%20AI">Vertex AI</a>
+</li>
+<li>
+<a href="https://developers.googleblog.com/en/search/?tag=Google%20Cloud%20Next%2025">Google Cloud Next 25</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-74"><a href="https://developers.googleblog.com/en/search/?tag=AI%20development">AI 开发（AI development）</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/en/gemini-2-5-flash-pro-live-api-veo-2-gemini-api/"></a><span class="zh-trans" lang="zh-CN" id="reading-75">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-76">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/en/google-developer-program-latest-enhancements/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-77">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/en/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-78">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-79">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-80">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<div aria-label="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%">
+<picture>
+<img alt="PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-81">支付（Pay） Google Pay 移动端网页（Mobile Web） 公告（Announcements） 最佳实践（Best Practices）</span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-83">2026 年 12 月 2 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/en/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-84">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-85">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-86">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

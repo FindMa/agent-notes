@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>借助 Gemini Enterprise Agent Platform 的智能体式检索增强生成（Agentic RAG），实现可靠的回答 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-unlocking-dependable-responses-with-gemini-enterprise-agent-platform-s-agen" class="back">← 专题目录</a><a href="https://research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">借助 Gemini Enterprise Agent Platform 的智能体式检索增强生成（Agentic RAG），实现可靠的回答</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-7"><span>跨库多跳查询如何答全？<span class="map-english" lang="en">Agentic RAG</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-7"><span>拆解与跨源搜索</span><span class="map-note">把复杂请求变成检索任务</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-7"><span>单步检索断点</span><span class="map-note">项目文档仅给服务器ID，需再查数据库获取规格</span></a></li><li><a class="map-leaf" href="#reading-15"><span>请求改写查询</span><span class="map-note">将项目进展问题改写为状态报告与阻碍因素查询</span></a></li><li><a class="map-leaf" href="#reading-16"><span>查询跨源扇出</span><span class="map-note">将优化后的查询发送至不同检索来源收集片段</span></a></li></ul></li><li><a class="map-branch" href="#reading-36"><span>判断上下文缺口</span><span class="map-note">生成前核对回答依据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-36"><span>检查原文片段</span><span class="map-note">阅读检索文本块，确认所需信息是否存在</span></a></li><li><a class="map-leaf" href="#reading-38"><span>对照请求与草稿</span><span class="map-note">请求问三项而片段仅含两项，标记上下文不足</span></a></li><li><a class="map-leaf" href="#reading-43"><span>反馈具体缺口</span><span class="map-note">遗漏过敏信息时，要求定向搜索皮疹或不良事件</span></a></li></ul></li><li><a class="map-branch" href="#reading-45"><span>迭代与停止条件</span><span class="map-note">按反馈补查再综合</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-45"><span>重写后深入补查</span><span class="map-note">根据反馈搜索皮疹，从首次忽略的文件找回信息</span></a></li><li><a class="map-leaf" href="#reading-47"><span>齐备后停止搜索</span><span class="map-note">复查三类信息齐备后停止搜索，由综合智能体作答</span></a></li></ul></li><li><a class="map-branch" href="#reading-54"><span>跨库效果验证</span><span class="map-note">核对准确率与延迟</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-54"><span>标准答案评判</span><span class="map-note">用LLM评判者比较系统回答与标准答案计算准确率</span></a></li><li><a class="map-leaf" href="#reading-55"><span>四库路由表现</span><span class="map-note">四个候选库中选库，准确率90.1%；延迟差异在3%内</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<div>
+<section>
+<div>
+<div>
+<div>
+<div>
+<picture>
+<img alt="借助 Gemini Enterprise Agent Platform 的智能体式检索增强生成（Agentic RAG），实现可靠的回答" loading="lazy" src="media/b28a6c67ea908422fd9f39bd.png">
+</picture>
+</div>
+</div>
+<div>
+</div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 6 月 5 日</span></p><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-3">Google Research 研究科学家 Cyrus Rashtchian，以及工程经理 Da-Cheng Juan</span></p></div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<section>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">我们推出了全新的智能体式检索增强生成（agentic RAG）框架。基于 Google Research 与 Google Cloud 的合作，我们的多智能体（multi-agent）工作流通过拆解复杂的企业查询，并在生成可靠回答之前迭代搜索充足的上下文（context），超越了标准检索增强生成（RAG）的能力。</span></p>
+</div>
+</section>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-5">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-6"><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/cross-corpus-retrieval">检索增强生成引擎（RAG Engine）的跨语料库检索（Cross Corpus Retrieval）</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-8e6d010d">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-8e6d010d" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-8e6d010d">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">现有的单步检索增强生成（<a href="https://en.wikipedia.org/wiki/Retrieval-augmented_generation">retrieval-augmented generation</a>，RAG）系统，并不是为现代业务工作流中的多源（multi-source）、多跳（multi-hop）查询而设计的。例如，如果查询是“Project X 使用的服务器有哪些规格？”，系统可能会找到有关 Project X 的文档，但这些文档可能只提到了一个服务器 ID。系统不会知道应该拿着这个 ID，在另一个数据库中进行第二次搜索，以查找服务器规格。结果就是给出不完整的回答，或返回“未找到”，因为信息分散在不同的数据“孤岛”中，需要更深入地探索才能找到事实。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">这时，“智能体式检索增强生成（agentic RAG）”登场了：它会规划、推理，并以迭代方式与数据源交互，从而能够处理复杂查询，提高可靠性和准确性。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-9">今天，我们很高兴地推出 Google 托管于 <a href="https://cloud.google.com/blog/products/ai-machine-learning/introducing-gemini-enterprise-agent-platform?e=48754805">Gemini Enterprise Agent Platform</a> 的跨语料库检索（Cross-Corpus Retrieval）版本，其由智能体式检索增强生成（Agentic RAG）提供支持。与其他多智能体检索增强生成（multi-agent RAG）框架一样，我们的框架使用多个智能体（agent）协同工作，可靠地回答复杂查询。与其他多智能体框架不同的是，我们的框架纳入了充足上下文（<a href="https://research.google/blog/deeper-insights-into-retrieval-augmented-generation-the-role-of-sufficient-context/">sufficient context</a>）机制，以确认是否已有足够的信息来给出准确回答。与标准 RAG 相比，我们的框架在事实性（factuality）数据集上的准确率最高提升了 34%。我们还使用专有的内部数据集评估了系统，发现它在多项领域特定任务中实现了更好的依据支撑（grounding），并提高了推理准确率。<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/cross-corpus-retrieval" class="reference" title="Cross-Corpus Retrieval powered by Agentic RAG">↗</a><a href="https://huggingface.co/learn/cookbook/multiagent_rag_system" class="reference" title="other multi-agent RAG">↗</a></span><a></a><a></a><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-10">多智能体架构（multi-agent architectures）如何运作：规划（Planning）、重写（rewriting）与路由（routing）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-11">将多智能体检索增强生成（multi-agent RAG）看作一个组织有序的研究部门，而不是一个单一的搜索引擎，有助于理解它。在“单体式”（monolithic）或“基础版”（<a href="https://bytebridge.medium.com/vanilla-rag-vs-agentic-rag-4d756ddb611f">Vanilla</a>）RAG 系统中，检索组件只是查看你的问题，并尝试寻找匹配的文档，然后由大语言模型（LLM）生成回答。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">在多智能体框架（multi-agent framework）中，系统将工作拆分给承担专门职责的角色：</span></p><ol><li><span class="zh-trans" lang="zh-CN" id="reading-13">编排器（Orchestrator）评估你的复杂请求，判定“这不是一步就能完成的工作”，并将工作委派给智能体（agent）。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-14">规划智能体（Planner Agent）规划信息获取路径。例如，如果你询问某个项目的预算和时间安排，规划智能体便会作出决定：“首先，我们需要检查财务数据库，然后需要检查项目管理日志。”</span><i></i><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-15">查询重写器（Query Rewriter）将你的请求转换为多个搜索查询。它会把“Project X 进展如何？”转换为“Project X Q3 状态报告”和“Project X 团队的主要阻碍因素”。</span><i></i><i></i><i></i><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-16">搜索扇出智能体（Search Fanout Agent）接收这些经过优化的查询，并将其发送至不同的检索来源，以收集信息片段。</span><i></i></li><li><span class="zh-trans" lang="zh-CN" id="reading-17">最后，大语言模型（LLM）汇总所有上下文（context），给出最终回答。</span></li></ol>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<video controls="" preload="none">
+<source src="https://storage.googleapis.com/gweb-research2023-media/media/AgenticRAG1_Standard.mp4"></source>
+</video>
+<div aria-label="视频播放/暂停">
+<div><span class="zh-trans" lang="zh-CN" id="reading-18">播放静音循环视频 暂停静音循环视频</span><span></span><span></span></div>
+<div>
+</div>
+</div>
+<div aria-label="视频静音/取消静音">
+<div><span class="zh-trans" lang="zh-CN" id="reading-19">取消视频静音 将视频静音</span><span></span><span></span></div>
+<div>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>
+</svg>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">标准智能体式检索增强生成（agentic RAG）系统示意。虽然该系统包含多个智能体（agent），但它不包含迭代检索（iterative retrieval）或专门的跨语料库（cross-corpus）支持。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-21">我们的智能体式检索增强生成（agentic RAG）与其他方案有何不同</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-22">我们全新的智能体式检索增强生成（agentic RAG）框架，关键区别在于持续寻找信息的能力（persistence）。与其他检索增强生成（RAG）解决方案相比，我们的框架之所以有效，是因为它知道何时缺少信息，并会持续搜索，直到上下文（context）完整。这可以防止人工智能（AI）在首次搜索一无所获时“猜测”，或只是说“我没有足够的信息”。虽然在某些情况下，这样的回答是恰当的，但有时信息确实存在，我们只需要把它找出来。</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-23">例如，设想一位医生正在询问某位患者的用药、饮食和过敏情况：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">“John Doe 在膝部手术后的出院用药和饮食限制是什么？他在住院期间是否出现过任何过敏反应？请勿纳入仅在住院或急诊科就诊期间给予的药物，但肝素静脉滴注（heparin IV drip）或替奈普酶（Tenecteplase）除外。”</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-25">作为响应，我们的框架会启动许多承担专门职责的智能体（agent）。我们在下图中概述了这一解决方案，随后会作更详细的介绍。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<video controls="" preload="none">
+<source src="https://storage.googleapis.com/gweb-research2023-media/media/AgenticRAG2_Multiagent.mp4"></source>
+</video>
+<div aria-label="视频播放/暂停">
+<div><span class="zh-trans" lang="zh-CN" id="reading-26">播放静音循环视频 暂停静音循环视频</span><span></span><span></span></div>
+<div>
+</div>
+</div>
+<div aria-label="视频静音/取消静音">
+<div><span class="zh-trans" lang="zh-CN" id="reading-27">取消视频静音 将视频静音</span><span></span><span></span></div>
+<div>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>
+</svg>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-28">我们的多智能体检索增强生成（multi-agent RAG）解决方案示意，其中包含充足上下文智能体（Sufficient Context Agent），并具备在回答查询之前迭代检索更多信息的能力。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-29">阶段 1：编排（Orchestration）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-30">根智能体（Root Agent）解析医生的请求，并将任务委派给子智能体（sub-agents）。规划智能体（Planner Agent）识别出需要检查 3 个不同领域：药学（Pharmacy）、营养（Nutrition）和临床记录（Clinical Notes）。查询重写器（Query Rewriter）将这个较长的请求拆分成简单、可搜索的问题，让检索器（retriever）能够更准确地找到相关内容。</span></p><h3></h3>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-31">阶段 2：搜索（Search，标准步骤）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-32">检索增强生成智能体（RAG Agent）同时针对所有扇出查询（query fanouts）搜索患者的记录。它找到了用药和饮食信息，但在最显而易见的文件中找不到任何关于过敏的记载。在标准或“基础版”（Vanilla）检索增强生成（RAG）系统中，流程可能到此就结束了，并给出不完整的回答。</span></p><h3></h3>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-33">阶段 3：充足上下文智能体（Sufficient Context Agent，新的研究创新）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-34">可以把充足上下文智能体（Sufficient Context Agent）想象成站在装配线末端的质量检验员。在允许生成回答之前，它会检查以下 3 项具体内容：</span></p><h4><span class="zh-trans" lang="zh-CN" id="reading-35">1. 检索到的片段（Retrieved snippets）</span></h4><p><span class="zh-trans" lang="zh-CN" id="reading-36">充足上下文智能体（Sufficient Context Agent）评估检索增强生成智能体（RAG Agent）从数据库中提取的实际文本块（text chunks）。在医生的例子中，这些文本块可能是从“出院小结”（Discharge Summary）和“营养记录”（Nutrition Notes）中找到的具体段落。它会阅读这些内容，查看回答查询所需的信息是否存在于这些句子中。</span></p><h4><span class="zh-trans" lang="zh-CN" id="reading-37">2. 中间草稿（Intermediate draft）</span></h4><p><span class="zh-trans" lang="zh-CN" id="reading-38">系统还会生成一份回答“初稿”。随后，充足上下文智能体（Sufficient Context Agent）会审阅提示词（prompt）、草稿和检索到的片段（retrieved snippets），评估模型是否已经具备给出全面且有依据（grounded）的回答所需的全部信息。如果提示词询问了 3 件事（用药、饮食、过敏），但片段只包含其中 2 件事的信息，充足上下文智能体就会将其标记为“上下文不足”（insufficient context）。</span></p><h4><span class="zh-trans" lang="zh-CN" id="reading-39">3. 缺失内容分析（Missing pieces analysis）</span></h4><p><span class="zh-trans" lang="zh-CN" id="reading-40">这是最关键的部分。充足上下文智能体（Sufficient Context Agent）会准确识别缺少了什么。它并非只输出“这些信息不足”，而是生成具体的“原因”（Reason）和“反馈”（Feedback）日志。例如：</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-41">发现（Finding）：“我们已有用药清单和低钠饮食指导。”</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-42">缺口（Gap）：“我们缺少来源文档中有关住院期间过敏反应或不良事件的信息。”</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-43">充足上下文智能体（Sufficient Context Agent）将找到的内容与原始请求进行对照，并询问：“我们回答了过敏问题吗？”如果没有，它便发出“上下文不足”（Insufficient Context）信号，并提供具体反馈：“你找到了用药和饮食信息，但遗漏了过敏情况。请返回，专门搜索‘皮疹’或‘不良事件’。”在多源（multi-source）情境下，它还可以请求更多信息，或判定某个来源与查询无关。</span><i></i><i></i></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-44">阶段 4：迭代（Iteration）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-45">根据充足上下文智能体（Sufficient Context Agent）的反馈，查询重写器（Query Rewriter）创建了一个针对“皮疹”的新搜索。随后，检索增强生成智能体（RAG Agent）更深入地检索首次搜索时忽略的文件，找到了缺失的信息。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-46">阶段 5：综合（Synthesis，最终回答）</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-47">充足上下文智能体（Sufficient Context Agent）最后再检查一次数据。现在，用药、饮食和过敏信息都已齐备，它便判定可以停止搜索。最后，综合智能体（Synthesis Agent）为医生撰写一份清晰、准确的摘要。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-48">实验与结果</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-49">我们在基于 <a href="https://arxiv.org/abs/2409.12941">FRAMES</a> 论文构建的 <a href="https://huggingface.co/datasets/google/frames-benchmark">FramesQA</a> 上评估了智能体式检索增强生成（agentic RAG）。下面是一个多跳（multi-hop）问题示例：</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-50">“在收视人数最多的前 2 部电视剧季终集（截至 2024 年 6 月）中，哪一集的时长更长，长了多少？”</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-51">检索增强生成（Retrieval-Augmented Generation，RAG）系统需要执行多个步骤，才能得出正确答案。首先，它必须识别出，收视人数最多的 2 部大结局分别来自《<a href="https://en.wikipedia.org/wiki/M*A*S*H_(TV_series)">M*A*S*H</a>》和《<a href="https://en.wikipedia.org/wiki/Cheers">Cheers</a>》。然后，它必须查出这 2 部大结局的时长，并计算时长差。在许多 RAG 配置下（基础 RAG（Vanilla RAG），或缺乏充足上下文（sufficient context）的智能体式 RAG（agentic RAG）），我们可能会遇到这样的情况：模型给出类似下面的回答：</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-52">“尽管经过多次扫描，我仍未找到《M*A*S*H》或《Cheers》的明确时长。文档提供了收视人数数据，但没有提供以分钟或小时计的时长。”</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-53">这并没有回答问题。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-54">幸运的是，我们的智能体式检索增强生成（agentic RAG）可以解决这个问题：先搜索这些电视剧，再利用查询改写器（Query Rewriter）和充分上下文智能体（Sufficient Context Agent），针对《M*A*S*H》或《Cheers》的时长进行定向搜索。随后，Gemini 就能轻松确定哪部大结局的时长最长，以及长了多少：“《M*A*S*H》的大结局时长为 150 分钟，是排名前 2 的大结局中时长最长的一部。它比《Cheers》的大结局长 52 分钟，后者的时长约为 98 分钟。”我们开展了一项实验，以大规模测试这一能力（FramesQA 包含 824 条查询，以及一个含有 2,676 份 PDF 文档的语料库）。在“基础”（Vanilla）RAG 配置下，我们使用 Google 的 <a href="https://docs.cloud.google.com/vertex-ai/generative-ai/docs/rag-engine/rag-overview">RAG Engine</a>（其中配备了先进的检索引擎（retrieval engine）、大语言模型解析器（LLM parser）和重排序器（re-ranker））。我们将其与我们在 2 种配置下的智能体式 RAG 进行了比较。在单语料库（single-corpus）配置下，我们从 FramesQA 文档中检索。在跨语料库（cross-corpus）配置下，我们还加入了另外 3 个会造成干扰的数据集，此时规划智能体（Planner Agent）必须确定应从哪里检索。这种跨语料库配置模拟了企业数据库由不同团队分别管理的使用场景。我们使用大语言模型充当评判者（LLM-as-a-judge），将系统回答与数据集中的标准答案（ground truth answers）进行比较，以计算准确率。</span><br><br><i></i><br><br><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-55">在跨语料库（cross-corpus）配置下，我们系统的准确率几乎与其在单语料库（single-corpus）配置下的准确率持平。即使规划智能体（Planner Agent）必须从 4 个候选语料库中选出正确的一个，我们也能成功地将搜索查询路由到相应语料库，并正确回答 90.1% 的问题。此外，单语料库版本和跨语料库版本的延迟（latency）也大致相同（平均差异在 3% 以内）。这表明，我们的智能体式检索增强生成（Agentic RAG）系统能够基于多个互不相关的数据源进行推理，从而为更加灵活的检索场景创造了可能。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AgenticRAG3_Comparison" media="(min-width: 768px)" srcset="media/94f9d013c94bdcb7f57dce9e.png" type="image/png"></source>
+<img alt="AgenticRAG3_Comparison" loading="lazy" src="media/94f9d013c94bdcb7f57dce9e.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-56">在 FramesQA 上，将跨语料库检索（cross-corpus retrieval）与单语料库检索（single-corpus retrieval）及基础检索增强生成（Vanilla RAG）进行比较，展示了我们的智能体式解决方案能够达到较高的准确率。</span><i></i><b></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-57">结论</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-58">通过结合先进的查询规划（query planning）、路由（routing）和充分上下文（sufficient context），我们的智能体式检索增强生成（agentic RAG）系统确保 AI 生成的回答可审计、可追溯，并有据可依（grounded）。我们期待看到机器学习（machine learning）社区如何利用这些新的智能体式能力，构建下一代可靠的 AI 系统。这项新功能现已在 Gemini Enterprise Agent Platform 中以公开预览（public preview）的形式提供。<a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/cross-corpus-retrieval" class="reference" title="a public preview offering in Gemini Enterprise Agent Platform">↗</a></span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-59">致谢</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-60">本项目由我们与 Bo Li、Zhongjie Mao、Tiger Jin、Yuhong Kan、Mohd Abdullah (Obito)、Chun-Sung Ferng、Pooneh Mortazavi、Roger (Peng) Yu、Eran Lewis 和 Ivan Kuznetsov 共同完成。我们感谢 Kimberly Schwede 设计图形，感谢 Mark Simborg 提供写作协助。我们也感谢主要企业合作伙伴提供关键的用户反馈、数据和洞见。</span><i></i></p>
+</div>
+</div>
+</section>
+</div>
+<section>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-61"><a href="https://research.google/blog/label/data-management">数据管理（Data Management）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-62"><a href="https://research.google/blog/label/machine-intelligence">机器智能（Machine Intelligence）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-63"><a href="https://research.google/blog/label/natural-language-processing">自然语言处理（Natural Language Processing）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-64"><a href="https://research.google/blog/label/product">产品</a></span><a></a></li>
+</ul>
+</section>
+<section aria-label="脚注列表">
+<ol>
+</ol>
+</section>
+</div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-65">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66"><a href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/build/rag-engine/cross-corpus-retrieval">检索增强生成引擎（RAG Engine）的跨语料库检索（Cross Corpus Retrieval）</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-6a8a456d">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/unlocking-dependable-responses-with-gemini-enterprise-agent-platforms-agentic-rag/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-6a8a456d" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-6a8a456d">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-67">其他值得关注的文章</span></h2>
+</div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/commitment-tuning-training-reasoning-models-without-annotated-rationales/">
+<div>
+<div>
+<img alt="Tsallis Q 损失谱（Tsallis Q loss spectrum）示意图，展示其在 q=0 时的可验证奖励强化学习（RLVR）与 q=1 时的监督微调（SFT）之间的插值关系。" loading="lazy" src="media/0147e630df8642a40684cefb.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-68">2026 年 12 月 4 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-69">承诺调优（Commitment tuning）：无需标注的推理过程（annotated rationales）即可训练推理模型（reasoning models）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70">综合科学（General Science）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/">
+<div>
+<div>
+<img alt="展示 MedGemma 2（26B 混合专家模型（Mixture of Experts，MoE）和 E4B）在 4 个类别中能力的示意图：2D 成像（2D imaging）、临床音频（clinical audio，通过 MedASR 实现，或由 E4B 原生支持）、文本与快速医疗互操作性资源（Fast Healthcare Interoperability Resources，FHIR）记录，以及智能体式工具调用（agentic tool calling）、代码生成（code generation）、依据锚定（grounding）和信息提取（extraction）。" loading="lazy" src="media/824a13a165469e726b276b69.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-73">2026 年 12 月 3 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-74">介绍 MedGemma 2：我们面向健康 AI 开发者、能力最强的开放模型（open model）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-75">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-76">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-77">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/">
+<div>
+<div>
+<img alt="示意图展示了一位用户与一个社交网络（social network）相连接，该网络中包含一位怀有隐秘动机的人；与此同时，用户通过聊天气泡向 AI 助手（AI assistant）咨询。这幅图说明，助手只能通过用户了解事件。" loading="lazy" src="media/d4749d4c52bd5ed3aab46362.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-78">2026 年 11 月 25 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-79">面向大语言模型助手（LLM Assistants）的可验证社会推理（Verifiable Social Reasoning）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-80">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-81">人机交互与可视化（Human-Computer Interaction and Visualization）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-82">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-83">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<div id="imageModal">
+<span>×</span>
+<span>❮</span>
+<span>❯</span>
+<div>
+<div>
+<img alt="AgenticRAG3_Comparison" loading="lazy" src="media/b47f8a987cceed54159a6609.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-84">在 FramesQA 上，将跨语料库检索（cross-corpus retrieval）与单语料库检索（single-corpus retrieval）及基础检索增强生成（Vanilla RAG）进行比较，展示了我们的智能体式解决方案能够达到较高的准确率。</span><i></i><b></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</article></main></body></html>

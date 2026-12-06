@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>使用 Codex 执行长时程任务（long horizon tasks）| OpenAI Developers · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-openai-run-long-horizon-tasks-with-codex" class="back">← 专题目录</a><a href="https://developers.openai.com/blog/run-long-horizon-tasks-with-codex" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">使用 Codex 执行长时程任务（long horizon tasks）| OpenAI Developers</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-3"><span>Codex如何连贯工作25小时？<span class="map-english" lang="en">durable project memory</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-3"><span>实验规模与边界</span><span class="map-note">设计工具压力测试</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-3"><span>连续运行规模</span><span class="map-note">空仓库全权限运行约25小时，耗用约13M词元、产出约30k行代码</span></a></li><li><a class="map-leaf" href="#reading-40"><span>里程碑质量检查</span><span class="map-note">使用超高推理强度，每个里程碑执行测试、lint和类型检查</span></a></li><li><a class="map-leaf" href="#reading-81"><span>交付仍有边界</span><span class="map-note">结果可测试但未达生产就绪，标准包括遵循指令与实际可用</span></a></li></ul></li><li><a class="map-branch" href="#reading-28"><span>循环如何维持连贯</span><span class="map-note">反馈与状态支撑执行</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-28"><span>真实反馈</span><span class="map-note">真实反馈包括错误、代码差异和日志</span></a></li><li><a class="map-leaf" href="#reading-29"><span>状态外置保存</span><span class="map-note">代码仓库、文件、文档、工作树和输出承载外部化状态</span></a></li><li><a class="map-leaf" href="#reading-31"><span>运行框架的作用</span><span class="map-note">作者认为，运行框架提供结构化上下文，并落实严格的完成条件流程</span></a></li></ul></li><li><a class="map-branch" href="#reading-42"><span>文件固定项目记忆</span><span class="map-note">目标计划状态可回看</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-42"><span>反复回看记忆</span><span class="map-note">将规格、计划、约束和状态写入Markdown，避免偏离目标</span></a></li><li><a class="map-leaf" href="#reading-56"><span>里程碑验收</span><span class="map-note">每个里程碑都有验收标准和验证命令</span></a></li><li><a class="map-leaf" href="#reading-69"><span>共享记忆与审计</span><span class="map-note">共享记忆和审计日志让作者离开数小时后仍能了解发生了什么</span></a></li></ul></li><li><a class="map-branch" href="#reading-62"><span>推进与中途调整</span><span class="map-note">验证修复后继续</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-62"><span>操作手册</span><span class="map-note">规定遵循计划、控制代码差异范围、运行验证和更新文档</span></a></li><li><a class="map-leaf" href="#reading-77"><span>失败先修再推进</span><span class="map-note">每完成一个里程碑运行验证命令，修复失败后再继续</span></a></li><li><a class="map-leaf" href="#reading-14"><span>途中调整保进展</span><span class="map-note">运行中可调整方向，无需重启，也不会抹去已有进展</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="prose prose-content blog-prose-content dark:prose-invert max-w-none pt-4 pb-0" id="mainContent"> <p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 9 月，OpenAI 推出了 GPT-5-Codex，这是首个针对智能体式编程（agentic coding）优化的 GPT-5 版本。2025 年 12 月，我们推出了 5.2，人们也正是从那时开始相信，使用自主编程智能体（autonomous coding agents）可以是可靠的。尤其是，我们看到模型能够可靠遵循指令的持续时长有了巨大跃升。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">我想对这个界限做一次压力测试（stress-test）。于是，我给了 Codex 一个空白代码仓库（repo）、完整的访问权限，以及一项任务：从零构建一个设计工具。随后，我让它使用 GPT-5.3-Codex，以“Extra High”（超高）推理强度运行。Codex 不间断地运行了约 25 小时，使用了约 13M 个词元（tokens），生成了约 30k 行代码。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">这是一次实验（experiment），并非生产环境上线（production rollout）。不过，在长时程工作（long-horizon work）所看重的几个方面，它表现良好：遵循规格说明（spec）、始终围绕任务推进、执行验证（verification），以及在推进过程中修复导致失败的问题。</span></p>
+<p><img alt="Codex Design Desk 用户界面（UI）" loading="lazy" src="media/c14f2112d2e823b6c6bf31c6.jpg"></p>
+<h2 id="what-a-long-run-codex-session-looks-like"><span class="zh-trans" lang="zh-CN" id="reading-5">一次长时间运行的 Codex 会话（session）是什么样的</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">我让 Codex 为这次会话数据（session data）生成一个汇总页面：</span></p>
+<p><img alt="Codex 会话汇总仪表盘（session summary dashboard）" loading="lazy" src="media/a0b0660f70e589c6296a1bcd.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">下面展示的是命令行界面（CLI）的会话统计数据和词元用量（token usage）：</span></p>
+<p><img alt="Codex 命令行界面（CLI）的会话统计数据和词元用量（token usage）" loading="lazy" src="media/5981915f5d636ffd41778347.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-8">这些截图很有用，因为它们让核心转变变得直观可见：智能体式编程（agentic coding）越来越取决于时间跨度（time horizon），而不只是单次作答的智能水平（one-shot intelligence）。</span></p>
+<h2 id="the-real-shift-is-time-horizon"><span class="zh-trans" lang="zh-CN" id="reading-9">真正的转变在于时间跨度（time horizon）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-10">这不只是“模型变得更聪明了”。实际的变化是，智能体（agents）能够更长时间地保持连贯，从头到尾完成更大规模的工作，并在出错后恢复，而不丢失思路。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-11">METR 在时间跨度基准测试（time-horizon benchmarks）方面的工作，为理解这一趋势提供了一个有用的框架：前沿智能体（frontier agents）能够以约 50% 和 80% 的可靠性完成的软件任务，其时长一直在迅速增长，大致每约 7 个月翻一番。参见《衡量 AI 完成长任务的能力》（Measuring AI Ability to Complete Long Tasks，METR）。<a href="https://metr.org/blog/2025-03-19-measuring-ai-ability-to-complete-long-tasks/" class="reference" title="Measuring AI Ability to Complete Long Tasks (METR)">↗</a></span><a></a></p>
+<p><img alt="METR 衡量 AI 完成长任务能力的图表" loading="lazy" src="media/90f9f0ebacbf31c83318a763.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-12">我们近期发布的 GPT-5.3-Codex 上线公告，在智能体（agent）工作方面，通过 2 项实际改进进一步推动了这一趋势：<a href="https://openai.com/index/introducing-gpt-5-3-codex/" class="reference" title="launch announcement">↗</a></span><a></a></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-13">它更擅长多步骤执行（multi-step execution）：规划 → 实现 → 验证 → 修复。</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-14">在运行过程中更容易调整方向（steer mid-flight），无需重新开始整次运行；调整路线不会抹去已有进展。</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-15">Cursor 关于长时间运行的自主编程系统（long-running autonomous coding systems）的文章也给了我启发，其中包括他们构建浏览器的实验：《Cursor 如何构建一个 Web 浏览器》（How Cursor built a web browser，Scaling agents）。<a href="https://cursor.com/blog/scaling-agents" class="reference" title="How Cursor built a web browser (Scaling agents)">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-16">Cursor 团队写道，OpenAI 模型“在长时间自主工作（extended autonomous work）方面要好得多：遵循指令、保持专注、避免偏离，以及精确而完整地实现各项内容。”</span></p>
+<h2 id="why-codex-can-stay-coherent-on-long-tasks"><span class="zh-trans" lang="zh-CN" id="reading-17">为什么 Codex 能在长任务中保持连贯</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">长时间运行的工作（long-running work），关键与其说在于一个庞大的提示词（prompt），不如说在于模型所处的智能体循环（agent loop）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">在 Codex 中，这个循环（loop）大致如下：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-20">规划（Plan）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-21">编辑代码</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-22">运行工具：测试（tests）／构建（build）／代码检查（lint）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-23">观察结果</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-24">修复导致失败的问题</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-25">更新文档／状态</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-26">重复</span></li>
+</ol>
+<p><span class="zh-trans" lang="zh-CN" id="reading-27">这个循环（loop）之所以重要，是因为它为智能体（agent）提供了：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-28">真实反馈（real feedback）：错误、差异（diffs）、日志（logs）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-29">外部化状态（externalized state）：代码仓库（repo）、文件、文档、工作树（worktrees）、输出</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-30">持续可引导性（steerability over time）：你可以根据结果调整方向</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-31">这也是为什么，在 Codex 的产品界面（Codex surfaces）中使用 Codex 模型，会比在通用聊天窗口中感觉更好：运行框架（harness）提供了结构化上下文（structured context），包括代码仓库元数据（repo metadata）、文件树（file tree）、差异（diffs）和命令输出（command outputs），并落实一套严谨的“满足何种条件才算完成”（done when）流程。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">我们最近发布了一篇关于 Codex 智能体循环（agent loop）的文章，其中提供了更多细节。<a href="openai-unrolling-the-codex-agent-loop.html" class="reference" title="article">↗</a></span><a></a></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-33">在此基础上，我们还推出了 Codex app，让这个循环（loop）可以融入日常使用：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-34">跨项目的并行线程（parallel threads）：长时间的工作不会阻碍你的日常工作<a href="https://developers.openai.com/codex/projects" class="reference" title="Parallel threads across projects">↗</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-35"><a href="https://developers.openai.com/codex/build-skills">技能（Skills）</a>：将规划／实现／测试／汇报标准化</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-36">自动化（<a href="https://developers.openai.com/codex/automations/">Automations</a>）：在后台处理例行工作</span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-37">Git 工作树（<a href="https://developers.openai.com/codex/environments/git-worktrees/">Git worktrees</a>）：隔离各次运行，让差异（diffs）便于审查，减少反复折腾</span><a></a></li>
+</ul>
+<p><img alt="包含项目线程（project thread）的 Codex app 工作区（workspace）" loading="lazy" src="media/03925cce4fc6a9f9d63f0c7f.jpg"></p>
+<h2 id="my-setup-for-the-test"><span class="zh-trans" lang="zh-CN" id="reading-38">我的测试设置</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">我为这次“实验”选择了设计工具，因为这是一项容不得差错的测试：用户界面（UI）+ 数据模型（data model）+ 编辑操作（editing operations）+ 大量边界情况（edge cases）。你没法蒙混过关。如果架构（architecture）有问题，它很快就会出故障。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">我给 GPT-5.3-Codex 提供了一份内容扎实的规格说明（spec），让它以“Extra High”（超高）推理强度运行。最终，它不间断地运行了约 25 小时，能够始终保持连贯，并交付高质量代码。模型还对每个完成的里程碑（milestone）执行了验证步骤（verification steps）：测试（tests）、代码检查（lint）和类型检查（typecheck）。</span></p>
+<h2 id="the-key-idea-durable-project-memory"><span class="zh-trans" lang="zh-CN" id="reading-41">关键思路：持久化项目记忆（durable project memory）</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-42">最重要的技巧是持久化项目记忆（durable project memory）。我把规格说明（spec）、计划、约束和状态写进 Markdown 文件，让 Codex 可以反复回看。这避免了偏离，也让“完成”的定义始终保持稳定。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-43">代码仓库（repository）的链接在下方，所用的文件组合如下：</span></p>
+<h4 id="promptmd-spec--deliverables"><span class="zh-trans" lang="zh-CN" id="reading-44"><a href="https://github.com/derrickchoi-openai/design-desk/blob/main/docs/prompt.md">Prompt.md</a>（规格说明（spec）+ 交付物（deliverables））</span><a></a></h4>
+<p><span class="zh-trans" lang="zh-CN" id="reading-45">目的：固定目标，避免智能体（agent）“构建出令人印象深刻、却不符合要求的东西”。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">文件中的关键章节：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47">目标（goals）+ 非目标（non-goals）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-48">硬性约束（hard constraints）：性能（perf）、确定性（determinism）、用户体验（UX）、平台（platform）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-49">交付物（deliverables）：完成时必须具备的内容</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-50">“满足何种条件才算完成”（done when）：检查项（checks）+ 演示流程（demo flow）</span></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-51">初始提示词（initial prompt）要求 Codex 将提示词／规格说明文件（prompt/spec file）视为完整的项目规格说明（project specification），并生成一份以里程碑为基础的计划（milestone-based plan）：</span></p>
+<p><img alt="用于启动 Codex 运行的提示词（prompt）" loading="lazy" src="media/b83a21a36fe7670aa03391b8.jpg"></p>
+<h4 id="planmd-milestones--validations"><span class="zh-trans" lang="zh-CN" id="reading-52"><a href="https://github.com/derrickchoi-openai/design-desk/blob/main/docs/plans.md">Plan.md</a>（里程碑（milestones）+ 验证（validations））</span><a></a></h4>
+<p><span class="zh-trans" lang="zh-CN" id="reading-53">目的：把开放式工作（open-ended work）转化为一系列智能体（agent）能够完成并验证的检查点（checkpoints）。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-54">文件中的关键章节：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-55">里程碑（milestones）足够小，可以在一次循环（loop）内完成</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-56">每个里程碑（milestone）都有验收标准（acceptance criteria）+ 验证命令（validation commands）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57">停止并修复规则（Stop-and-fix rule）：如果验证失败，先修复，再继续</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-58">决策记录（Decision notes），用于避免反复摇摆</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-59">代码库（codebase）的预期架构（Intended architecture）</span></li>
+</ul>
+<p><img alt="Codex 在工作时查阅计划 Markdown 文件（plans markdown file）" loading="lazy" src="media/765dd6024076d6459c78f718.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-60">请注意，我们最近在 Codex 应用、CLI 和 IDE 扩展中加入了原生计划模式（native plan mode）。它能在进行修改之前，帮助你将较大的任务拆分为清晰、可审查的一系列步骤，让你提前就实施思路达成一致。如果需要进一步澄清，Codex 会提出后续问题。要开启此模式，请使用 /plan 斜杠命令（slash command）。</span><em></em></p>
+<h4 id="implementmd-execution-instructions-referencing-the-plan"><span class="zh-trans" lang="zh-CN" id="reading-61"><a href="https://github.com/derrickchoi-openai/design-desk/blob/main/docs/implement.md">Implement.md</a>（引用计划的执行指令（execution instructions））</span><a></a></h4>
+<p><span class="zh-trans" lang="zh-CN" id="reading-62">用途：这是操作手册（runbook）。它准确地告诉 Codex 应当如何开展工作：遵循计划，控制代码差异（diffs）的范围，运行验证，更新文档。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-63">文件中的关键章节：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-64">计划 Markdown 文件（Plans markdown file）是权威依据（source of truth），按里程碑逐一推进</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-65">每完成一个里程碑（milestone）就运行验证（validation），发现失败立即修复</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">控制代码差异（diffs）的范围，不要扩大工作范围</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-67">持续更新文档 Markdown 文件（documentation markdown file）</span></li>
+</ul>
+<p><img alt="提示词（Prompt）要求 Codex 读取 implement.md，并将其作为执行指令（execution instructions）" loading="lazy" src="media/8cff7706ea1a99dac3683f39.jpg"></p>
+<h4 id="documentationmd-status--decisions-as-it-shipped"><span class="zh-trans" lang="zh-CN" id="reading-68"><a href="https://github.com/derrickchoi-openai/design-desk/blob/main/docs/documentation.md">Documentation.md</a>（交付过程中的状态与决策）</span><a></a></h4>
+<p><span class="zh-trans" lang="zh-CN" id="reading-69">用途：这是共享记忆（shared memory）和审计日志（audit log）。有了它，即使我离开数小时，回来后仍能了解发生了什么。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-70">文件中的关键章节：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71">当前里程碑（milestone）的状态：哪些已完成，接下来做什么</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72">已作出的决策及其原因</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-73">如何运行和演示：命令与快速冒烟测试（smoke tests）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-74">已知问题与后续事项</span></li>
+</ul>
+<p><img alt="文档文件展示里程碑（milestone）状态更新" loading="lazy" src="media/bc9782c91b503def6b85e206.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">本次运行中，实际的里程碑验证（milestone verification）如下所示：</span></p>
+<p><img alt="Codex 在各个里程碑（milestones）期间为验证质量而运行的命令" loading="lazy" src="media/3c919f1b83b1faa1d8269c79.jpg"></p>
+<h3 id="verification-at-every-milestone"><span class="zh-trans" lang="zh-CN" id="reading-76">在每个里程碑（milestone）进行验证（Verification）</span></h3>
+<p><span class="zh-trans" lang="zh-CN" id="reading-77">Codex 并非只是写完代码，然后寄希望于它能正常运行。每完成一个里程碑（milestone），它都会运行验证命令（verification commands），并在继续之前修复失败的问题。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-78">以下是指示它使用的质量检查命令（quality commands）的一些例子：</span></p>
+<p><img alt="用于代码检查（lint）、类型检查（typecheck）、测试（tests）、构建（build）和导出（export）的质量检查命令（Quality commands）" loading="lazy" src="media/d442eac09302cd74b4c0bba6.jpg"></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-79">下面是 Codex 在代码检查（lint）失败后修复问题的一个例子：</span></p>
+<p><img alt="Codex 在运行 npm run lint 后修复问题" loading="lazy" src="media/76991478e03a1bc0aae944aa.jpg"></p>
+<h2 id="what-the-agent-built"><span class="zh-trans" lang="zh-CN" id="reading-80">智能体（agent）构建了什么</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-81">结果并不完美，也未达到可用于生产环境的程度（production-ready），但它确实存在，而且可以测试。本次运行的标准不是“能编译通过”，而是“是否遵循了指令，以及是否真的能正常工作？”</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">已实现的主要功能（High-level capabilities）：</span></p>
+<ol>
+<li><span class="zh-trans" lang="zh-CN" id="reading-83">画布编辑（Canvas editing）：画框（frames）、组（groups）、形状（shapes）、文本（text）、图片／图标（images/icons）、按钮（buttons）、图表（charts）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-84">实时协作（Live collaboration）：在线状态（presence）、光标（cursors）、选区（selections）以及跨标签页同步的编辑内容（edits sync across tabs）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-85">属性检查器控件（Inspector controls）：几何属性（geometry）、样式（styling）、文本（text）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-86">图层管理（Layers management）：搜索、重命名、锁定／隐藏、调整顺序</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-87">参考线（Guides）／对齐（alignment）／吸附（snapping）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-88">历史快照（History snapshots）与恢复（restore）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-89">回放时间线（Replay timeline），以及从先前某个时间点创建分支（branch）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-90">原型模式（Prototype mode）：交互热点（hotspots）与流程导航（flow navigation）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-91">评论（Comments）：固定在指定位置的讨论串（pinned threads），支持标记为已解决／重新打开（resolve/reopen）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-92">导出（Export）：保存／导入／导出，以及通过 CLI 导出为 JSON 和 React + Tailwind</span></li>
+</ol>
+<h2 id="takeaways-for-long-horizon-codex-tasks"><span class="zh-trans" lang="zh-CN" id="reading-93">长时程 Codex 任务（long-horizon Codex tasks）的经验启示</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-94">让本次运行取得成效的，并不是某一个巧妙的提示词（prompt），而是以下要素的组合：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-95">清晰的目标与约束（constraints），记录在规格文件（spec file）中</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-96">设置检查点（checkpoints）并包含验收标准（acceptance criteria）的里程碑（milestones），记录在 <code>plans.md</code> 中</span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-97">规定智能体（agent）应如何开展工作的操作手册（runbook），即 <code>implement.md</code></span><code></code></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-98">持续验证（Continuous verification）：测试（tests）／代码检查（lint）／类型检查（typecheck）／构建（build）</span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-99">实时更新的状态／审计日志（status/audit log），即 <code>documentation.md</code>，让整个运行过程始终可供检查</span><code></code></li>
+</ul>
+<p><span class="zh-trans" lang="zh-CN" id="reading-100">这就是长时程编程工作（long-horizon coding work）正在迈向的方向：减少时刻照看，在有防护约束（guardrails）的前提下更多地委派工作。</span></p>
+<h2 id="try-codex-on-your-own-long-running-task"><span class="zh-trans" lang="zh-CN" id="reading-101">用你自己的长时间运行任务（long-running task）试试 Codex</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-102">这次持续 25 小时的 Codex 运行，让我们提前看到了通过代码进行构建的未来方向。我们正在超越单次提示（single-shot prompts）和紧密的结对编程循环（pair-programming loops），迈向能够长时间工作的队友（long-running teammates）：它们能端到端（end to end）承担一块实实在在的工作，而你在各个里程碑（milestones）上把握方向，无须对每一行代码都进行微观管理。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-103">Codex 的发展方向很简单：更好地像队友一样协作，更紧密地融入你的实际上下文（context），并通过防护约束（guardrails），让工作可靠、可审查且易于交付。我们已经看到，当智能体（agent）承担常规实现（implementation）和验证（verification）工作时，开发者的推进速度会更快，人们因此能腾出精力，专注于最重要的部分：设计（design）、架构（architecture）、产品决策，以及那些没有现成模板的新问题。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-104">而这一变化不会止步于开发者。随着 Codex 在理解意图和提供安全的支撑机制（safe scaffolding）方面做得更好，包括计划、验证（validations）、预览（previews）和回滚（rollbacks），更多非开发者也将能够进行构建和迭代，而不必整日待在 IDE 中。Codex 的各个使用界面（surfaces）和模型还会带来更多进展，但始终不变的指引目标（north star）是：让智能体（agent）少一些需要你时刻照看的工具感，多一些能够在长时程工作（long-horizon work）中值得你信赖的队友感。</span></p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-105">如果你想亲自尝试，可以从以下内容开始：</span></p>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-106"><a href="https://developers.openai.com/codex/">Codex 概览</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-107"><a href="https://developers.openai.com/codex/quickstart/">Codex 快速入门</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-108"><a href="https://developers.openai.com/codex/models/">Codex 模型</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-109"><a href="https://developers.openai.com/codex/features/">Codex 功能</a></span><a></a></li>
+</ul> </article>
+</article></main></body></html>

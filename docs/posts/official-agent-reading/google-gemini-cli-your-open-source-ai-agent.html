@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Gemini CLI：你的开源 AI 智能体（agent） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-gemini-cli-your-open-source-ai-agent" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/technology/developers-tools/introducing-gemini-cli-open-source-ai-agent/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Gemini CLI：你的开源 AI 智能体（agent）</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-13"><span>Gemini CLI如何接入开发流程？<span class="map-english" lang="en">Gemini CLI</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-13"><span>访问与额度</span><span class="map-note">免费许可与付费选择</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-13"><span>个人免费额度</span><span class="map-note">个人Google账号可用2.5 Pro、百万上下文；60次/分、千次/天</span></a></li><li><a class="map-leaf" href="#reading-14"><span>按量付费选择</span><span class="map-note">多智能体或特定模型需求可用AI Studio或Vertex AI密钥</span></a></li></ul></li><li><a class="map-branch" href="#reading-19"><span>工具与自动化</span><span class="map-note">外部事实及工作流接入</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-19"><span>搜索事实依据</span><span class="map-note">通过Google Search抓取网页，提供实时外部上下文</span></a></li><li><a class="map-leaf" href="#reading-20"><span>协议扩展能力</span><span class="map-note">内置MCP支持及随附扩展可拓展CLI能力</span></a></li><li><a class="map-leaf" href="#reading-22"><span>脚本非交互调用</span><span class="map-note">可在脚本中非交互调用，实现自动化并接入现有流程</span></a></li></ul></li><li><a class="map-branch" href="#reading-25"><span>开放与配置</span><span class="map-note">源码核查及个性化设置</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-25"><span>开放源码核查</span><span class="map-note">采用Apache 2.0，开发者可检查代码及安全影响</span></a></li><li><a class="map-leaf" href="#reading-26"><span>团队提示配置</span><span class="map-note">支持GEMINI.md系统提示词及个人、团队设置</span></a></li></ul></li><li><a class="map-branch" href="#reading-29"><span>IDE协同</span><span class="map-note">共享Code Assist技术</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-29"><span>计划与失败恢复</span><span class="map-note">VS Code智能体制定多步计划，路径失败时自动恢复</span></a></li><li><a class="map-leaf" href="#reading-31"><span>智能体模式入口</span><span class="map-note">经Insiders渠道向免费、Standard、Enterprise开放，无额外费用</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 6 月 25 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">Gemini CLI 免费且开源，将 Gemini 直接带入开发者的终端（terminal），为个人用户提供无可比拟的访问条件。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p>Taylor Mullen</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">高级资深软件工程师（Senior Staff Software Engineer）</span></p>
+</div>
+</div>
+<div>
+<div>
+<p>Ryan J. Salva</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">产品管理高级总监（Senior Director, Product Management）</span></p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-6">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="以代码片段为背景的 Gemini CLI 图标" loading="lazy" src="media/cdcd55c75ffbccee82546815.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<div>
+<h5>
+          Gemini CLI
+      </h5>
+<p><span class="zh-trans" lang="zh-CN" id="reading-7">今天就用 Gemini CLI 升级你的终端（terminal）体验。</span></p><span class="zh-trans" lang="zh-CN" id="reading-8">立即试用</span><uni-cta href="https://github.com/google-gemini/gemini-cli"></uni-cta></div>
+</div>
+</div>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-9">对开发者而言，命令行界面（command line interface，CLI）不仅仅是一种工具，更是他们的家。终端（terminal）的高效、无处不在和可移植性，使它成为完成工作的首选工具。而随着开发者持续依赖终端，对集成式 AI 辅助（integrated AI assistance）的需求也同样持续存在。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-10">因此，我们推出了 <a href="http://github.com/google-gemini/gemini-cli">Gemini CLI</a>：一个开源 AI 智能体（agent），将 Gemini 的强大能力直接带入你的终端（terminal）。它提供轻量便捷的 Gemini 访问方式，让你的提示词（prompt）以最直接的方式传递给我们的模型。虽然 Gemini CLI 擅长编程，但我们赋予了它远不止编程的用途。它是一款用途广泛的本地工具，可用于各种任务，从内容生成（content generation）和问题求解（problem solving），到深度研究（deep research）和任务管理（task management）。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">我们还将 Gemini CLI 与 Google 的 AI 编程助手（AI coding assistant）<a href="https://codeassist.google/">Gemini Code Assist</a> 集成，让所有开发者——无论使用免费、Standard 还是 Enterprise Code Assist 方案——都能在 VS Code 和 Gemini CLI 中，以提示词驱动（prompt-driven）、AI 优先（AI-first）的方式编程。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<img alt="开发者、构建者和创作者可以通过 Gemini CLI，将 Gemini 2.5 Pro 的强大能力直接带入自己的终端（terminal）" loading="lazy" src="media/0a1bf944088f66a99da64374.gif">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-12">为个人开发者提供无可比拟的使用额度</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-13">要免费使用 Gemini CLI，只需用个人 Google 账号登录，即可获得免费的 Gemini Code Assist 许可（license）。这份免费许可让你能够使用 Gemini 2.5 Pro，以及它高达 100 万个词元（token）的上下文窗口（context window）。为确保你在此次预览期间即便会达到使用上限，也只是极少发生，我们提供了业内最大的使用额度：每分钟 60 次模型请求（model requests），每天 1,000 次请求，均免费。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">如果你是需要同时运行多个智能体（agent）的专业开发者，或者你更希望使用特定模型，可以使用 <a href="https://aistudio.google.com/apikey">Google AI Studio</a> 或 <a href="https://console.cloud.google.com/vertex-ai/studio/multimodal">Vertex AI</a> 密钥（key），按用量计费（usage-based billing）；也可以获取 Gemini Code Assist Standard 或 Enterprise 许可（license）。</span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-15">Gemini CLI 提供业内最大的使用额度：每分钟 60 次模型请求（model requests），每天 1,000 次模型请求，均免费</span></p></div>
+</div>
+<div>
+<img alt="Gemini CLI 信息图（infographic），说明其免费使用额度：每分钟 60 次模型请求（model requests），每天 1,000 次模型请求" loading="lazy" src="media/a78e9007cf7db6a14fbd1c84.webp">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-16">在你的命令行（command line）中使用强大的模型</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-17">Gemini CLI 现已进入预览阶段（preview），提供强大的 AI 能力，从代码理解（code understanding）、文件操作（file manipulation），到命令执行（command execution）和动态故障排查（dynamic troubleshooting）。它从根本上升级了你的命令行（command line）体验，让你能够用自然语言（natural language）编写代码、调试问题并简化工作流程（workflow）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">它的强大能力来自内置工具（built-in tools），这些工具让你能够：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-19">借助 Google Search 为提示词（prompt）提供事实依据（grounding），从而抓取网页，并为模型提供实时的外部上下文（context）</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-20">通过对模型上下文协议（Model Context Protocol，MCP）的内置支持或随附扩展（bundled extensions），拓展 Gemini CLI 的能力</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-21">自定义提示词（prompt）和指令（instructions），让 Gemini 适应你的特定需求和工作流程（workflow）</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-22">在脚本中以非交互方式（non-interactively）调用 Gemini CLI，实现任务自动化，并与现有工作流程（workflow）集成</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-23">Gemini CLI 可用于各种各样的任务，包括使用 Veo 和 Imagen 制作一段短视频，讲述一只橘猫在澳大利亚各地冒险的故事</span></p></div>
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-24">开放且可扩展（extensible）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-25">由于 Gemini CLI 完全开源（open source，Apache 2.0），开发者可以检查代码，了解它的工作原理，并核查它对安全性的影响。我们充分期待（也欢迎！）全球开发者社区通过报告缺陷、提出功能建议、持续改进安全实践以及提交代码改进，为这个项目作出贡献。请在我们的 GitHub 仓库（repo）中发布你遇到的问题，或提交你的想法。<a href="https://github.com/google-gemini/gemini-cli/blob/main/LICENSE" class="reference" title="open source (Apache 2.0)">↗</a><a href="https://github.com/google-gemini/gemini-cli/blob/main/CONTRIBUTING.md" class="reference" title="contribute to this project">↗</a><a href="http://github.com/google-gemini/gemini-cli/issues" class="reference" title="Post your issues">↗</a><a href="http://github.com/google-gemini/gemini-cli/discussions" class="reference" title="submit your ideas">↗</a></span><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-26">我们还将 Gemini CLI 设计为可扩展（extensible）的工具，以模型上下文协议（Model Context Protocol，MCP）等新兴标准、系统提示词（system prompts，通过 GEMINI.md）以及适用于个人和团队配置的设置为基础。我们知道，终端（terminal）是一片个人空间，每个人都理应有自主权，让自己的终端独一无二。</span></p><h2><span class="zh-trans" lang="zh-CN" id="reading-27">与 Gemini Code Assist 共享技术</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-28">有时，集成开发环境（integrated development environment，IDE）才是适合当前工作的工具。到了这种时候，你会希望身边有一个具备全部强大能力的 AI 智能体（agent），帮助你快速迭代、学习并克服问题。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-29"><a href="https://codeassist.google/">Gemini Code Assist</a> 是 Google 面向学生、业余爱好者和专业开发者推出的 AI 编程助手（AI coding assistant），现在与 Gemini CLI 共享同一套技术。在 VS Code 中，你可以通过智能体模式（agent mode），将任意提示词（prompt）输入聊天窗口，Code Assist 就会持续不懈地为你编写测试、修复错误、完善功能，甚至迁移代码。根据你的提示词，Code Assist 的智能体（agent）会制定一个多步骤计划（multi-step plan），在实现路径失败时自动恢复，并推荐你可能从未想到过的解决方案。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-30">Gemini Code Assist 的聊天智能体（chat agent）是一个能够执行多个步骤、开展协作的推理智能体（reasoning agent），拓展了简单命令—响应式交互（simple-command response interactions）的能力。</span></p></div>
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-31">Gemini Code Assist 的智能体模式（agent mode）通过 Insiders 渠道（<a href="https://developers.google.com/gemini-code-assist/docs/use-agentic-chat-pair-programmer#before-you-begin">Insiders channel</a>）向所有方案（免费、Standard 和 Enterprise）开放，无需额外付费。如果你还没有使用 Gemini Code Assist，不妨试一试。它的免费层级（free tier）拥有当前市场上最高的使用额度，而且不到 1 分钟就能上手。<a href="https://codeassist.google/" class="reference" title="get started">↗</a></span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-32">轻松上手</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-33">那么，你还在等什么？今天就用 Gemini CLI 升级你的终端（terminal）体验。安装 Gemini CLI，即可开始使用。你只需要一个电子邮件地址，就能在终端中几乎不受限制地使用 Gemini。<a href="http://github.com/google-gemini/gemini-cli" class="reference" title="started by installing Gemini CLI.">↗</a></span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-portal>
+<section>
+<div>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-34">在你的收件箱中接收 Google 的最新消息</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-35">订阅我们的电子通讯（newsletters），获取产品更新、活动信息、特别优惠等内容。</span></p>
+<div>
+<div>
+<uni-newsletter-form>
+</uni-newsletter-form>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">已完成。只差最后一步。</span></p>
+<p id="subscribe_success_label"><span class="zh-trans" lang="zh-CN" id="reading-37">请查看收件箱，确认你的订阅。</span></p>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">你也可以通过一个  来订阅。</span></p>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">你的信息将按照 Google 的隐私政策（privacy policy）使用。你可以随时取消订阅。<a href="https://policies.google.com/privacy" class="reference" title="Google's privacy policy.">↗</a></span><a></a></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</uni-portal>
+<div>
+<div>
+<h5>
+          Gemini CLI
+      </h5>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">今天就用 Gemini CLI 升级你的终端（terminal）体验。</span></p><span class="zh-trans" lang="zh-CN" id="reading-41">立即试用</span><uni-cta href="https://github.com/google-gemini/gemini-cli"></uni-cta></div>
+</div>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-42">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

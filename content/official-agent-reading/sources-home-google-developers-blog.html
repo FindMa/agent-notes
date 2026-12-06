@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Google 开发者博客 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-sources-home-google-developers-blog" class="back">← 专题目录</a><a href="https://developers.googleblog.com/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Google 开发者博客</span></h1>
+
+<p class="source-line">Google Developers · 栏目快照</p><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-4"><span>首页有哪些可用技术资源？<span class="map-english" lang="en">Google Developers Blog</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-4"><span>企业智能体</span><span class="map-note">认证与治理文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-4"><span>三层认证分工</span><span class="map-note">自定义UI需分别实现用户认证、连接器3LO和工具OAuth</span></a></li><li><a class="map-leaf" href="#reading-22"><span>词元滥用检测</span><span class="map-note">模拟文档审阅评估：召回率29%升至76%，精确率98%</span></a></li><li><a class="map-leaf" href="#reading-25"><span>Eclipse集成</span><span class="map-note">扩展集成原生编辑器与终端，支持后台沙盒及工作区信任控制</span></a></li></ul></li><li><a class="map-branch" href="#reading-6"><span>生成式界面</span><span class="map-note">协议与性能文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-6"><span>原生界面协议</span><span class="map-note">A2UI 1.0提供跨端渲染SDK，引入双向函数调用与安全数据绑定</span></a></li><li><a class="map-leaf" href="#reading-18"><span>紧凑推理格式</span><span class="map-note">A2UI Express编译为标准JSON，词元用量最多降至原来的1/3</span></a></li></ul></li><li><a class="map-branch" href="#reading-8"><span>应用构建</span><span class="map-note">开发与支付文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-8"><span>Android全栈</span><span class="map-note">AI Studio支持一条提示词构建、测试并发布Kotlin Android应用</span></a></li><li><a class="map-leaf" href="#reading-16"><span>地图演示密钥</span><span class="map-note">一键生成密钥，无需信用卡，可用Maps、Places、Routes及每日沙盒配额</span></a></li><li><a class="map-leaf" href="#reading-28"><span>动态支付按钮</span><span class="map-note">PayerMax集成后结账转化率提高6.3%，支付成功率提升3.8%</span></a></li></ul></li><li><a class="map-branch" href="#reading-14"><span>模型与端侧</span><span class="map-note">训练与语音文章入口</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>单控制器训练</span><span class="map-note">Pathways以全局数据流图协调加速器组，使用异步派发与中央调度</span></a></li><li><a class="map-leaf" href="#reading-12"><span>离线语音流水线</span><span class="map-note">Edge Gallery支持端侧离线ASR与TTS，并可配合端侧小语言模型</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<!-- Google Tag Manager (noscript) -->
+<!-- End Google Tag Manager (noscript) -->
+<!-- HTML -->
+<header>
+<div>
+<div>
+<a href="https://developers.google.com/">
+<img alt="Google for Developers" loading="lazy" src="media/6b94fe67ea24ccf4002ebda3.svg">
+</a>
+</div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</header>
+<div>
+</div>
+<div></div>
+<div>
+<section>
+<div>
+<img alt="主视觉区（Hero Section）背景网格图像" loading="lazy" src="media/55fe6f1bd7821c00b557f8f5.png">
+</div>
+<div>
+<div>
+<div>
+<div aria-label="精选文章" id="glue-carousel-hero">
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">精选文章</span></p>
+<!-- Previous -->
+<!-- Next -->
+<!-- LIST -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/how-to-handle-user-connector-and-agent-auth-in-gemini-enterprise-with-a-custom-ui/">
+<div>
+<picture>
+<img alt="如何在使用自定义用户界面（UI）的 Gemini Enterprise 中处理用户、连接器（connector）和智能体（agent）的身份验证（auth）" loading="lazy" src="media/5f9393fa6be80d59212417a2.png">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3">如何在使用自定义用户界面（UI）的 Gemini Enterprise 中处理用户、连接器（connector）和智能体（agent）的身份验证（auth）</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-4">在 Gemini Enterprise 的 :streamAssist API 之上构建自定义企业用户界面（UI）时，开发者必须手动实现 3 个核心身份验证（authentication）层。这些层包括：通过 Google Identity 或 Workforce/Workload Identity Federation 对用户或工作负载（workloads）进行身份验证；通过 Keystore 管理联合连接器（Federated Connectors）的第三方三方授权 OAuth（3-legged OAuth，3LO）；以及使用 Vertex AI Agent Engine 和 GCP Auth Manager，为自定义 ADK 智能体（agent）配置按需、针对各工具的 OAuth。</span></p>
+</div>
+</div>
+</a>
+<a href="google-a2ui-1-0-build-delightful-fast-reliable-agentic-experiences-google-develope.html">
+<div>
+<picture>
+<img alt="A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验" loading="lazy" src="media/41223de1bc3108a3d4d3f92d.jpg">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-5">A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-6">A2UI 1.0 是一种用于生成式用户界面（generative UI）的开放协议（open protocol），使 AI 智能体（agent）能够在 Web、移动和桌面应用中渲染交互式原生界面（native screens）。开发者可以使用开源渲染器 SDK（renderer SDKs），包括 React、Angular、Lit、Flutter、SwiftUI 和 Jetpack Compose，并搭配适用于 Python、TypeScript 和 Dart 的智能体 SDK。此次发布引入了双向函数调用（bidirectional function calls）、可替换的推理格式（swappable inference formats）和安全数据绑定（secure data binding），帮助团队将生成式用户界面无缝集成到产品技术栈（product stacks）中。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/build-full-stack-android-apps-with-gemini-in-google-ai-studio/">
+<div>
+<picture>
+<img alt="在 Google AI Studio 中使用 Gemini 构建全栈（full-stack）Android 应用" loading="lazy" src="media/6465d154db6b1a08999a53a9.jpg">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-7">在 Google AI Studio 中使用 Gemini 构建全栈（full-stack）Android 应用</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-8">Google AI Studio 现在支持开发者仅凭一条提示词（prompt），即可构建、测试并发布全栈（full-stack）Kotlin Android 应用，配套能力包括 Cloud Firestore、Firebase Authentication、Firebase AI Logic、速度更快且支持音频的高清模拟器（HD emulator）、可视化截图调试（visual screenshot debugging），以及直接发布到个人 Google Play 库。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/gemini-hydrogen-for-robotics/">
+<div>
+<picture>
+<img alt="Gemini 4 Hydrogen：面向通用机器人技术（general purpose robotics）的更快模型" loading="lazy" src="media/5c55b440ff6c6592a4cd47d7.jpg">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-9">Gemini 4 Hydrogen：面向通用机器人技术（general purpose robotics）的更快模型</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-10">Google 的 Gemini 4 Hydrogen 将强大的空间推理（spatial reasoning）和具身推理（embodied reasoning）能力融入一个专为机器人技术（robotics）构建的快速、高效模型。为了帮助开发者将这些能力付诸实践，Google Antigravity 的全新 Robotics 插件将该平台转变为一个综合工作台，支持快速硬件启动调试（hardware bring-up）、MuJoCo 仿真（simulation）和闭环控制（closed-loop control）。借助这些工具，开发者可以使用自然语言提示词（natural language prompts），并利用 google-genai SDK 从发布首日起提供的支持，在一个下午内将刚拆箱的机械臂转变为功能完备的“现实到仿真再到现实”（real-to-sim-to-real）应用。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/on-device-speech-recognition-and-text-to-speech-in-google-ai-edge-gallery/">
+<div>
+<picture>
+<img alt="Google AI Edge Gallery 中的端侧语音识别（On-Device Speech Recognition）与文本转语音（Text-to-Speech）" loading="lazy" src="media/2304c6b4b3125ac9b8a2c777.jpg">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-11">Google AI Edge Gallery 中的端侧语音识别（On-Device Speech Recognition）与文本转语音（Text-to-Speech）</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-12">Google AI Edge Gallery 现在支持端侧（on-device）、离线的自动语音识别（Automatic Speech Recognition，ASR）和文本转语音（Text-to-Speech，TTS）能力，用于构建便于开发者开发的语音应用。开发者可以使用 ML Kit 获得经过优化的 Android 性能，也可以使用 MediaPipe Tasks 和 LiteRT 实现跨平台的开放权重模型（open-weight model）集成。这条本地处理流水线（local pipeline）将轻量级语音模型与 Gemini Nano、Gemma 4 等端侧小语言模型（small language models）无缝配合，实现实时流式转写（real-time streaming transcription）和低延迟合成（low-latency synthesis）。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/what-is-pathways-single-controller-training-for-large-models/">
+<div>
+<picture>
+<img alt="什么是 Pathways？面向大型模型的单控制器训练（Single-controller training）" loading="lazy" src="media/ee6f730810bc2b3aa3217c72.png">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-13">什么是 Pathways？面向大型模型的单控制器训练（Single-controller training）</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-14">Pathways 是一个单控制器分布式训练系统（single-controller distributed training system），旨在通过将计算表示为全局数据流图（global dataflow graph），协调多个加速器组（accelerator groups）之间的大规模模型训练。与 DDP 和 FSDP 等依赖同步集合通信（synchronous collectives）的传统单程序多数据（SPMD）模型不同，Pathways 使用异步派发（asynchronous dispatch）和中央调度器（central scheduler），以最大限度提高硬件利用率，并防止复杂工作负载（workloads）中的死锁（deadlocks）。通过使用虚拟设备（virtual devices）将模型定义与物理硬件解耦（decoupling），开发者可以高效扩展复杂的训练架构，并无缝处理强化学习后训练（reinforcement learning post-training）等动态工作负载。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/from-prompt-to-app-build-with-google-maps-in-ai-studio/">
+<div>
+<picture>
+<img alt="从提示词（prompt）到应用：在 AI Studio 中使用 Google Maps 构建应用" loading="lazy" src="media/d0e40bbfe290e2698fa2d1e0.png">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-15">从提示词（prompt）到应用：在 AI Studio 中使用 Google Maps 构建应用</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-16">开发者现在可以使用现实世界的地理空间概念（geospatial concepts）向 Gemini 提供提示词（prompt），直接在 Google AI Studio 中构建由 Google Maps Platform 提供支持的应用。此次集成通过提供一键即时生成的演示密钥（demo keys），消除了传统配置过程中的障碍，无需跳转到 Cloud Console，也无需提供信用卡。借助这一配置，开发者可以立即访问 Maps、Places 和 Routes 等核心 API，并获得每日沙盒配额（sandbox quotas）支持，顺畅开展原型开发（prototyping）。</span></p>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/fast-reliable-a2ui/">
+<div>
+<picture>
+<img alt="快速、可靠的 A2UI，支持可替换的推理格式（swappable inference formats）" loading="lazy" src="media/3f774ab3d00979c1fe684ce9.png">
+</picture>
+<div><span class="zh-trans" lang="zh-CN" id="reading-17">快速、可靠的 A2UI，支持可替换的推理格式（swappable inference formats）</span><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-18">A2UI 现在支持可替换的推理格式（swappable inference formats），并推出 A2UI Express。它通过智能体（agent）SDK 将紧凑的 Python 风格语法编译为标准 A2UI JSON，使词元（tokens）用量最多降至原来的 1/3，并降低延迟（latency）。开发者还可以借助 TypeSafe 的 Jev 系统决策模型（system-decision models）进行受控生成（controlled generation），在较小模型以流式方式输出文本的同时，以不到 300 ms 的时间渲染结构已知的界面（known-shape screens）。这些更新无需更改前端渲染器（frontend renderers）或组件目录（component catalogs），为使用 Python、TypeScript 和 Dart 开发生成式用户界面（generative UI）提供了灵活的性能调节手段。</span></p>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择要显示的幻灯片"></div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">最新博客文章</span></p>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-20">2026 年 12 月 3 日 / Gemini</span></div><span class="zh-trans" lang="zh-CN" id="reading-21"><a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</a></span><a><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-22">本文介绍智能体异常检测（Agent Anomaly Detection）中的词元滥用检测器（Token Misuse detector），该检测器旨在识别失控的 AI 智能体（agent）造成的词元（token）浪费，同时避免将合理使用的高强度用户（power users）标记为异常。文章详细说明了 3 种常见的滥用模式：词元用量激增（token spikes）、递归元摘要（recursive meta-summaries）和无限循环（infinite loops），并解释了一个结合统计分析与大语言模型（LLM）分析的两阶段流水线（two-stage pipeline）如何区分意图与词元总用量。在模拟文档审阅流量上的评估表明，召回率（recall）从 29% 提升至 76%，精确率（precision）达到 98%，且在高负载、正常使用的工作流中没有出现误报（false positives）。</span></p>
+</a>
+</div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-23">2026 年 12 月 3 日</span></div><span class="zh-trans" lang="zh-CN" id="reading-24"><a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</a></span><a><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-25">Google Antigravity 现已上线 Eclipse Marketplace，将由 Gemini 驱动的自主 AI 智能体（agent）直接带入企业 Eclipse 工作区（workspace）。该扩展与 Compare 编辑器和终端命令缓冲区（terminal command buffers）等 Eclipse 原生功能集成，支持 Java、C/C++ 和云端后端工作流（cloud backend workflows）。开发者可以使用智能体的智能编排（intelligent agent orchestration）和后台沙盒（background sandboxes），同时维持严格的工作区信任控制（workspace trust controls），并保护尚未提交的更改（uncommitted changes）。</span></p>
+</a>
+</div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-26">2026 年 12 月 2 日 / 支付（Pay）/ Google Pay</span></div><span class="zh-trans" lang="zh-CN" id="reading-27"><a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">PayerMax 如何借助动态 Google Pay 按钮（dynamic Google Pay button），将结账转化率（checkout conversion）提升 6.3%，将支付成功率（Payment Success Rate）提升 3.8%</a></span><a><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-28">PayerMax 通过集成 Google Pay 的动态按钮 API（dynamic button API），使结账转化率（checkout conversion）提高了 6.3%，支付成功率（Payment Success Rate）提升了 3.8%。该组件会自动处理已保存卡片的预览、本地化（localization）和 Material 3 主题设置（theming），无需再手动维护静态图像资源（static image assets）和翻译文件。开发者可以在 Android 上使用 Jetpack Compose，或在 Web 上通过开源封装（open-source wrappers），顺畅实现这一功能。</span></p>
+</a>
+</div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</div>
+<section>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-29">人工智能（AI）</span><span></span></h3><span class="zh-trans" lang="zh-CN" id="reading-30"><a href="https://developers.googleblog.com/search/?technology_categories=AI">查看文章</a></span><a></a></div>
+<div>
+<!-- Previous -->
+<!-- Next -->
+<!-- LIST -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-31">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></h4>
+<img alt="antigravity-eclipse-hero-light-divider-1600x900" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-32">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></h4>
+<img alt="header_draft_1600x900" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</a>
+<a href="https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-2-pursuing-peak-performance/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-33">Ironwood 上的混合专家模型（MoE）训练基准测试（Benchmarking），第 2 部分：追求峰值性能</span></h4>
+<img alt="第 2 部分页首图" loading="lazy" src="media/ff15586b2bd339f4766f7dbf.jpg">
+</a>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-34">PayerMax 如何将结账转化率（checkout conversion）提高 6.3%，并将支付成功率（Payment Success Rate）提升 3.8%，借助……</span></h4>
+<img alt="Gemini_Generated_Image_77ppvq77ppvq77pp" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</a>
+<a href="https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-35">Ironwood 上的混合专家模型（MoE）训练基准测试（Benchmarking），第 1 部分：扩展至 8K 块芯片</span></h4>
+<img alt="Ironwood 页首横幅" loading="lazy" src="media/633a1cbd79415da4a77c1e76.jpg">
+</a>
+<a href="https://developers.googleblog.com/from-files-to-cited-answers-in-one-api-call-managed-ingestion-and-searchdocuments-in-agent-retrieval/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-36">一次 API 调用，从文件到附有引用的答案：托管内容摄取（Managed Ingestion）与 SearchDocuments……</span></h4>
+<img alt="header_en_1600x900" loading="lazy" src="media/04b2d1965ab203926d5887ed.jpg">
+</a>
+<a href="https://developers.googleblog.com/did-the-user-ask-for-this-securing-ai-agents-against-intent-hijacking-with-semantic-governance-policies/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-37">用户要求这样做了吗？借助 Semanti… 保护 AI 智能体（agent），抵御意图劫持（intent hijacking）</span></h4>
+<img alt="intent-hijacking-header-fullname-blue" loading="lazy" src="media/c5e32b46b953f3c594b1ec42.png">
+</a>
+<a href="https://developers.googleblog.com/agent-anomaly-detection-safeguarding-agents-across-other-clouds/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-38">智能体异常检测（Agent Anomaly Detection）：为其他云平台上的智能体（agent）提供保护</span></h4>
+<img alt="00-hero-banner" loading="lazy" src="media/1dfeeddad94485c56ced33f0.png">
+</a>
+<a href="https://developers.googleblog.com/check-what-your-ai-agents-do-before-they-do-it-with-semantic-governance-policies/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-39">使用语义治理策略（Semantic governance policies），在 AI 智能体（agent）执行操作前检查其将要执行的操作</span></h4>
+<img alt="语义治理策略（Semantic governance policies）检查 3 项拟执行的智能体（agent）操作：允许发送 1 封电子邮件，拒绝另外 2 项操作" loading="lazy" src="media/f56e6cb56b932d7123ae1090.png">
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择要显示的幻灯片"></div>
+</div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-40"><a href="https://developers.googleblog.com/search/?technology_categories=AI">查看文章</a></span><a></a></div>
+</div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-41">移动端（Mobile）</span><span></span></h3><span class="zh-trans" lang="zh-CN" id="reading-42"><a href="https://developers.googleblog.com/search/?technology_categories=Mobile">查看文章</a></span><a></a></div>
+<div>
+<!-- Previous -->
+<!-- Next -->
+<!-- LIST -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-43">PayerMax 如何将结账转化率（checkout conversion）提高 6.3%，并将支付成功率（Payment Success Rate）提升 3.8%，借助……</span></h4>
+<img alt="Gemini_Generated_Image_77ppvq77ppvq77pp" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</a>
+<a href="https://developers.googleblog.com/accelerating-development-for-massive-git-repositories/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-44">加快大型 Git 仓库（Git repositories）的开发</span></h4>
+<img alt="ABFS-Header-Meta" loading="lazy" src="media/b6d52b9faf89d16e7b94f831.png">
+</a>
+<a href="google-a2ui-1-0-build-delightful-fast-reliable-agentic-experiences-google-develope.html">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-45">A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验</span></h4>
+<img alt="Gemini_Generated_Image_iu9r44iu9r44iu9r" loading="lazy" src="media/2ce4c4fb7b6a296e6efc950c.jpg">
+</a>
+<a href="https://developers.googleblog.com/on-device-speech-recognition-and-text-to-speech-in-google-ai-edge-gallery/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-46">Google AI Edge Gallery 中的端侧语音识别（On-Device Speech Recognition）与文本转语音（Text-to-Speech）</span></h4>
+<img alt="Gemini_Generated_Image_yd9gceyd9gceyd9g" loading="lazy" src="media/3799cfe0ca9ed55b8fd02198.jpg">
+</a>
+<a href="https://developers.googleblog.com/from-prompt-to-app-build-with-google-maps-in-ai-studio/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-47">从提示词（prompt）到应用：在 AI Studio 中使用 Google Maps 构建应用</span></h4>
+<img alt="博客页首图" loading="lazy" src="media/f95847063a92c9dd14b7567b.png">
+</a>
+<a href="https://developers.googleblog.com/build-generative-ui-apps-with-a2ui-copilotkit-agents/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-48">使用 A2UI 和 CopilotKit 智能体（agent）构建生成式用户界面（Generative UI）应用</span></h4>
+<img alt="不带标题的封面" loading="lazy" src="media/cbe3b7a8b77207dfffff581c.png">
+</a>
+<a href="https://developers.googleblog.com/smaller-apps-and-faster-gpu-inference-with-litert-in-google-play-services/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-49">借助 Google Play services 中的 LiteRT，减小应用体积并加快 GPU 推理（inference）</span></h4>
+<img alt="Gemini_Generated_Image_aumrhbaumrhbaumr" loading="lazy" src="media/f4b4f172453a500f9d82c651.jpg">
+</a>
+<a href="https://developers.googleblog.com/building-conversational-commerce-with-multi-agent-swarms-on-gcp-a-working-prototype/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-50">在 GCP 上使用多智能体（agent）群（Multi-Agent Swarms）构建对话式商务（Conversational Commerce）：一个可运行的原型</span></h4>
+<img alt="cui_banner_light_1600x900_1791294579141" loading="lazy" src="media/6a03e3fddf992e2ca5b612c3.jpg">
+</a>
+<a href="https://developers.googleblog.com/fast-reliable-a2ui/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-51">快速、可靠的 A2UI，支持可替换的推理格式（swappable inference formats）</span></h4>
+<img alt="00-header-1600x900 (1)" loading="lazy" src="media/246be8286e7e36061d8c94fa.png">
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择要显示的幻灯片"></div>
+</div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-52"><a href="https://developers.googleblog.com/search/?technology_categories=Mobile">查看文章</a></span><a></a></div>
+</div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-53">网页（Web）</span><span></span></h3><span class="zh-trans" lang="zh-CN" id="reading-54"><a href="https://developers.googleblog.com/search/?technology_categories=Web">查看文章</a></span><a></a></div>
+<div>
+<!-- Previous -->
+<!-- Next -->
+<!-- LIST -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/how-payermax-lifted-checkout-conversion-by-63-and-payment-success-rate-by-38-with-the-dynamic-google-pay-button/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-55">PayerMax 如何将结账转化率（checkout conversion）提高 6.3%，并将支付成功率（Payment Success Rate）提升 3.8%，借助……</span></h4>
+<img alt="Gemini_Generated_Image_77ppvq77ppvq77pp" loading="lazy" src="media/729a4a62903937e062793fa3.jpg">
+</a>
+<a href="https://developers.googleblog.com/build-full-stack-android-apps-with-gemini-in-google-ai-studio/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-56">在 Google AI Studio 中使用 Gemini 构建全栈（full-stack）Android 应用</span></h4>
+<img alt="Gemini_Generated_Image_41reuz41reuz41re" loading="lazy" src="media/590395013ea6df1133313f63.jpg">
+</a>
+<a href="google-a2ui-1-0-build-delightful-fast-reliable-agentic-experiences-google-develope.html">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-57">A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验</span></h4>
+<img alt="Gemini_Generated_Image_iu9r44iu9r44iu9r" loading="lazy" src="media/2ce4c4fb7b6a296e6efc950c.jpg">
+</a>
+<a href="https://developers.googleblog.com/on-device-speech-recognition-and-text-to-speech-in-google-ai-edge-gallery/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-58">Google AI Edge Gallery 中的端侧语音识别（On-Device Speech Recognition）与文本转语音（Text-to-Speech）</span></h4>
+<img alt="Gemini_Generated_Image_yd9gceyd9gceyd9g" loading="lazy" src="media/3799cfe0ca9ed55b8fd02198.jpg">
+</a>
+<a href="https://developers.googleblog.com/from-prompt-to-app-build-with-google-maps-in-ai-studio/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-59">从提示词（prompt）到应用：在 AI Studio 中使用 Google Maps 构建应用</span></h4>
+<img alt="博客页首图" loading="lazy" src="media/f95847063a92c9dd14b7567b.png">
+</a>
+<a href="https://developers.googleblog.com/build-generative-ui-apps-with-a2ui-copilotkit-agents/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-60">使用 A2UI 和 CopilotKit 智能体（agent）构建生成式用户界面（Generative UI）应用</span></h4>
+<img alt="不带标题的封面" loading="lazy" src="media/cbe3b7a8b77207dfffff581c.png">
+</a>
+<a href="https://developers.googleblog.com/building-conversational-commerce-with-multi-agent-swarms-on-gcp-a-working-prototype/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-61">在 GCP 上使用多智能体（agent）群（Multi-Agent Swarms）构建对话式商务（Conversational Commerce）：一个可运行的原型</span></h4>
+<img alt="cui_banner_light_1600x900_1791294579141" loading="lazy" src="media/6a03e3fddf992e2ca5b612c3.jpg">
+</a>
+<a href="https://developers.googleblog.com/fast-reliable-a2ui/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-62">快速、可靠的 A2UI，支持可替换的推理格式（swappable inference formats）</span></h4>
+<img alt="00-header-1600x900 (1)" loading="lazy" src="media/246be8286e7e36061d8c94fa.png">
+</a>
+<a href="https://developers.googleblog.com/preview-edit-and-collaborate-on-markdown-md-files-natively-in-google-docs-and-drive/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-63">在 Google Docs 和……中原生预览、编辑 Markdown（markdown）文件（.md），并协作处理这些文件</span></h4>
+<img alt="图像 (11)" loading="lazy" src="media/b8d3598f10362e12711acc45.png">
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择要显示的幻灯片"></div>
+</div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-64"><a href="https://developers.googleblog.com/search/?technology_categories=Web">查看文章</a></span><a></a></div>
+</div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-65">云（Cloud）</span><span></span></h3><span class="zh-trans" lang="zh-CN" id="reading-66"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">查看文章</a></span><a></a></div>
+<div>
+<!-- Previous -->
+<!-- Next -->
+<!-- LIST -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-67">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></h4>
+<img alt="antigravity-eclipse-hero-light-divider-1600x900" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</a>
+<a href="https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-2-pursuing-peak-performance/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-68">Ironwood 上的混合专家模型（MoE）训练基准测试（Benchmarking），第 2 部分：追求峰值性能</span></h4>
+<img alt="第 2 部分页首图" loading="lazy" src="media/ff15586b2bd339f4766f7dbf.jpg">
+</a>
+<a href="https://developers.googleblog.com/benchmarking-moe-training-on-ironwood-part-1-scaling-to-8k-chips/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-69">Ironwood 上的混合专家模型（MoE）训练基准测试（Benchmarking），第 1 部分：扩展至 8K 块芯片</span></h4>
+<img alt="Ironwood 页首横幅" loading="lazy" src="media/633a1cbd79415da4a77c1e76.jpg">
+</a>
+<a href="https://developers.googleblog.com/did-the-user-ask-for-this-securing-ai-agents-against-intent-hijacking-with-semantic-governance-policies/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-70">用户要求这样做了吗？借助 Semanti… 保护 AI 智能体（agent），抵御意图劫持（intent hijacking）</span></h4>
+<img alt="intent-hijacking-header-fullname-blue" loading="lazy" src="media/c5e32b46b953f3c594b1ec42.png">
+</a>
+<a href="https://developers.googleblog.com/agent-anomaly-detection-safeguarding-agents-across-other-clouds/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-71">智能体异常检测（Agent Anomaly Detection）：为其他云平台上的智能体（agent）提供保护</span></h4>
+<img alt="00-hero-banner" loading="lazy" src="media/1dfeeddad94485c56ced33f0.png">
+</a>
+<a href="https://developers.googleblog.com/check-what-your-ai-agents-do-before-they-do-it-with-semantic-governance-policies/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-72">使用语义治理策略（Semantic governance policies），在 AI 智能体（agent）执行操作前检查其将要执行的操作</span></h4>
+<img alt="语义治理策略（Semantic governance policies）检查 3 项拟执行的智能体（agent）操作：允许发送 1 封电子邮件，拒绝另外 2 项操作" loading="lazy" src="media/f56e6cb56b932d7123ae1090.png">
+</a>
+<a href="https://developers.googleblog.com/how-to-handle-user-connector-and-agent-auth-in-gemini-enterprise-with-a-custom-ui/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-73">如何在使用自定义用户界面（UI）的 Gemini Enterprise 中处理用户、连接器（connector）和智能体（agent）的身份验证（auth）</span></h4>
+<img alt="meta-image-1600x900" loading="lazy" src="media/95776146994e449e1f9edf8d.png">
+</a>
+<a href="https://developers.googleblog.com/how-to-securely-connect-internal-cloud-run-mcp-servers-to-gemini-enterprise/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-74">如何将内部 Cloud Run MCP 服务器安全地连接到 Gemini Enterprise</span></h4>
+<img alt="header_image_1600x900" loading="lazy" src="media/c15bc585ca7547d450d2e797.png">
+</a>
+<a href="https://developers.googleblog.com/distributed-llm-training-across-metros-streaming-diloco-in-maxtext/">
+<h4><span class="zh-trans" lang="zh-CN" id="reading-75">跨都市区域的分布式大语言模型训练（Distributed LLM Training）：在 MaxText 中使用流式 DiLoCo（Streaming DiLoCo）</span></h4>
+<img alt="dilco 页眉" loading="lazy" src="media/105b7bd33abe3153ae5b48a6.jpg">
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择要显示的幻灯片"></div>
+</div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-76"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">查看文章</a></span><a></a></div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-77">关注 Google for Developers</span><span></span></div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-78">订阅，加入富有创造力的开发者社区，了解 Google 技术的最新动态。</span></p><span class="zh-trans" lang="zh-CN" id="reading-79"><a href="https://goo.gle/developers">了解更多</a></span><a></a></div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-80">关注我们，探索开发者资源、社区活动和鼓舞人心的故事。</span></p><span class="zh-trans" lang="zh-CN" id="reading-81"><a href="https://goo.gle/googlefordevs">了解更多</a></span><a></a></div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-82">加入富有创造力的开发者社区，学习如何使用最新技术。</span></p><span class="zh-trans" lang="zh-CN" id="reading-83"><a href="https://goo.gle/gdevs-li">了解更多</a></span><a></a></div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-84">订阅 Google for Developers 新闻。您的信息将依照 Google 的隐私政策使用。</span></p><span class="zh-trans" lang="zh-CN" id="reading-85"><a href="https://developers.google.com/newsletter/subscribe">订阅</a></span><a></a></div>
+</div>
+</div>
+</section>
+<section>
+</section>
+<div>
+</div>
+<div>
+<div>
+</div>
+</div>
+
+</article></main></body></html>

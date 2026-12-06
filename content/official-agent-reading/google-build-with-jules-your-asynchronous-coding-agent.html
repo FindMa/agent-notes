@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>与 Jules 一起构建软件：你的异步编程智能体（asynchronous coding agent） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-build-with-jules-your-asynchronous-coding-agent" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/google-labs/jules/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">与 Jules 一起构建软件：你的异步编程智能体（asynchronous coding agent）</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-9"><span>如何用Jules后台改代码并掌控？<span class="map-english" lang="en">Jules</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-9"><span>仓库与执行环境</span><span class="map-note">代码如何交给智能体</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-9"><span>克隆至云端虚拟机</span><span class="map-note">将现有代码库克隆到安全的Google Cloud虚拟机。</span></a></li><li><a class="map-leaf" href="#reading-22"><span>融入GitHub流程</span><span class="map-note">直接集成现有GitHub工作流程，无需额外设置。</span></a></li><li><a class="map-leaf" href="#reading-17"><span>模型与云端协作</span><span class="map-note">使用Gemini 2.5 Pro，结合云端虚拟机处理多文件更改。</span></a></li></ul></li><li><a class="map-branch" href="#reading-15"><span>后台与并发运行</span><span class="map-note">多项任务如何推进</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>异步完成后看差异</span><span class="map-note">后台工作，完成后展示计划、推理及更改差异。</span></a></li><li><a class="map-leaf" href="#reading-20"><span>多个请求并发执行</span><span class="map-note">任务在云端虚拟机运行，可同时处理多个请求。</span></a></li></ul></li><li><a class="map-branch" href="#reading-21"><span>计划与人工引导</span><span class="map-note">何时查看和调整计划</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-21"><span>更改前展示计划</span><span class="map-note">进行更改之前，先展示计划和推理过程。</span></a></li><li><a class="map-leaf" href="#reading-23"><span>全程可修改计划</span><span class="map-note">执行前、执行中和执行后都可修改展示的计划。</span></a></li></ul></li><li><a class="map-branch" href="#reading-15"><span>隐私与使用边界</span><span class="map-note">数据隔离及测试限制</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-15"><span>私有代码不训练</span><span class="map-note">不使用私有代码训练，数据隔离在执行环境内。</span></a></li><li><a class="map-leaf" href="#reading-7"><span>公开测试开放范围</span><span class="map-note">无需候补名单，在Gemini模型可用地区开放。</span></a></li><li><a class="map-leaf" href="#reading-30"><span>免费但有用量限制</span><span class="map-note">公开测试免费且有限额，预计测试后推出定价。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2025 年 5 月 20 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">我们的自主编程智能体（autonomous coding agent）Jules 现已进入公开测试（public beta）阶段。</span></p>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p>Kathy Korevec</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">Google Labs 产品管理总监（Director, Product Management）</span></p>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-5">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<uni-video-player aria-label="以类似代码的风格呈现的 Jules 字样，带有电子游戏的视觉风格">
+</uni-video-player>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<!--article text-->
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-6">去年 12 月，我们在 Google Labs 推出了 <a href="http://jules.google/">Jules</a>，让大家初步看到真正的编程智能体（coding agent）未来可能具备怎样的能力。它不是协作助手（co-pilot），也不是代码补全助手（code-completion sidekick），而是一个自主智能体（autonomous agent）：它会阅读你的代码，理解你的意图，然后着手工作。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">今天，Jules 正式进入公开测试（public beta）阶段，向所有人开放。无需加入候补名单。在全球范围内，凡是 Gemini 模型可用的地区，都可以使用。<a href="https://ai.google.dev/gemini-api/docs/available-regions" class="reference" title="Gemini model is available">↗</a></span><i></i><a></a></p><h3><span class="zh-trans" lang="zh-CN" id="reading-8">什么是 Jules？</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-9">Jules 是一款异步（asynchronous）、具备智能体能力（agentic）的编程助手，可直接与你现有的代码仓库（repositories）集成。它会将你的代码库（codebase）克隆（clones）到安全的 Google Cloud 虚拟机（virtual machine，VM）中，理解项目的完整上下文（context），并执行以下任务：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-10">编写测试（tests）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-11">开发新功能（features）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-12">提供音频变更日志（audio changelogs）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-13">修复程序缺陷（bugs）</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-14">升级依赖项版本（dependency versions）</span></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-15">Jules 以异步（asynchronous）方式运行，在后台工作的同时，让你可以专注于其他任务。完成后，它会展示自己的计划、推理过程（reasoning），以及所做更改的差异（diff）。Jules 默认保护隐私，不会使用你的私有代码进行训练，而且你的数据始终隔离在执行环境（execution environment）内。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-16">Jules 更新代码库（codebase），使其使用新版本的 Node.js</span></p></div>
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-17">我们正处于一个转折点：智能体式开发（agentic development）正在从原型（prototype）走向产品，并迅速成为软件构建方式的核心。Jules 使用 Gemini 2.5 Pro，因此能够运用当今最先进的编程推理（coding reasoning）能力之一。结合其云端虚拟机（cloud VM）系统，它能够快速、精准地处理复杂的多文件更改（multi-file changes）和并发任务（concurrent tasks）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-18">下面来看看 Jules 能为你带来什么：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-19">处理真实代码库（codebases）：Jules 不需要沙箱（sandbox）。它会利用你现有项目的完整上下文（context），对更改进行智能推理。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-20">并行执行（parallel execution）：任务在云端虚拟机（cloud VM）内运行，支持并发执行（concurrent execution）。它可以同时处理多个请求。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-21">可见的工作流程（workflow）：Jules 会在进行更改之前，向你展示它的计划和推理过程（reasoning）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-22">GitHub 集成（integration）：Jules 直接融入你现有的 GitHub 工作流程（workflow），在你平时工作的地方开展工作。无需切换上下文（context-switching），也无需额外设置。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-23">用户可引导性（user steerability）：你可以在执行之前、期间和之后修改它展示的计划，保持对代码的掌控。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-24">音频摘要（audio summaries）：Jules 可为近期提交（commits）提供音频变更日志（audio changelog），将项目历史转化为一份包含上下文信息、可供收听的变更日志。</span><b></b></li></ul></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-media-carousel>
+<uni-media-carousel-viewport>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="设置你的开发环境（dev environment）" loading="lazy" src="media/bc218d0a3adb5a7cfd766a57.webp">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-25">设置你的开发环境（dev environment）</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="连接到 Github 并创建分支（branch）" loading="lazy" src="media/942c232a636d00540957ee46.webp">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-26">连接到 Github 并创建分支（branch）</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="通过提示（prompt）提出任务，并批准 Jules 的计划" loading="lazy" src="media/5f00b3a3c5a4925e7bf80735.webp">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-27">通过提示（prompt）提出任务，并批准 Jules 的计划</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="在 Jules 执行任务时提供反馈" loading="lazy" src="media/db67bfc6757e2f8c003a8b11.webp">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-28">在 Jules 执行任务时提供反馈</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+<uni-media-carousel-slide>
+<div>
+<uni-media>
+<div>
+<img alt="在面板（panel）中管理你的所有 Jules 任务" loading="lazy" src="media/25cbf41dae03f288a86cad53.webp">
+</div>
+</uni-media>
+</div>
+<div>
+<div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-29">在面板（panel）中管理你的所有 Jules 任务</span></p></div>
+</div>
+</div>
+</div>
+</uni-media-carousel-slide>
+</uni-media-carousel-viewport>
+<div>
+<div>
+<uni-carousel-controls></uni-carousel-controls>
+</div>
+</div>
+</uni-media-carousel>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-30">在此次公开测试（public beta）阶段，使用 Jules 免费，但仍有用量限制。详情可在此处查看。我们预计，随着平台逐渐成熟，将在此次测试结束后推出定价。<a href="https://jules-documentation.web.app/" class="reference" title="here">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-31">开始使用 Jules，并探索相关文档（<a href="https://jules.google/docs">documentation</a>）。<a href="http://jules.google/" class="reference" title="Get started with Jules">↗</a></span><a></a><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-related-content-tout title="I/O 2025">
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-32">专题合集（Collection）</span></p>
+<h2 id="tout-title">
+          I/O 2025
+        </h2>
+<div><span class="zh-trans" lang="zh-CN" id="reading-33">我们正在开展前沿研究，打造最能提供帮助、更加智能、具备更强智能体能力（agentic）且更加个性化的人工智能（AI）。</span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-34">查看更多</span><uni-cta aria-label="查看更多" href="https://blog.google/innovation-and-ai/technology/developers-tools/google-io-2025-collection/"></uni-cta></div>
+</div>
+<div>
+<img alt="白色网格背景上，以鲜艳渐变色呈现的风格化 3D 文字“IO25”。" loading="lazy" src="media/1d245448045e4303e283a19d.webp">
+</div>
+</div>
+</uni-related-content-tout>
+</section>
+<uni-portal>
+<section>
+<div>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-35">在你的收件箱中接收 Google 的最新消息</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">订阅我们的电子通讯（newsletters），获取产品更新、活动信息、特别优惠等内容。</span></p>
+<div>
+<div>
+<uni-newsletter-form>
+</uni-newsletter-form>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-37">已完成。只差最后一步。</span></p>
+<p id="subscribe_success_label"><span class="zh-trans" lang="zh-CN" id="reading-38">请查看收件箱，确认你的订阅。</span></p>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-39">你也可以通过一个  来订阅。</span></p>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">你的信息将按照 Google 的隐私政策（privacy policy）使用。你可以随时取消订阅。<a href="https://policies.google.com/privacy" class="reference" title="Google's privacy policy.">↗</a></span><a></a></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</uni-portal>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-41">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

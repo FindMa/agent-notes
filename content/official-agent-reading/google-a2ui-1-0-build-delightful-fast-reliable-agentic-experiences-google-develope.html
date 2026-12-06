@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验 — Google Developers Blog · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-a2ui-1-0-build-delightful-fast-reliable-agentic-experiences-google-develope" class="back">← 专题目录</a><a href="https://developers.googleblog.com/a2ui-10-build-delightful-fast-reliable-agentic-experiences/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title">A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验 — Google Developers Blog</h1><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-8"><span>A2UI如何生成可靠原生界面？<span class="map-english" lang="en">A2UI 1.0</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-8"><span>生成与渲染分工</span><span class="map-note">模型描述，应用绘制</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-8"><span>原生组件绘制</span><span class="map-note">智能体描述显示内容，应用接收消息并用原生组件渲染。</span></a></li><li><a class="map-leaf" href="#reading-11"><span>限定设计系统</span><span class="map-note">智能体只能放置和配置应用注册的组件。</span></a></li><li><a class="map-leaf" href="#reading-12"><span>服务端绑定数据</span><span class="map-note">服务端绑定数据及子组件，敏感值不传模型，界面流式呈现。</span></a></li></ul></li><li><a class="map-branch" href="#reading-24"><span>稳定协议与生成</span><span class="map-note">补齐交互与集成机制</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-24"><span>双向函数调用</span><span class="map-note">1.0新增双向函数调用，让航班或预订选择器即时查可用性。</span></a></li><li><a class="map-leaf" href="#reading-26"><span>SDK辅助生成</span><span class="map-note">智能体SDK生成技能、转换消息并纠错；Python宏支持组件展开。</span></a></li><li><a class="map-leaf" href="#reading-34"><span>决策模型选组件</span><span class="map-note">Lynx试验场中，Jev选择组件及值，SDK据此构建界面。</span></a></li></ul></li><li><a class="map-branch" href="#reading-20"><span>跨平台接入边界</span><span class="map-note">复用视图，核对版本</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-20"><span>框架职责划分</span><span class="map-note">开发者构建智能体并选平台；A2UI提供视图协议、组件组合及渲染器。</span></a></li><li><a class="map-leaf" href="#reading-25"><span>渲染器覆盖范围</span><span class="map-note">Web与Flutter渲染器可运行于MCP Apps；原生移动渲染器仍为0.9.1。</span></a></li><li><a class="map-leaf" href="#reading-33"><span>Lynx版本适配</span><span class="map-note">Lynx于2026年6月发布渲染器，目前支持0.9，正适配1.0。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<div class="blog-detail-container">
+<section>
+<div></div>
+</section>
+<section>
+<h1><span class="zh-trans" lang="zh-CN" id="reading-1">A2UI 1.0：构建令人愉悦、快速、可靠的智能体驱动（agentic）体验</span></h1>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">2026 年 11 月 11 日</span></div>
+</div>
+</section>
+<section>
+<section>
+<div><span class="zh-trans" lang="zh-CN" id="reading-3"><a href="https://developers.googleblog.com/search/?author=Vishal+Motwani">Vishal Motwani</a>，A2UI 产品经理（PM）</span><a></a><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-4"><a href="https://developers.googleblog.com/search/?author=Google+A2UI+Team">Google A2UI 团队</a></span><a></a></div>
+</section>
+<section>
+<ul id="social-menu">
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u={url}" title="分享到 Facebook">
+<span>Facebook</span>
+</a>
+</li>
+<li>
+<a href="https://twitter.com/intent/tweet?text={url}" title="分享到 Twitter">
+<span>Twitter</span>
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url={url}&amp;mini=true" title="分享到 LinkedIn">
+<span>LinkedIn</span>
+</a>
+</li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-5"><a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20{url}">邮件</a></span><a title="通过电子邮件发送"><span></span></a></li>
+<li>
+<a href="#reading-start" title="获取可分享的链接">
+<span></span>
+</a>
+</li>
+</ul>
+</section>
+</section>
+<section>
+<div>
+<img alt="01_cover" loading="lazy" src="media/8054cdaaa3e0fc2babea3847.png"> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">如今，用户与智能体（agent）的交互，就像终端时代（terminal era）人与计算机的交互：能力很强，且几乎所有问题都用文字回答。用户可以通过打字或说话向智能体提出任何请求，但得到的通常是满屏文字；用这种方式比较 3 款产品，或编辑并批准一份详细计划，体验并不好。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-7">今天，我们发布 A2UI 1.0，这是我们面向生成式用户界面（generative UI）的开放协议（open protocol）的首个稳定版本。它让 AI 智能体（agent）能够通过交互式界面作答，例如一张供用户确认的表单或一幅图表。开发者现在就可以使用面向 Web、Android 和 iOS 的开源渲染器 SDK（renderer SDKs），以及面向 Python、TypeScript 和 Dart 的智能体 SDK（agent SDKs）。<a href="https://www.atlassian.com/">Atlassian</a>、<a href="https://www.alation.com/">Alation</a>、<a href="http://techatbloomberg.com/">Bloomberg</a> 和 <a href="https://www.bytedance.com/">ByteDance</a> 等公司已经在使用它进行开发。</span><b></b><a></a><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-8">借助 A2UI，智能体（agent）描述要显示什么，各个应用则使用自己的原生组件（native components）绘制用户界面（UI）。应用接收 A2UI 消息，并安全地以原生速度渲染内容。无论用户是在某家公司的自有应用中访问其智能体，还是通过 Gemini 或 Claude 等承载 MCP 应用（MCP apps）的第三方 AI 助手访问，都能获得同样的低延迟、高可信度，以及完整的原生体验保真度（native fidelity）。</span></p><h2 id="why-a2ui"><span class="zh-trans" lang="zh-CN" id="reading-9">为什么选择 A2UI</span></h2><ul><li><span class="zh-trans" lang="zh-CN" id="reading-10">即时个性化。你的智能体（agent）会构建一个用户界面（UI），适应每位用户独特的需求和偏好。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-11">原生契合你的品牌。智能体（agent）只使用你的设计系统（design system）。它们只放置和配置你注册的组件（components）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-12">在生产环境（production）中快速、可靠且安全。大语言模型（LLM）通过 <a href="https://a2ui.org/concepts/inference-formats/">A2UI Express</a> 组合用户界面（UI），也可以由选择组件而非编写文本的“系统一”（system one）决策模型（decision models）来完成。A2UI 在服务器端可靠地绑定你的数据和子组件（child components），因此敏感值永远不会传给模型；应用则会在智能体（agent）工作时以流式方式逐步呈现界面。</span><b></b><a></a></li></ul><p></p><h2 id="what-developers-can-build-with-a2ui"><span class="zh-trans" lang="zh-CN" id="reading-13">开发者可以用 A2UI 构建什么</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-14">你一觉醒来，发现自己生病了。为了安排好这个早晨，你得用上 6 个应用：预约视频问诊、调整会议、告知团队、开启外出自动回复、请伴侣去学校接孩子，再点一份汤。如果改为向只用文字回答的智能体（agent）求助，你会得到一大段带编号的文字，接着还得一轮又一轮地回答“具体是哪几个？”。A2UI 不会替你安排病假这一天，但它为开发者提供了框架（framework），让他们能够构建一个可以做到这件事的智能体。这个智能体可以用一个视图（view）呈现全部 6 个应用。你只需点按两下就能修改计划，无须再来回发消息；而且，在你确认之前，任何内容都不会发送。</span></p>
+</div>
+<div>
+<video controls="" poster="media/bca281406138e28ff88bac1b.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/A2UI_1.0_sick_day_three_ways_2.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-15">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-16">同一个生病的日子，3 种处理方式。第 3 个应用展示了开发者可以使用 A2UI 构建的智能体（agent）界面类型（示意图）。</span></div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">同一份智能体（agent）输出可以适用于任何屏幕。向智能体提出“把与 Priya 的晚餐改到星期五”，它就可以用一个视图（view）作答，将你的日历、餐厅预订应用中的可订餐位，以及网约车应用中的价格并列呈现，让适合所有人的时间一目了然。开发者只需使用 A2UI 构建一次这个视图，它就能在你的手机和笔记本电脑上以原生方式渲染。</span></p>
+</div>
+<div>
+<video controls="" poster="media/2317a6ad3a1e96d7eeef774f.jpg" preload="none">
+<source src="https://storage.googleapis.com/gweb-developer-goog-blog-assets/original_videos/A2UI_1.0_dinner_every_screen.mp4"></source>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">抱歉，你的浏览器不支持播放此视频</span></p>
+</video>
+<div><span class="zh-trans" lang="zh-CN" id="reading-19">同一个请求分别以文字和 A2UI 作答，随后在笔记本电脑上呈现同一个视图（view）（示意图）。</span></div>
+</div> <div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">在这两个例子中，A2UI 都是用于简化跨平台体验构建的框架（framework）。开发者负责构建智能体（agent），并选择它要配合使用的平台。A2UI 为他们提供智能体描述各个视图（view）时使用的协议（protocol）、在一个视图中组合不同应用组件（components）的方法，以及能够在 Web、Android 和 iOS 上以原生方式绘制这些视图的渲染器（renderers）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">刚接触 A2UI？可以从 CopilotKit 开发的 A2UI Playground 入手，或查看行业示例。<a href="https://go.copilotkit.ai/a2ui-playground" class="reference" title="A2UI Playground by CopilotKit">↗</a><a href="https://a2ui.org/get-help/" class="reference" title="industry examples">↗</a></span><a></a><a></a></p>
+</div>
+<div>
+<div>
+<a href="https://www.google.com/url?q=https://go.copilotkit.ai/a2ui-playground&amp;sa=D&amp;source=docs&amp;ust=1794419044655394&amp;usg=AOvVaw2AXGlAcczdJWejsv3nzO-g">
+<img alt="屏幕截图：2026-11-04 下午 3.06.30" loading="lazy" src="media/17acbee7f199234153849dc8.png">
+</a>
+<div><span class="zh-trans" lang="zh-CN" id="reading-22">Copilotkit 开发的 A2UI Playground</span></div>
+</div>
+</div>
+<div>
+<h2 id=""><span class="zh-trans" lang="zh-CN" id="reading-23">1.0 的新变化</span></h2><ul><li><span class="zh-trans" lang="zh-CN" id="reading-24">稳定的协议（protocol）。1.0 版本新增了双向函数调用（bidirectional function calls），让航班或预订选择器（picker）能够即时检查可用情况。该协议还新增了对无障碍功能（accessibility）的支持，并提供扩展机制（extensions），用于容纳任何额外的元数据（metadata）。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-25">面向主流平台的渲染器库（renderer libraries）。开源渲染器在 Web 上通过 <a href="https://www.npmjs.com/package/@a2ui/react">React</a>、<a href="https://www.npmjs.com/package/@a2ui/angular">Angular</a> 和 <a href="https://www.npmjs.com/package/@a2ui/lit">Lit</a> 绘制 A2UI 界面；在移动端、Web 和桌面端通过 <a href="https://pub.dev/packages/a2ui_flutter">Flutter</a> 绘制；在 iOS 上通过 <a href="https://github.com/a2ui-project/a2ui/tree/main/swift/swiftui">SwiftUI</a>、在 Android 上通过 <a href="https://developer.android.com/jetpack/androidx/releases/a2ui-compose">Jetpack Compose</a> 绘制（目前为 v0.9.1，v1.0 即将推出）。Web 和 Flutter 渲染器也能在 <a href="https://modelcontextprotocol.io/extensions/apps/overview">MCP Apps</a> 内运行，因此 A2UI 界面可以出现在 <a href="https://claude.com/blog/interactive-tools-in-claude">Claude</a> 和 <a href="https://cloud.google.com/blog/topics/developers-practitioners/devs-guide-to-mcp-apps-in-gemini">Gemini</a> 等支持 MCP Apps 的 AI 助手中。</span><b></b><a></a><a></a><a></a><a></a><a></a><a></a><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-26">借助 A2UI 智能体 SDK（A2UI for Agent SDKs），快速、可靠地生成用户界面（UI）。新推出的 <a href="https://www.npmjs.com/package/@a2ui/agent">TypeScript</a> 和 <a href="https://pypi.org/project/a2ui-agent-sdk/">Dart</a> SDK 与 <a href="https://pypi.org/project/a2ui-agent-sdk/">Python</a> SDK 一起，通过生成技能（skills）、转换消息和纠正错误，简化与你的智能体运行框架（agent harness）或框架（framework）的集成。可替换的推理格式（swappable inference formats）能够降低延迟；在 Python 中，A2UI 宏（<a href="https://a2ui.org/guides/macros/">A2UI Macros</a>）还新增了以编程方式展开组件（programmatic component expansion）和数据绑定（data binding）的能力。</span><b></b><a></a><a></a><a></a><a></a></li></ul><p></p><h2 id="teams-building-with-a2ui-today"><span class="zh-trans" lang="zh-CN" id="reading-27">如今正在使用 A2UI 进行开发的团队</span></h2><h3 id="atlassian"><b>Atlassian</b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-28">Atlassian 正在将 A2UI 引入 Jira，团队可以在其中将工作项（work items）分配给 AI 智能体（agent）。当智能体需要团队补充信息才能完成某个工作项时，例如缺失的细节或一项决策，它会通过工作项中的交互式卡片（interactive card）提出请求，团队可以直接在 Jira 中回答。<a href="https://www.atlassian.com/software/jira/dev" class="reference" title="assign work items to AI agents">↗</a></span><a></a></p>
+</div>
+<div>
+<div>
+<img alt="06_atlassian_jira" loading="lazy" src="media/3c72d40ecdad9f6b1cefc181.png">
+<div><span class="zh-trans" lang="zh-CN" id="reading-29">图 1. 智能体（agent）在 Jira 工作项（work item）内请求团队补充信息。</span></div>
+</div>
+</div>
+<div>
+<h3 id="alation"><b>Alation</b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-30">Alation 智能操作系统（Alation Intelligence Operating System，AIOS）使用 A2UI 构建信息流（feeds），其中包括指标卡片（metric cards）、图表等内容。每幅图表都可以展示其背后的 SQL 查询及数据。向 Claude 请求一份关于盈利产品的信息流后，该信息流就会在对话中呈现，使用 A2UI 渲染指标卡片、图表和自定义组件（custom components）。包含相同信息的同一份信息流，也可以直接在 Alation 内查看，布局几乎完全一致。</span><br></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-31">^(“Alation 智能操作系统（Alation Intelligence Operating System，AIOS）将包含数据、图表和洞见的成果产物（artifacts）直接带到团队开展工作的地方，并清楚呈现每个数值的来源。A2UI 提供交互式用户界面（interactive UI）的基础框架，让这些成果产物给人以精心打造、量身定制的应用体验，无论是在 Alation 中使用，还是在客户已经使用的 AI 助手（AI Assistants）中使用。”)^(-) ^(GT Volpe，Alation 产品管理副总裁)</span><sup><br><br></sup><b><i><sup></sup></i></b></blockquote>
+</div>
+<div>
+<div>
+<img alt="07_alation" loading="lazy" src="media/e7219e1012f0f68d43aeae54.png">
+<div><span class="zh-trans" lang="zh-CN" id="reading-32">图 2. 同一份 Alation 信息流（feed）分别在 Claude（左）和 Alation 的 Data Products App（右）中渲染。</span></div>
+</div>
+</div>
+<div>
+<h3 id="bytedance"><b>ByteDance</b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-33">ByteDance 于 2026 年 6 月为其跨平台框架（cross-platform framework）Lynx 发布了 A2UI 渲染器（renderer）。Lynx 能让流式呈现的界面（streamed screens）保持流畅，并附带一套基于其 `lynx-ui` 库构建的默认组件（components）。在 <a href="https://lynx-stack.dev/genui/#/a2ui">Lynx GenUI Playground</a> 中，你可以观看 A2UI 消息以原生方式渲染，例如呈现为一份京都 2 日旅行规划。Lynx 目前支持 A2UI 0.9，并正在与 A2UI 团队合作适配 1.0。<a href="https://lynxjs.org/react/genui/a2ui.html" class="reference" title="released an A2UI renderer for Lynx">↗</a></span><a></a><a></a></p><blockquote><span class="zh-trans" lang="zh-CN" id="reading-34">^(“A2UI 正朝着正确的方向发展：它将模型生成界面（interface）的方式与应用渲染界面的方式分离开来。可替换的推理格式（inference formats）和宏（macros）让生成过程保持高效，甚至连大语言模型（LLMs）也可以替换为系统 1 模型（System 1 model）。在我们的试验环境（playground）中，像 Jev 这样的决策模型（decision model）会选择组件（components）及其值，而不是编写文本；随后，软件开发工具包（SDK）会构建 A2UI 界面，由 Lynx 以原生方式渲染。”)^(-) ^(Shouqun Liu) ^(ByteDance Lynx 工程负责人)</span><sup><br><br></sup><b><sup></sup></b><sup></sup></blockquote>
+</div>
+<div>
+<div>
+<img alt="08_bytedance_lynx" loading="lazy" src="media/73dcf5e124b5cbecbd3e8ca2.png">
+<div><span class="zh-trans" lang="zh-CN" id="reading-35">图 3. 在 Lynx GenUI Playground 中，A2UI 消息（左）在 Lynx 中以原生方式渲染为京都旅行规划（右）。</span></div>
+</div>
+</div>
+<div>
+<h2 id="inside-google"><span class="zh-trans" lang="zh-CN" id="reading-36">Google 内部</span></h2><h3 id="gemini-notebook"><b>Gemini Notebook</b></h3><p><span class="zh-trans" lang="zh-CN" id="reading-37">向 Gemini Notebook 请求制作一套幻灯片（slide deck），它会用一张卡片回复，询问 2 件事：要用于演讲的幻灯片（presenter slides），还是内容详细的幻灯片，以及要重点涵盖哪些主题。随后会出现一张审阅卡片（review card），列出格式、重点和视觉风格，你可以在生成幻灯片之前进行编辑。同样的卡片也会在 Web 和移动端引导视频概览（Video Overviews）的制作。</span></p>
+</div>
+<div>
+<div>
+<img alt="gemini-notebook-blog-figure" loading="lazy" src="media/481ae5d7ade5093d25f4dfae.png">
+<div><span class="zh-trans" lang="zh-CN" id="reading-38">图 4. Gemini Notebook 的选项卡片（options card）（左）和审阅卡片（review card）（右）。</span></div>
+</div>
+</div>
+<div>
+<h2 id="inside-gemini"><span class="zh-trans" lang="zh-CN" id="reading-39">Gemini 内部</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-40">组织可以注册自己的智能体（agent），让它们使用 A2UI 作答。Gemini 使用其 A2UI 组件库（component gallery）中的组件渲染这些回复，目前支持 A2UI 0.9.1。Google Cloud 文档介绍了如何注册智能体，以及如何在 <a href="https://docs.cloud.google.com/gemini/enterprise/docs/a2ui-agents/tutorial-host-agent-cloud-run">Cloud Run</a> 上托管智能体。<a href="https://docs.cloud.google.com/gemini/enterprise/docs/a2ui-agents/register-and-manage-an-a2ui-agent" class="reference" title="registering an agent">↗</a></span><a></a><a></a><br></p><p><span class="zh-trans" lang="zh-CN" id="reading-41">Google 的其他多个团队也在使用 A2UI 构建功能，其中包括我们一些规模最大的产品背后的团队。</span><br></p><p><span class="zh-trans" lang="zh-CN" id="reading-42">Google 的其他几个团队，包括一些负责我们规模最大产品的团队，正在使用 A2UI 构建尚未发布的功能。随着这些功能陆续推出，我们会分享更多信息。</span></p><h2 id="a2ui-and-mcp-apps"><span class="zh-trans" lang="zh-CN" id="reading-43">A2UI 与 MCP Apps</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-44">A2UI 与 MCP Apps 可以协同工作。Alation 已经同时使用二者，在 Claude 中展示其 A2UI 信息流（feeds）。我们在 6 月发布的文章《<a href="https://developers.googleblog.com/a2ui-and-mcp-apps/">A2UI + MCP Apps</a>》介绍了将二者结合使用的三种方式，而《A2UI in MCP Apps》指南则展示了如何在 MCP App 内运行 A2UI 界面。<a href="https://a2ui.org/guides/a2ui-in-mcp-apps/" class="reference" title="A2UI in MCP Apps guide">↗</a></span><a></a><a></a><br></p><h2 id="what's-next"><span class="zh-trans" lang="zh-CN" id="reading-45">下一步</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-46">Jetpack Compose 对 1.0 的支持即将推出。<a href="https://cloud.google.com/gemini-enterprise">Gemini Enterprise</a> 中的智能体（agent）已经可以使用 A2UI，我们正在推进 Gemini Enterprise 升级至 A2UI 1.0。A2UI 路线图（roadmap）涵盖了其余规划，从可在每个平台上原生渲染的设计系统基础元素（design-system primitives），到为 Jev 等决策模型（decision models）提供官方软件开发工具包（SDK）支持。<a href="https://a2ui.org/roadmap/" class="reference" title="A2UI roadmap">↗</a></span><a></a><a></a><br></p><h2 id="get-started"><span class="zh-trans" lang="zh-CN" id="reading-47">开始使用</span></h2><ul><li><span class="zh-trans" lang="zh-CN" id="reading-48">前往 <a href="https://a2ui.org/">a2ui.org</a> 阅读文档，并尝试快速入门（<a href="https://a2ui.org/quickstart/">quickstart</a>）。</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-49">选择一个渲染器（renderer）：网页端可选 <a href="https://www.npmjs.com/package/@a2ui/react">React</a>、<a href="https://www.npmjs.com/package/@a2ui/angular">Angular</a> 和 <a href="https://www.npmjs.com/package/@a2ui/lit">Lit</a>；移动端、网页端和桌面端可选 <a href="https://pub.dev/packages/a2ui_flutter">Flutter</a>；iOS 端可选 <a href="https://github.com/a2ui-project/a2ui/tree/main/swift/swiftui">SwiftUI</a>。<a href="https://developer.android.com/jetpack/androidx/releases/a2ui-compose">Jetpack Compose</a> 渲染器目前支持 0.9.1，对 1.0 的支持即将推出。</span><a></a><a></a><a></a><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-50">要从 0.9 升级？演进指南（<a href="https://github.com/a2ui-project/a2ui/blob/main/specification/v1_0/docs/evolution_guide.md">evolution guide</a>）涵盖了每一项变更。</span><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-51">前往 <a href="https://github.com/a2ui-project/a2ui">github.com/a2ui-project/a2ui</a> 提交问题并讨论想法。</span><a></a></li></ul><h2 id="looking-for-ideas"><span class="zh-trans" lang="zh-CN" id="reading-52">在寻找灵感？</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-53">我们与合作伙伴携手，他们围绕不同行业构建了 A2UI 1.0 演示（demos），为你提供灵感，帮助你将 A2UI 应用于自己的使用场景（use cases）。来看看他们构建的作品：</span></p><p></p><ol><li><span class="zh-trans" lang="zh-CN" id="reading-54"><a href="https://moonwise.se/">Moonwise</a> 开发的 <a href="https://homeward-genui.web.app/">Homeward</a>（房地产与搬家智能体（Real Estate and Moving Agent））</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-55"><a href="https://www.somniosoftware.com/">Somnio Software</a> 开发的 <a href="https://finance-a2ui-v1.web.app/">Investing companion</a>（金融与投资智能体（Finance and Investing Agent））</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-56"><a href="https://levinriegner.com/">L+R</a> 开发的 <a href="https://aldera2ui.netlify.app/">Alder</a>（造型师智能体（Stylist Agent））；</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-57"><a href="https://solid.software/">Solid Software</a> 开发的 <a href="https://genui-clinic.solid.software/">GenUI Clinic</a>（医疗记录智能体（Medical Records Agent））</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-58"><a href="https://verygood.ventures/">Very Good Ventures</a> 开发的 <a href="https://a2ui-vgv-smart-home.web.app/">Riviera Home</a>（智能家居智能体（Smart Home Agent））</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-59"><a href="https://vital-loop-555131973673.us-central1.run.app/">Oak Tree Apps</a> 开发的 <a href="https://vital-loop-555131973673.us-central1.run.app/">Vital Loop</a>（生命体征追踪智能体（Vitals Tracker Agent））</span><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-60">若想了解如何在本地模型（local model）或浏览器内模型（in-browser model）上运行 A2UI Express 的一种方法，请参阅 <a href="https://soverius.ai/">Soverius AI</a> 操作演示（<a href="https://youtu.be/kZ7fzADj1HM">walkthrough</a>）和 Gemma 4 微调（fine-tuning）文章。<a href="https://soverius.ai/blog/a2ui-10-express-delivery" class="reference" title="Gemma 4 fine-tuning article">↗</a></span><a></a><a></a><a></a></li><li><span class="zh-trans" lang="zh-CN" id="reading-61">在 <a href="https://www.copilotkit.ai/">Copilotkit</a> 开发的 A2UI 交互试验场（playground）中尝试你自己的想法。<a href="https://go.copilotkit.ai/a2ui-playground" class="reference" title="A2UI playground">↗</a></span><a></a><a></a></li></ol>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-62">发布于：</span><span></span></div>
+<div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-63"><a href="https://developers.googleblog.com/search/?technology_categories=Mobile">移动端（Mobile）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-64"><a href="https://developers.googleblog.com/search/?technology_categories=Web">网页（Web）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-65"><a href="https://developers.googleblog.com/search/?technology_categories=AI">人工智能（AI）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66"><a href="https://developers.googleblog.com/search/?technology_categories=Cloud">云（Cloud）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-67"><a href="https://developers.googleblog.com/search/?content_type_categories=Tutorials">教程（Tutorials）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-68"><a href="https://developers.googleblog.com/search/?content_type_categories=How-To+Guides">操作指南（How-To Guides）</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69"><a href="https://developers.googleblog.com/search/?content_type_categories=Announcements">公告</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-70"><a href="https://developers.googleblog.com/search/?content_type_categories=Learn">学习</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-71"><a href="https://developers.googleblog.com/search/?content_type_categories=Explore">探索</a></span><a></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-72"><a href="https://developers.googleblog.com/search/?content_type_categories=Solve">解决问题</a></span><a></a></li>
+</ul>
+</div>
+</div>
+<div>
+<div><a aria-label="上一篇" href="https://developers.googleblog.com/how-agent-anomaly-detection-scores-on-benchmarks-we-didnt-write/"></a><span class="zh-trans" lang="zh-CN" id="reading-73">上一篇</span><span></span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-74">下一篇</span><span></span><a aria-label="下一篇" href="https://developers.googleblog.com/catch-go-bugs-that-fuzzing-misses-with-gemini-and-a-constraint-solver/"></a></div>
+</div>
+</section>
+<section><span class="zh-trans" lang="zh-CN" id="reading-75">相关文章</span><span></span><div>
+<div aria-label="相关文章">
+<!-- Previous -->
+<!-- Next -->
+<!-- List -->
+<div>
+<div>
+<a href="https://developers.googleblog.com/bringing-google-antigravity-to-your-eclipse-ide/">
+<div aria-label="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！">
+<picture>
+<img alt="将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！" loading="lazy" src="media/8df34e208463ef3f54fac456.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-76">人工智能（AI） 云（Cloud） 公告（Announcements） 解决问题（Solve）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-77">将 Google Antigravity 带入你的 Eclipse 集成开发环境（IDE）！</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-78">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/catch-token-misuse-with-agent-anomaly-detection/">
+<div aria-label="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用">
+<picture>
+<img alt="通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用" loading="lazy" src="media/b22ce815c2f94758f41f9728.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-79">Gemini 人工智能（AI） 操作指南（How-To Guides）</span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-80">通过智能体异常检测（Agent Anomaly Detection）发现令牌（token）滥用</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-81">2026 年 12 月 3 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/multi-turn-agentic-reinforcement-learning-with-tunix-and-gemma-4-on-google-tpus/">
+<div aria-label="使用 Tunix 和 Gemma 4 在 Google 张量处理单元（TPUs）上开展多轮智能体强化学习（Multi-Turn Agentic Reinforcement Learning）">
+<picture>
+<img alt="使用 Tunix 和 Gemma 4 在 Google 张量处理单元（TPUs）上开展多轮智能体强化学习（Multi-Turn Agentic Reinforcement Learning）" loading="lazy" src="media/eb276142c5d97a276be3d938.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-82">人工智能（AI） 云（Cloud） 教程（Tutorials） 学习（Learn）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-83">使用 Tunix 和 Gemma 4 在 Google 张量处理单元（TPUs）上开展多轮智能体强化学习（Multi-Turn Agentic Reinforcement Learning）</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-84">2026 年 11 月 19 日</span><span></span></div>
+</div>
+</div>
+</a>
+<a href="https://developers.googleblog.com/securing-your-agents-a-hands-on-guide-to-agent-anomaly-detection/">
+<div aria-label="保护你的智能体（agent）：智能体异常检测（Agent Anomaly Detection）实操指南">
+<picture>
+<img alt="保护你的智能体（agent）：智能体异常检测（Agent Anomaly Detection）实操指南" loading="lazy" src="media/560b3531234996a6863cd2ae.png">
+</picture>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-85">人工智能（AI） 云（Cloud） 教程（Tutorials） 操作指南（How-To Guides）</span><span></span><span></span><span></span><span></span></div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-86">保护你的智能体（agent）：智能体异常检测（Agent Anomaly Detection）实操指南</span></p>
+<div><span class="zh-trans" lang="zh-CN" id="reading-87">2026 年 11 月 16 日</span><span></span></div>
+</div>
+</div>
+</a>
+</div>
+</div>
+<!-- Navigation dots -->
+<div aria-label="选择页面">
+</div>
+</div>
+</div>
+</section>
+</div>
+</article></main></body></html>

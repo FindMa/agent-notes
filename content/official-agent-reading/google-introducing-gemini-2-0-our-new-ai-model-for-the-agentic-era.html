@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Gemini 2.0 登场：我们面向智能体时代（agentic era）的全新人工智能（AI）模型 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-introducing-gemini-2-0-our-new-ai-model-for-the-agentic-era" class="back">← 专题目录</a><a href="https://blog.google/innovation-and-ai/models-and-research/google-deepmind/google-gemini-ai-update-december-2024/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-1">Gemini 2.0 登场：我们面向智能体时代（agentic era）的全新人工智能（AI）模型</span></h1>
+<details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-22"><span>Gemini 2.0如何支撑智能体？<span class="map-english" lang="en">Gemini 2.0 Flash</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-22"><span>模型能力与开放</span><span class="map-note">性能、交互及访问范围</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-22"><span>性能与速度提升</span><span class="map-note">关键基准超越1.5 Pro，速度达到其2倍。</span></a></li><li><a class="map-leaf" href="#reading-25"><span>实时多模态接口</span><span class="map-note">Live API支持实时音频、流式视频输入及多个工具组合。</span></a></li><li><a class="map-leaf" href="#reading-24"><span>输出分级开放</span><span class="map-note">开发者可用多模态输入与文本输出；语音和图像生成限抢先伙伴。</span></a></li></ul></li><li><a class="map-branch" href="#reading-36"><span>助手记忆与编程</span><span class="map-note">不同原型的工作机制</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-36"><span>Astra调用工具</span><span class="map-note">Astra可使用Google搜索、Lens和Maps。</span></a></li><li><a class="map-leaf" href="#reading-37"><span>会话记忆十分钟</span><span class="map-note">Astra会话内记忆最长10分钟，也能记住更多历史对话。</span></a></li><li><a class="map-leaf" href="#reading-47"><span>Jules处理问题</span><span class="map-note">集成GitHub工作流，在开发者监督下处理issue、规划并执行。</span></a></li></ul></li><li><a class="map-branch" href="#reading-41"><span>浏览器任务验证</span><span class="map-note">Mariner的机制与局限</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-41"><span>屏幕理解与行动</span><span class="map-note">理解像素及网页元素，综合推理后通过Chrome扩展完成任务。</span></a></li><li><a class="map-leaf" href="#reading-42"><span>网页任务成绩</span><span class="map-note">WebVoyager真实网页任务测试中，单智能体成绩为83.5%。</span></a></li><li><a class="map-leaf" href="#reading-43"><span>准确性速度限制</span><span class="map-note">原型目前并非总是准确，完成任务速度也较慢。</span></a></li></ul></li><li><a class="map-branch" href="#reading-44"><span>行动与指令边界</span><span class="map-note">权限约束及风险缓解</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-44"><span>敏感操作需确认</span><span class="map-note">Mariner仅操作活动标签页，购买等敏感操作需用户最终确认。</span></a></li><li><a class="map-leaf" href="#reading-63"><span>抵御第三方注入</span><span class="map-note">研究让Mariner优先遵循用户指令，识别外部恶意指令。</span></a></li><li><a class="map-leaf" href="#reading-60"><span>红队生成评估</span><span class="map-note">AI辅助红队测试可自动生成评估和训练数据以缓解风险。</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<article class="uni-article-wrapper">
+<section>
+<div>
+<div>
+<div>
+<div>
+<uni-breadcrumbs>
+<div></div>
+<div></div>
+</uni-breadcrumbs>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-2">2024 年 12 月 11 日</span></p>
+<span>|</span>
+<uni-reading-time></uni-reading-time>
+</div>
+<!-- Share Dropdown Menu -->
+<div>
+<uni-cta aria-label="分享">
+</uni-cta>
+</div>
+</div>
+</div>
+<hr>
+<div>
+<div>
+<div>
+<div>
+<div>
+<a href="https://blog.google/authors/sundar-pichai/">
+<p>Sundar Pichai</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-3">Google 和 Alphabet 首席执行官（CEO）</span></p>
+</a>
+</div>
+</div>
+<div>
+<div>
+<a href="https://blog.google/authors/demis-hassabis/">
+<p>Demis Hassabis</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-4">Google DeepMind 首席执行官（CEO）</span></p>
+</a>
+</div>
+</div>
+<div>
+<div>
+<a href="https://blog.google/authors/koray-kavukcuoglu/">
+<p>Koray Kavukcuoglu</p>
+<p><span class="zh-trans" lang="zh-CN" id="reading-5">Google DeepMind 首席技术官（CTO）</span></p>
+</a>
+</div>
+</div>
+</div>
+</div>
+<div>
+<!-- Share Dropdown Menu -->
+<div><span class="zh-trans" lang="zh-CN" id="reading-6">分享</span><uni-cta aria-label="分享"></uni-cta></div>
+</div>
+</div>
+<hr>
+</div>
+</div>
+</div>
+<div>
+<div>
+<div>
+<div>
+<img alt="富有未来感的蓝黑色抽象背景前，呈现着文字“Gemini 2.0”" loading="lazy" src="media/0512c808996165a6b03d6952.webp">
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<uni-article-jumplinks>
+<details open="">
+<summary><span class="zh-trans" lang="zh-CN" id="reading-7">本文内容</span><span></span></summary>
+</details>
+</uni-article-jumplinks>
+</div>
+</div>
+<div>
+<!--article text-->
+<div>
+<section aria-label="首席执行官（CEO）寄语" id="ceo-message">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-8">Google 和 Alphabet 首席执行官（CEO）Sundar Pichai 寄语：</span><b></b></p><p><span class="zh-trans" lang="zh-CN" id="reading-9">信息是人类进步的核心。因此，26 年多来，我们始终专注于自己的使命：整合全球信息，让人人都能获取并从中受益。也正因如此，我们持续拓展人工智能（AI）的前沿，整合来自各种输入形式的信息，并通过任何输出形式让人们获取这些信息，使其能够真正为你所用。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-10">这正是我们去年 12 月推出 Gemini 1.0 时的愿景。作为首个从设计之初就具备原生多模态（natively multimodal）能力的模型，Gemini 1.0 及其后续版本 1.5 凭借多模态（multimodality）能力和长上下文（long context）取得了重大进展，能够理解文本、视频、图像、音频和代码中的信息，并处理比以往多得多的信息。<a href="https://blog.google/innovation-and-ai/technology/ai/google-gemini-ai/" class="reference" title="we introduced Gemini 1.0 last December">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-11">如今，已有数百万开发者在使用 Gemini 进行开发。它也在帮助我们重新构想旗下的所有产品——包括全部 7 款各自拥有 20 亿用户的产品——并创造新产品。<a href="https://notebooklm.google/">NotebookLM</a> 就是一个很好的例子，展现了多模态（multimodality）和长上下文（long context）能为人们带来什么，也说明了它为何受到如此多人的喜爱。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">过去一年，我们持续投入，开发更具智能体特性（agentic）的模型。这意味着，它们能够更深入地理解你周围的世界，提前思考多个步骤，并在你的监督下代表你采取行动。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-13">今天，我们满怀期待地开启为这一全新智能体时代（agentic era）打造的模型新阶段：正式推出 Gemini 2.0，这是我们迄今能力最强的模型。凭借多模态（multimodality）方面的新进展——例如原生图像和音频输出（native image and audio output）——以及原生工具使用（native tool use）能力，它将使我们能够构建新的人工智能智能体（AI agents），让我们更接近通用助手（universal assistant）的愿景。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-14">今天，我们开始向开发者和受信任的测试者提供 2.0。同时，我们正在加快将其引入旗下产品，首先是 Gemini 和 Google 搜索（Search）。从今天起，所有 Gemini 用户都可以使用我们的 Gemini 2.0 Flash 实验模型（experimental model）。我们还推出了一项名为 <a href="https://blog.google/products/gemini/google-gemini-deep-research/">Deep Research</a> 的新功能，它利用高级推理（advanced reasoning）和长上下文（long context）能力充当研究助手，代表你探索复杂主题并编写报告。今天起，这项功能已在 Gemini Advanced 中上线，你可以前往我们的网站了解更多信息。<a href="https://gemini.google/overview/deep-research?utm_source=keywordblog&amp;utm_medium=referral" class="reference" title="learn more on our website">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-15">没有哪款产品因人工智能（AI）而发生的改变比 Google 搜索（Search）更大。我们的 AI 概览（AI Overviews）目前已覆盖 10 亿人，让他们能够提出全新类型的问题，并迅速成为我们有史以来最受欢迎的搜索功能之一。接下来，我们将把 Gemini 2.0 的高级推理（advanced reasoning）能力引入 AI 概览，以应对更复杂的主题和多步骤问题（multi-step questions），包括复杂数学方程（advanced math equations）、多模态查询（multimodal queries）和编程。我们本周已开始小范围测试，并将在明年初扩大推出范围。未来一年，我们也将继续把 AI 概览带到更多国家，并支持更多语言。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-16">2.0 的进步，建立在我们十年来对独具特色的全栈方法（full-stack approach）的投入之上，我们以这种方法推动人工智能（AI）创新。它基于定制硬件（custom hardware）构建，例如我们的第 6 代张量处理单元（TPU）Trillium。Gemini 2.0 的训练（training）和推理（inference）100% 由 TPU 提供算力支持。今天，Trillium 已向客户正式开放（<a href="https://cloud.google.com/blog/products/compute/trillium-tpu-is-ga">generally available</a>），他们也可以用它进行开发。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-17">如果说 Gemini 1.0 着眼于整合和理解信息，那么 Gemini 2.0 就着眼于让信息变得更加有用。我迫不及待地想看看这个新阶段会带来什么。——Sundar</span><br><br></p><hr><p></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="Gemini 2.0 登场" id="gemini-2-0">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-18">Gemini 2.0 登场：我们面向智能体时代（agentic era）的全新人工智能（AI）模型</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-19">由 Google DeepMind 首席执行官（CEO）Demis Hassabis 和 Google DeepMind 首席技术官（CTO）Koray Kavukcuoglu 代表 Gemini 团队撰写</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-20">过去一年，我们在人工智能（artificial intelligence）领域持续取得令人惊叹的进展。今天，我们发布 Gemini 2.0 模型家族（family of models）中的首个模型：Gemini 2.0 Flash 实验版（experimental version）。它是我们的主力模型（workhorse model），以低延迟（low latency）和更强的性能，在大规模应用中展现我们技术的前沿水平。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-21">我们还将展示由 Gemini 2.0 原生多模态（native multimodal）能力支持的原型（prototypes），分享我们在智能体研究（agentic research）方面的前沿探索。</span></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="Gemini 2.0 Flash" id="gemini-2-0-flash">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2>Gemini 2.0 Flash</h2><p><span class="zh-trans" lang="zh-CN" id="reading-22">Gemini 2.0 Flash 在 1.5 Flash 的成功基础上进一步发展。1.5 Flash 是我们迄今最受开发者欢迎的模型，而 2.0 Flash 在保持相近的快速响应时间（response times）的同时，提升了性能。尤其值得一提的是，2.0 Flash 在关键基准测试（benchmarks）中甚至超越了 1.5 Pro，速度则达到其 2 倍。2.0 Flash 还具备一些新能力。除了支持图像、视频和音频等多模态输入（multimodal inputs），2.0 Flash 现在还支持多模态输出（multimodal output），例如将原生生成的图像与文本混合输出，以及可调控的文本转语音（steerable text-to-speech，TTS）多语言音频。它还可以原生调用工具（natively call tools），例如 Google 搜索（Google Search）、代码执行（code execution），以及第三方用户自定义函数（user-defined functions）。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+<div>
+<img alt="一张比较 Gemini 各模型及其能力的图表" loading="lazy" src="media/9a121b3d0bb030e82a920a3a.gif">
+</div>
+</uni-inline-image>
+</section>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-23">我们的目标是安全、迅速地将模型交到人们手中。过去一个月，我们一直在分享 Gemini 2.0 的早期实验版本（experimental versions），并收到了开发者很好的反馈。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">Gemini 2.0 Flash 现已作为实验模型（experimental model），通过 <a href="https://aistudio.google.com/prompts/new_chat?model=gemini-2.0-flash-exp">Google AI Studio</a> 和 <a href="https://console.cloud.google.com/vertex-ai/studio/freeform?model=gemini-2.0-flash-exp">Vertex AI</a> 中的 Gemini API 向开发者开放。所有开发者都可以使用多模态输入（multimodal input）和文本输出（text output），文本转语音（text-to-speech）和原生图像生成（native image generation）则向抢先体验合作伙伴（early-access partners）开放。正式开放（general availability）将于 1 月推出，届时还将提供更多模型规模（model sizes）。</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-25">为了帮助开发者构建动态交互式应用（dynamic and interactive applications），我们还发布了全新的多模态实时 API（Multimodal Live API），支持实时音频（real-time audio）、流式视频输入（video-streaming input），并能够组合使用多个工具。有关 2.0 Flash 和多模态实时 API 的更多信息，请参阅我们的开发者博客。<a href="https://developers.googleblog.com/en/the-next-chapter-of-the-gemini-era-for-developers/" class="reference" title="developer blog">↗</a></span><a></a></p><h3><span class="zh-trans" lang="zh-CN" id="reading-26">Gemini 2.0 已在我们的人工智能助手（AI assistant）Gemini 应用中上线</span></h3><p><span class="zh-trans" lang="zh-CN" id="reading-27">同样从今天起，全球 <a href="https://gemini.google.com/">Gemini</a> 用户都可以在桌面端和移动端网页的模型下拉菜单（model drop-down）中，选择经过聊天优化（chat optimized）的 2.0 Flash 实验版（experimental）进行使用。它也将很快在 Gemini 移动应用中上线。借助这个新模型，用户能够体验到更有帮助的 Gemini 助手。</span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-28">明年初，我们将把 Gemini 2.0 扩展到更多 Google 产品。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-29">借助 Gemini 2.0 开启智能体体验（agentic experiences）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-30">Gemini 2.0 Flash 的原生用户界面操作能力（native user interface action-capabilities），与多模态推理（multimodal reasoning）、长上下文理解（long context understanding）、复杂指令遵循与规划（complex instruction following and planning）、组合式函数调用（compositional function-calling）、原生工具使用（native tool use）和延迟（latency）改善等其他进展相互配合，共同促成了一类全新的智能体体验（agentic experiences）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-31">人工智能智能体（AI agents）的实际应用，是一个充满令人期待的可能性的研究领域。我们正通过一系列能够帮助人们完成任务、办成事情的原型（prototypes），探索这一新前沿。其中包括 Project Astra 的更新版本——这是我们用于探索通用人工智能助手（universal AI assistant）未来能力的研究原型；全新的 Project Mariner——它从你的浏览器出发，探索人与智能体的交互（human-agent interaction）的未来；以及 Jules——一个能够帮助开发者、由人工智能驱动的代码智能体（AI-powered code agent）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-32">我们仍处于开发的早期阶段，但我们很期待看到受信任的测试者如何使用这些新能力，以及我们能够从中学到什么，以便未来在产品中让更多人使用这些能力。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<div>
+<section aria-label="Project Astra" id="project-astra">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-33">Project Astra：在现实世界中运用多模态理解（multimodal understanding）的智能体（agents）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-34">自从我们在 I/O 上介绍 <a href="https://deepmind.google/technologies/gemini/project-astra/">Project Astra</a> 以来，我们一直在向使用 Android 手机体验它的受信任测试者学习。他们宝贵的反馈帮助我们更好地理解通用人工智能助手（universal AI assistant）在实际中可以如何运作，包括其对安全（safety）和伦理（ethics）的影响。基于 Gemini 2.0 构建的最新版本包含以下改进：</span><a></a></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-35">更好的对话能力（dialogue）：Project Astra 现在能够使用多种语言进行对话，也能够在对话中混合使用不同语言，并且能更好地理解口音和不常见的词语。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-36">新的工具使用能力（tool use）：借助 Gemini 2.0，Project Astra 可以使用 Google 搜索（Google Search）、Lens 和 Maps，使其作为日常生活中的助手更有用。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-37">更好的记忆能力（memory）：我们在保留你的控制权的同时，提升了 Project Astra 记住信息的能力。它现在拥有最长 10 分钟的会话内记忆（in-session memory），并且能记住你过去与它进行的更多对话，从而更贴合你的个人需求。</span><b></b></li><li><span class="zh-trans" lang="zh-CN" id="reading-38">延迟（latency）得到改善：借助新的流式处理能力（streaming capabilities）和原生音频理解能力（native audio understanding），智能体（agent）能够理解语言，其延迟大致与人类交谈时相当。</span><b></b></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-39">我们正在努力将这类能力引入 Google 产品，例如我们的人工智能助手（AI assistant）<a href="http://gemini.google.com/">Gemini</a> 应用，以及眼镜等其他设备形态（form factors）。我们也开始将可信测试者计划（trusted tester program）扩展到更多人，其中包括一个小规模群体，他们很快将开始在原型眼镜上测试 Project Astra。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<div>
+<section aria-label="Project Mariner" id="project-mariner">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-40">Project Mariner：能够帮助你完成复杂任务的智能体（agent）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-41">Project Mariner 是一个使用 Gemini 2.0 构建的早期研究原型（research prototype），从你的浏览器入手，探索人与智能体（agent）交互的未来。作为研究原型，它能够理解浏览器屏幕上的各种信息，并综合这些信息进行推理，包括像素（pixels）以及文本、代码、图像和表单等网页元素（web elements），然后通过一个实验性 Chrome 扩展程序（Chrome extension）利用这些信息，为你完成任务。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-42">WebVoyager 基准测试（benchmark）用于测试智能体（agent）在端到端（end-to-end）真实世界网页任务中的表现。在这项测试中，Project Mariner 以单智能体配置（single agent setup）运行，取得了 83.5% 的成绩，达到当前最先进水平（state-of-the-art）。<a href="https://arxiv.org/abs/2401.13919" class="reference" title="WebVoyager benchmark">↗</a><a href="http://deepmind.google/technologies/project-mariner" class="reference" title="achieved a state-of-the-art result of 83.5%">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-43">虽然仍处于早期阶段，但 Project Mariner 表明，在浏览器内进行导航（navigate）在技术上正变得可行。尽管它目前并非总是准确，完成任务的速度也较慢，但这些方面会随着时间推移而迅速改善。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-44">为了安全、负责任地构建这一技术，我们正在积极研究新类型的风险及其缓解措施（mitigations），同时让人始终参与其中（keeping humans in the loop）。例如，Project Mariner 只能在浏览器的活动标签页（active tab）中输入、滚动或点击，而且在执行某些敏感操作之前，例如购买商品，它会请求用户作出最终确认。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-45">可信测试者（trusted testers）现在正开始通过一个实验性 Chrome 扩展程序（Chrome extension）测试 Project Mariner，与此同时，我们也开始与网页生态系统（web ecosystem）的相关参与者展开交流。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<div>
+<section aria-label="面向开发者的智能体（agent）" id="agents-for-developers">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-46">Jules：面向开发者的智能体（agent）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-47">接下来，我们正在通过 Jules 探索人工智能智能体（AI agent）如何协助开发者。Jules 是一个实验性的、由人工智能驱动的代码智能体（AI-powered code agent），可直接集成到 GitHub 工作流（workflow）中。它能够处理问题（issue）、制定计划并执行，全程都在开发者的指导和监督之下。这项工作是我们长期目标的一部分：构建在包括编程在内的所有领域都能提供帮助的人工智能智能体。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-48">有关这项正在进行的实验的更多信息，请参阅我们的开发者博客文章（<a href="https://developers.googleblog.com/en/the-next-chapter-of-the-gemini-era-for-developers/">developer blog post</a>）。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-inline-image>
+</uni-inline-image>
+</section>
+<div>
+<section aria-label="游戏中的智能体（agent）" id="ai-game-agents">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-49">游戏及其他领域中的智能体（agent）</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-50">Google DeepMind 长期以来一直利用游戏，帮助人工智能模型（AI models）更好地遵守规则、进行规划和运用逻辑。例如，就在上周，我们推出了 <a href="https://deepmind.google/discover/blog/genie-2-a-large-scale-foundation-world-model/">Genie 2</a>，这是一个仅凭单张图像就能创造出种类无穷、可供游玩的 3D 世界的人工智能模型。沿着这一传统，我们使用 Gemini 2.0 构建了智能体（agent），帮助你在电子游戏的虚拟世界中探索。它可以仅根据屏幕上发生的动作对游戏进行推理，并在实时对话（real time conversation）中，就下一步该做什么提出建议。<a href="https://deepmind.google/discover/blog/agent57-outperforming-the-human-atari-benchmark/" class="reference" title="long">↗</a><a href="https://deepmind.google/research/breakthroughs/alphago/" class="reference" title="history">↗</a></span><a></a><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-51">我们正在与 Supercell 等领先的游戏开发商合作，探索这些智能体（agent）如何运作，测试它们在各种不同游戏中解读规则和挑战的能力，涵盖从《Clash of Clans》这样的策略游戏（strategy titles），到《Hay Day》这样的农场模拟游戏（farming simulators）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-52">除了充当虚拟游戏伙伴（virtual gaming companions），这些智能体（agent）甚至还能调用 Google Search，帮助你获取网络上丰富的游戏知识。</span></p></div>
+</uni-article-paragraph>
+</section>
+<uni-youtube-player-article>
+</uni-youtube-player-article>
+<section>
+<uni-article-paragraph>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-53">除了探索虚拟世界中的智能体能力（agentic capabilities），我们也在试验能够在物理世界中提供帮助的智能体（agent），将 Gemini 2.0 的空间推理能力（spatial reasoning capabilities）应用于机器人技术（robotics）。虽然仍处于早期阶段，但对于智能体在物理环境中提供协助的潜力，我们感到振奋。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-54">你可以在 <a href="http://labs.google/">labs.google</a> 了解有关这些研究原型（research prototypes）和实验的更多信息。</span><a></a></p></div>
+</uni-article-paragraph>
+</section>
+<div>
+<section aria-label="负责任地构建" id="building-responsibly">
+</section>
+</div>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-55">在智能体时代（agentic era）负责任地开展构建</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-56">Gemini 2.0 Flash 和我们的研究原型（research prototypes）使我们能够测试人工智能研究（AI research）前沿的新能力，并对其进行迭代；这些能力最终将让 Google 产品更能帮助用户。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-57">在开发这些新技术的过程中，我们认识到其中所承担的责任，以及人工智能智能体（AI agent）在安全性与安全防护（safety and security）方面带来的诸多问题。因此，我们采用探索性、渐进式的开发方式，对多个原型（prototypes）开展研究，迭代实施安全训练（safety training），与可信测试者（trusted testers）和外部专家合作，并进行广泛的风险评估（risk assessments）、安全性评估和保障评估（safety and assurance evaluations）。</span></p><p><span class="zh-trans" lang="zh-CN" id="reading-58">例如：</span></p><ul><li><span class="zh-trans" lang="zh-CN" id="reading-59">作为安全流程（safety process）的一部分，我们与责任与安全委员会（Responsibility and Safety Committee，RSC）合作，识别并理解潜在风险。该委员会是我们长期设立的内部审查小组（internal review group）。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-60">Gemini 2.0 的推理能力（reasoning capabilities）推动了我们人工智能辅助红队测试方法（AI-assisted red teaming approach）的重大进展，包括使我们不再只是检测风险，如今还能自动生成评估（evaluations）和训练数据（training data），以缓解这些风险。这意味着，我们能够更高效地大规模优化模型的安全性。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-61">随着 Gemini 2.0 的多模态能力（multimodality）增加潜在输出的复杂性，我们将继续针对图像和音频的输入与输出评估、训练模型，以帮助提升安全性。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-62">在 Project Astra 中，我们正在探索潜在的缓解措施（mitigations），防范用户无意中与智能体（agent）分享敏感信息，而且我们已经内置了隐私控制功能（privacy controls），使用户能够轻松删除会话（sessions）。我们也在继续研究如何确保人工智能智能体（AI agent）成为可靠的信息来源，并且不会代你执行非预期的操作。</span></li><li><span class="zh-trans" lang="zh-CN" id="reading-63">在 Project Mariner 中，我们正努力确保模型学会优先遵循用户指令，而不是服从第三方的提示注入（prompt injection）企图，从而识别来自外部来源的潜在恶意指令，并防止滥用。这能防止用户因电子邮件、文档或网站中隐藏的恶意指令等内容，而遭遇欺诈和网络钓鱼（phishing）企图。</span></li></ul><p><span class="zh-trans" lang="zh-CN" id="reading-64">我们坚信，构建人工智能（AI）的唯一途径，就是从一开始便秉持负责任的态度。在推动模型和智能体（agent）进步的过程中，我们将继续优先确保安全与责任成为模型开发流程的关键要素。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-article-paragraph>
+<div><h2><span class="zh-trans" lang="zh-CN" id="reading-65">Gemini 2.0、人工智能智能体（AI agent）及更远的未来</span></h2><p><span class="zh-trans" lang="zh-CN" id="reading-66">今天发布的成果标志着我们的 Gemini 模型开启了新篇章。随着 Gemini 2.0 Flash 的发布，以及一系列探索智能体可能性（agentic possibilities）的研究原型（research prototypes）的推出，我们在 Gemini 时代迎来了一个令人振奋的里程碑。在朝着通用人工智能（AGI）的目标迈进时，我们期待继续安全地探索触手可及的所有新可能。</span></p></div>
+</uni-article-paragraph>
+</section>
+<section>
+<uni-related-content-tout title="Gemini 2.0：我们最新、迄今能力最强的人工智能模型（AI model）">
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-67">专题合集（Collection）</span></p>
+<h2 id="tout-title"><span class="zh-trans" lang="zh-CN" id="reading-68">Gemini 2.0：我们最新、迄今能力最强的人工智能模型（AI model）</span></h2>
+<div><span class="zh-trans" lang="zh-CN" id="reading-69">了解 Gemini 2.0 和我们的研究原型（research prototypes）如何运作，以及它们将如何让 Google 产品更能帮助用户。</span></div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-70">查看更多</span><uni-cta aria-label="查看更多" href="https://blog.google/products-and-platforms/products/gemini/google-gemini-ai-collection-2024/"></uni-cta></div>
+</div>
+<div>
+<img alt="" loading="lazy" src="media/6e5c42daeb94caec17a8680f.webp">
+</div>
+</div>
+</uni-related-content-tout>
+</section>
+<uni-portal>
+<section>
+<div>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-71">在你的收件箱中接收 Google 的最新消息</span></h2>
+<p><span class="zh-trans" lang="zh-CN" id="reading-72">订阅我们的电子通讯（newsletters），获取产品更新、活动信息、特别优惠等内容。</span></p>
+<div>
+<div>
+<uni-newsletter-form>
+</uni-newsletter-form>
+</div>
+</div>
+<div>
+<div>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-73">已完成。只差最后一步。</span></p>
+<p id="subscribe_success_label"><span class="zh-trans" lang="zh-CN" id="reading-74">请查看收件箱，确认你的订阅。</span></p>
+</div>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">你也可以通过一个  来订阅。</span></p>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-76">你的信息将按照 Google 的隐私政策（privacy policy）使用。你可以随时取消订阅。<a href="https://policies.google.com/privacy" class="reference" title="Google's privacy policy.">↗</a></span><a></a></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+</uni-portal>
+<div>
+<div>
+<div><span class="zh-trans" lang="zh-CN" id="reading-77">发布于：</span><span></span></div>
+</div>
+</div>
+</div>
+</section>
+</article>
+</article></main></body></html>

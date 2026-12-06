@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: file: https:; media-src https: http:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>借助人工智能科研伙伴（AI co-scientist）加速科学突破 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head><body><main class="reader"><nav class="readnav" aria-label="阅读导航"><a href="index.html#entry-google-accelerating-scientific-breakthroughs-with-an-ai-co-scientist" class="back">← 专题目录</a><a href="https://research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" class="original" target="_blank" rel="noopener noreferrer">原文</a></nav><h1 class="reading-title"><span class="zh-trans" lang="zh-CN" id="reading-3">借助人工智能科研伙伴（AI co-scientist）加速科学突破</span></h1>
+<p class="edition-note">本篇部分段落为节译，对应位置有说明。</p><details class="article-map" id="article-mind-map" open=""><summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary><nav aria-label="文章思维导图"><div class="map-tree"><a class="map-root" href="#reading-14"><span>AI科研伙伴如何生成并验证假说？<span class="map-english" lang="en">AI co-scientist</span></span></a><ul class="map-branches"><li><a class="map-branch" href="#reading-14"><span>目标驱动协作</span><span class="map-note">研究目标转为智能体任务</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-14"><span>六类智能体迭代</span><span class="map-note">生成、反思、排序等六类智能体以自动反馈完善假说</span></a></li><li><a class="map-leaf" href="#reading-20"><span>监督智能体调度</span><span class="map-note">目标解析为研究计划，监督智能体分配队列与资源</span></a></li><li><a class="map-leaf" href="#reading-18"><span>科学家反馈接入</span><span class="map-note">科学家提供初始想法或反馈，系统借搜索等工具增强依据</span></a></li></ul></li><li><a class="map-branch" href="#reading-23"><span>计算如何改进假说</span><span class="map-note">辩论、比较与演化循环</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-23"><span>自我博弈与演化</span><span class="map-note">科学辩论生成假说，排序锦标赛比较，演化提升质量</span></a></li><li><a class="map-leaf" href="#reading-24"><span>Elo关联答对率</span><span class="map-note">GPQA diamond中，更高Elo与更高答对概率正相关</span></a></li><li><a class="map-leaf" href="#reading-25"><span>自动评分边界</span><span class="map-note">Elo属于自动评估，并非基于独立真实标准</span></a></li></ul></li><li><a class="map-branch" href="#reading-26"><span>专家如何检验输出</span><span class="map-note">偏好证据及样本范围</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-26"><span>十五个研究目标</span><span class="map-note">7位专家整理15个目标，系统以自动Elo评估优于基线</span></a></li><li><a class="map-leaf" href="#reading-28"><span>小样本专家偏好</span><span class="map-note">11个目标子集中，专家更偏好系统输出，样本量较小</span></a></li></ul></li><li><a class="map-branch" href="#reading-35"><span>实验验证到哪一步</span><span class="map-note">细胞与类器官中的证据</span></a><ul class="map-leaves"><li><a class="map-leaf" href="#reading-35"><span>白血病药物再利用</span><span class="map-note">建议药物在临床相关浓度下抑制多种AML细胞系活力</span></a></li><li><a class="map-leaf" href="#reading-39"><span>肝类器官靶点验证</span><span class="map-note">识别的表观遗传靶点在人肝类器官中呈显著抗纤维化活性</span></a></li><li><a class="map-leaf" href="#reading-40"><span>治疗方案显著性</span><span class="map-note">所有建议药物p值均小于0.01，详细报告尚待发布</span></a></li></ul></li></ul></div></nav></details><article class="prose" id="reading-start">
+<main id="page-content" tabindex="-1">
+<div>
+<section>
+<div>
+<div>
+<div>
+<div>
+<video controls="" preload="none">
+<source src="https://storage.googleapis.com/gweb-research2023-media/media/AICoScientist-0-Hero.mp4"></source>
+</video>
+<div aria-label="视频播放/暂停">
+<div><span class="zh-trans" lang="zh-CN" id="reading-1">播放静音循环视频 暂停静音循环视频</span><span></span><span></span></div>
+<div>
+</div>
+</div>
+<div aria-label="视频静音/取消静音">
+<div><span class="zh-trans" lang="zh-CN" id="reading-2">取消视频静音 将视频静音</span><span></span><span></span></div>
+<div>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>
+</svg>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+<div>
+</div>
+<div>
+<div><p><span class="zh-trans" lang="zh-CN" id="reading-4">2025 年 2 月 19 日</span></p><span></span><p><span class="zh-trans" lang="zh-CN" id="reading-5">Juraj Gottweis，Google Fellow；Vivek Natarajan，研究负责人（Research Lead）</span></p></div>
+</div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<div>
+<div>
+<div>
+<section>
+<div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-6">我们推出人工智能科研伙伴（AI co-scientist）：这是一个基于 Gemini 2.0 构建的多智能体人工智能系统（multi-agent AI system），作为虚拟科研协作者，帮助科学家提出新颖的假设（hypotheses）和研究方案（research proposals），并加快科学与生物医学发现的步伐。</span></p>
+</div>
+</section>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-7">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-8"><a href="https://arxiv.org/abs/2502.18864">人工智能科研伙伴（AI co-scientist）论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-9"><a href="https://www.biorxiv.org/content/10.1101/2025.02.11.637232v1">基因转移（gene transfer）发现论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-10"><a href="https://www.cell.com/cell/fulltext/S0092-8674%2825%2900973-0?ref=sinodrugwatch.com">转移再发现（transfer re-discovery）论文</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-df848b31">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-df848b31" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-df848b31">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+<div>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-11">在追求科学进步的过程中，研究人员将巧思与创造力，同以文献为基础的洞见和专业知识结合起来，以提出新颖且可行的研究方向，并为后续探索提供指导。在许多领域，这带来了广度与深度的两难：科学论文的发表速度迅速攀升，研究人员既要应对这一趋势，又要整合来自不熟悉领域的洞见，这并非易事。然而，克服这些挑战至关重要，许多源于跨学科研究（transdisciplinary endeavors）的现代科学突破便证明了这一点。例如，Emmanuelle Charpentier 和 Jennifer Doudna 因其在 <a href="https://en.wikipedia.org/wiki/CRISPR">CRISPR</a> 方面的工作获得了 2020 年诺贝尔化学奖；这项工作融合了微生物学（microbiology）、遗传学（genetics）和分子生物学（molecular biology）等领域的专业知识。<a href="https://www.nobelprize.org/uploads/2020/10/popular-chemistryprize2020.pdf" class="reference" title="2020 Nobel Prize in Chemistry">↗</a></span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-12">现代科学发现过程中仍有一些需求尚未得到满足。受此推动，并依托人工智能（AI）近期取得的进展，包括跨复杂主题综合信息以及开展长期规划和推理的能力，我们开发了人工智能科研伙伴（AI co-scientist）系统。人工智能科研伙伴是一个多智能体人工智能系统（<a href="google-towards-a-science-of-scaling-agent-systems-when-and-why-agent-systems-work.html">multi-agent AI system</a>），旨在作为科学家的协作工具。它基于 Gemini 2.0 构建，旨在模拟科学方法（scientific method）所依托的推理过程。除标准的文献综述（literature review）、摘要和“深度研究（deep research）”工具所具备的功能之外，人工智能科研伙伴系统还旨在以既有证据为基础，围绕具体研究目标，发掘新的原创知识，并提出能够证明其新颖性的研究假设（research hypotheses）和研究方案（research proposals）。<a href="https://arxiv.org/abs/2403.05530" class="reference" title="recent AI advances">↗</a><a href="https://gemini.google/overview/deep-research/" class="reference" title="long-term planning and reasoning">↗</a><a href="https://storage.googleapis.com/coscientist_paper/ai_coscientist.pdf" class="reference" title="AI co-scientist system">↗</a><a href="https://blog.google/technology/google-deepmind/google-gemini-ai-update-december-2024/" class="reference" title="Gemini 2.0, AI co-scientist is">↗</a></span><a></a><a></a><a></a><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-13">借助人工智能科研伙伴（AI co-scientist）赋能科学家，加速发现</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-14">给定科学家以自然语言（natural language）描述的研究目标，人工智能科研伙伴（AI co-scientist）旨在生成新颖的研究假设（research hypotheses）、详尽的研究概述（research overview）和实验方案（experimental protocols）。为此，它采用了一组专门的智能体（agents）——生成（Generation）、反思（Reflection）、排序（Ranking）、演化（Evolution）、邻近性（Proximity）和元评审（Meta-review）——其设计灵感来自科学方法（scientific method）本身。这些智能体利用自动反馈，迭代生成、评估和完善假设，形成一个自我改进的循环，不断产出质量更高、更具新颖性的结果。</span><i></i><i></i><i></i><i></i><i></i><i></i></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<div>
+<video controls="" preload="none">
+<source src="https://storage.googleapis.com/gweb-research2023-media/media/AICoScientist-0-Hero.mp4"></source>
+</video>
+<div aria-label="视频播放/暂停">
+<div><span class="zh-trans" lang="zh-CN" id="reading-15">播放静音循环视频 暂停静音循环视频</span><span></span><span></span></div>
+<div>
+</div>
+</div>
+<div aria-label="视频静音/取消静音">
+<div><span class="zh-trans" lang="zh-CN" id="reading-16">取消视频静音 将视频静音</span><span></span><span></span></div>
+<div>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"></path>
+</svg>
+<svg fill="#FFF" height="18px" viewbox="0 0 24 24" width="18px" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 0h24v24H0z" fill="none"></path>
+<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"></path>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-17">人工智能科研伙伴（AI co-scientist）概览。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-18">人工智能科研伙伴（AI co-scientist）专为协作而构建，科学家可以通过多种方式与系统交互，包括直接提供自己的初始想法（seed ideas）供系统探索，或以自然语言（natural language）对生成的结果提供反馈。它还使用网络搜索（web-search）和专用人工智能模型（specialized AI models）等工具，以增强所生成假设的依据可靠性（grounding）和质量。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-1-Components" media="(min-width: 768px)" srcset="media/d25a59053d50c30a39627983.png" type="image/png"></source>
+<img alt="AICoScientist-1-Components" loading="lazy" src="media/d25a59053d50c30a39627983.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-19">人工智能科研伙伴（AI co-scientist）多智能体（agent）系统（multi-agent system）中各个组件，以及系统与科学家之间交互范式（interaction paradigm）的示意图。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-20">人工智能科研伙伴（AI co-scientist）将分配的目标解析为研究计划配置（research plan configuration），由监督智能体（agent）（Supervisor agent）管理。监督智能体将各专门智能体分配至工作队列（worker queue），并分配资源。这种设计使系统能够灵活扩展计算资源，并围绕指定的研究目标，迭代提升其科学推理能力（scientific reasoning）。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-2-Overview" media="(min-width: 768px)" srcset="media/df5d0487f0c5af12387a526f.png" type="image/png"></source>
+<img alt="AICoScientist-2-Overview" loading="lazy" src="media/df5d0487f0c5af12387a526f.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-21">人工智能科研伙伴（AI co-scientist）系统概览。专门智能体（agent）（红色方框，各自具有独特的角色和逻辑）；科学家的输入与反馈（蓝色方框）；系统信息流（深灰色箭头）；智能体之间的反馈（智能体区域内的红色箭头）。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-22">扩展测试时计算（test-time compute），支持高级科学推理（advanced scientific reasoning）</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-23">人工智能科研伙伴（AI co-scientist）利用测试时计算扩展（<a href="https://arxiv.org/abs/2408.03314">test-time compute</a> scaling），迭代开展推理、演化并改进输出。关键推理步骤包括：通过基于自我博弈（<a href="https://deepmind.google/discover/blog/alphago-zero-starting-from-scratch/">self-play</a>）的科学辩论生成新颖假设（hypotheses），通过排序锦标赛（ranking tournaments）比较假设，以及通过“演化（evolution）”过程提升质量。系统的智能体特性（agentic nature）有助于开展递归式自我批评（recursive self-critique），其中包括使用工具获取反馈，以完善假设和研究方案（proposals）。</span><a></a><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-24">系统的自我改进依赖于从锦标赛（tournaments）中得出的 <a href="https://en.wikipedia.org/wiki/Elo_rating_system">Elo</a> 自动评估指标（Elo auto-evaluation metric）。鉴于 Elo 评分的核心作用，我们评估了更高的 Elo 评分是否与更高的输出质量相关。我们分析了 Elo 自动评分与 GPQA 基准（<a href="https://arxiv.org/abs/2311.12022">GPQA benchmark</a>）中高难度问题的 diamond 集准确率之间的一致性，发现更高的 Elo 评分与更高的答对概率呈正相关。</span><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-3-Elo" media="(min-width: 768px)" srcset="media/59d253229e8d90b147f331af.png" type="image/png"></source>
+<img alt="AICoScientist-3-Elo" loading="lazy" src="media/59d253229e8d90b147f331af.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-25">按 Elo 评分（Elo rating）分组的人工智能科研伙伴（AI co-scientist，蓝线）与作为参照的 Gemini 2.0（红线）在 GPQA diamond 问题上的平均回答准确率。Elo 属于自动评估（auto-evaluation），并非基于独立的真实标准（ground truth）。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-26">7 位领域专家在各自的专业领域中整理了 15 个开放研究目标（open research goals），以及他们认为最可能可行的解决方案（best guess solutions）。使用自动化 Elo 指标（automated Elo metric）进行评估时，我们观察到，人工智能科研伙伴（AI co-scientist）在这些复杂问题上的表现优于其他最先进的智能体（agent）模型（agentic models）和推理模型（reasoning models）。这项分析再次验证了利用源自科学方法（scientific method）的归纳偏置（inductive biases）来扩展测试时计算（test-time compute）的益处。随着系统投入更多时间进行推理和改进，其结果质量的自评分不断提高，并超过其他模型以及未借助辅助工具的人类专家。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-4-BestHypothesis" media="(min-width: 768px)" srcset="media/8c96df43415cc8399b91dfe3.png" type="image/png"></source>
+<img alt="AICoScientist-4-BestHypothesis" loading="lazy" src="media/8c96df43415cc8399b91dfe3.png">
+</picture>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-5-Top10Hypothesis" media="(min-width: 768px)" srcset="media/869ea6646cd1c905ac7d3a8e.png" type="image/png"></source>
+<img alt="AICoScientist-5-Top10Hypothesis" loading="lazy" src="media/869ea6646cd1c905ac7d3a8e.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-27">随着系统投入更多时间进行计算，人工智能科研伙伴（AI co-scientist）的表现不断提升。这体现在其自动化 Elo 指标（automated Elo metric）逐渐提升，并超过其他基线（baselines）。上图：评分最高的假设的 Elo 变化。下图：排名前 10 个假设的平均 Elo 变化。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-28">在一个包含 11 个研究目标的较小子集中，专家将人工智能科研伙伴（AI co-scientist）生成的结果与其他相关基线（baselines）进行比较，评估其新颖性（novelty）和影响力（impact），并给出总体偏好。尽管样本量较小，专家仍认为人工智能科研伙伴在新颖性和影响力方面具有更高潜力，而且相较于其他模型，他们更偏好它的输出。此外，这些人类专家的偏好似乎也与前文介绍的 Elo 自动评估指标（Elo auto-evaluation metric）一致。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-6-Novelty" media="(min-width: 768px)" srcset="media/f6d25217ff4df9c839d8fbce.png" type="image/png"></source>
+<img alt="AICoScientist-6-Novelty" loading="lazy" src="media/f6d25217ff4df9c839d8fbce.png">
+</picture>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-7-Ranking" media="(min-width: 768px)" srcset="media/27052af70bb2171f8802edb9.png" type="image/png"></source>
+<img alt="AICoScientist-7-Ranking" loading="lazy" src="media/27052af70bb2171f8802edb9.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-29">人类专家认为，人工智能科研伙伴（AI co-scientist）的结果在新颖性（novelty）和影响力（impact）方面具有更高潜力（左图），且相较于其他模型，他们更偏好它的结果（右图）。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-30">通过真实世界的实验室实验，验证人工智能科研伙伴（AI co-scientist）提出的新颖假设</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-31">为评估系统新颖预测的实际用途，我们对端到端实验室实验（end-to-end laboratory experiments）进行了评估；这些实验在 3 个关键生物医学应用领域中检验人工智能科研伙伴（AI co-scientist）生成的假设（hypotheses）和研究方案（research proposals）：药物再利用（drug repurposing）、提出新的治疗靶点（treatment targets），以及阐明抗微生物药物耐药性（antimicrobial resistance）背后的机制。这些场景都由参与流程的专家提供指导（expert-in-the-loop guidance），并涵盖了不同程度的复杂性：</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-11-Table" media="(min-width: 768px)" srcset="media/8336fbf41d3d2dc7ddcf6b42.png" type="image/png"></source>
+<img alt="AICoScientist-11-Table" loading="lazy" src="media/8336fbf41d3d2dc7ddcf6b42.png">
+</picture>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-32">针对急性髓系白血病（acute myeloid leukaemia）的药物再利用（drug repurposing）</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-33">药物开发（drug development）是一个日益耗时且昂贵的过程：对于每一种适应证（indication）或疾病，开发新的治疗药物（therapeutics）都需要重新启动发现与开发过程中的许多环节。药物再利用（drug repurposing）通过为现有药物发现超出其最初预定用途的新治疗应用，来应对这一挑战。但由于这项任务十分复杂，它需要广泛的跨学科专业知识。<a href="https://en.wikipedia.org/wiki/Eroom%27s_law" class="reference" title="increasingly time-consuming and expensive process">↗</a></span><a></a></p><p><span class="zh-trans" lang="zh-CN" id="reading-34">我们运用人工智能科研伙伴（AI co-scientist）协助预测药物再利用（drug repurposing）的机会，并与合作伙伴一道，通过计算生物学（computational biology）、临床专家反馈（expert clinician feedback）和体外实验（in vitro experiments）验证这些预测。</span><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-35">值得注意的是，AI 科研伙伴（AI co-scientist）为急性髓系白血病（<a href="https://en.wikipedia.org/wiki/Acute_myeloid_leukemia">acute myeloid leukemia</a>，AML）提出了新的药物再利用（drug repurposing）候选方案。后续实验验证了这些方案，证实所建议的药物能够在具有临床相关性的浓度下，抑制多种 AML 细胞系中的肿瘤细胞活力（tumor viability）。</span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-8-DoseResponse" media="(min-width: 768px)" srcset="media/e76c0ec147e51b6558da4b34.png" type="image/png"></source>
+<img alt="AICoScientist-8-DoseResponse" loading="lazy" src="media/e76c0ec147e51b6558da4b34.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-36">AI 科研伙伴（AI co-scientist）预测可新用于治疗急性髓系白血病（acute myeloid leukemia，AML）的 3 种再利用药物（repurposing drugs）之一的剂量—反应曲线（<a href="https://www.merckmanuals.com/professional/clinical-pharmacology/pharmacodynamics/dose-response-relationships">dose-response curves</a>）。KIRA6 能够在具有临床相关性的浓度下抑制 KG-1（AML 细胞系）的细胞活力（viability）。能够在较低药物浓度下降低癌细胞活力具有多方面的优势，例如，这可以降低出现脱靶副作用（off-target side effects）的可能性。</span><a><i></i></a><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h3><span class="zh-trans" lang="zh-CN" id="reading-37">推进肝纤维化（liver fibrosis）的靶点发现（target discovery）</span></h3>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-38">识别新的治疗靶点（treatment targets）比药物再利用（drug repurposing）更为复杂，而且往往会导致假说筛选效率低下，以及体外（in vitro）和体内（in vivo）实验的优先级安排不佳。AI 辅助的靶点发现（AI-assisted target discovery）有助于简化实验验证流程，并可能帮助降低开发所需的时间成本。</span><i></i><i></i></p><p><span class="zh-trans" lang="zh-CN" id="reading-39">我们以肝纤维化（<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC546435/">liver fibrosis</a>）为重点，考察了 AI 科研伙伴（AI co-scientist）系统围绕靶点发现假说（target discovery hypotheses）提出、排序和生成假说及实验方案（experimental protocols）的能力。AI 科研伙伴识别出了以临床前证据（preclinical evidence）为依据的表观遗传靶点（epigenetic targets），这些靶点在人肝类器官（<a href="https://pubmed.ncbi.nlm.nih.gov/28878125/">human hepatic organoids</a>）中表现出显著的抗纤维化活性（anti-fibrotic activity），展示了该系统的潜力。人肝类器官是由人类细胞衍生的 3D 多细胞组织培养物，旨在模拟人肝的结构和功能。这些发现将在一份即将发布、由 Stanford University 合作者牵头的报告中详细介绍。</span><a></a><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<div>
+<div>
+<!-- Determine the appropriate width based on image_width -->
+<!-- For mobile images, use a default width -->
+<picture>
+<source alt="AICoScientist-9a-LiverFibrosis" media="(min-width: 768px)" srcset="media/cbed90f7d02894206795ba7c.png" type="image/png"></source>
+<img alt="AICoScientist-9a-LiverFibrosis" loading="lazy" src="media/cbed90f7d02894206795ba7c.png">
+</picture>
+</div>
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-40">比较基于 AI 科研伙伴（AI co-scientist）所建议的肝纤维化靶点（liver fibrosis targets）制定的治疗方案，与纤维化诱导剂（fibrosis inducer，阴性对照）和抑制剂（inhibitor，阳性对照）的效果。AI 科研伙伴建议的所有治疗方案均显示出有前景的活性（所有建议药物的 p 值（p-values）均 &lt;0.01），其中包括可能逆转疾病表型（disease phenotype）的候选药物。结果将在我们 Stanford University 合作者即将发布的一份报告中详细介绍。</span><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+</div>
+</div>
+</div>
+</section>
+<section><div><div><div><p class="edition-note">此处讨论抗微生物药物耐药性的研究验证，略去可用于传播耐药性的具体机制。</p><h2><span class="zh-trans" lang="zh-CN" id="reading-41">局限与展望</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-42">在报告中，我们讨论了该系统的若干局限及改进机会，包括加强文献综述（literature reviews）、事实准确性检查（factuality checking）、借助外部工具进行交叉核查（cross-checks）、自动评估技术（auto-evaluation techniques），以及开展更大规模的评估，让更多具有不同研究目标的领域专家（subject matter experts）参与其中。AI 科研伙伴（AI co-scientist）代表着面向科学家的 AI 辅助技术朝着加速发现迈出的一步，前景可期。它能够在多种科学和生物医学领域生成新颖、可检验的假说，其中一些已得到实验验证；同时，它还能够随着计算资源（compute）的增加而进行递归式自我改进（recursive self-improvement）。这些能力展现了它的潜力：加速科学家应对科学与医学重大挑战的进程。我们期待以负责任的方式探索 AI 科研伙伴作为科学家辅助工具的潜力。这个项目展示了协作式、以人为中心的 AI 系统（collaborative and human-centred AI systems）可能如何增强人类的创造力，并加速科学发现。</span></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-43">宣布向可信测试者（Trusted Tester）开放 AI 科研伙伴（AI co-scientist）系统的访问权限</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-44">AI 科研伙伴（AI co-scientist）系统早期展现的潜力令我们振奋，我们认为，有必要在科学和生物医学领域更广泛地评估它的优势与局限。为以负责任的方式推动这项工作，我们将通过可信测试者计划（Trusted Tester Program）向研究机构开放该系统的访问权限。我们鼓励世界各地感兴趣的研究机构考虑通过此处加入该计划。<a href="https://docs.google.com/forms/d/e/1FAIpQLSdvw_8IPrc8O7ZM8FKF46i8BnOYMeSeyLeBNiuk_yGWIlnxYA/viewform" class="reference" title="here">↗</a></span><a></a></p>
+</div>
+</div>
+</section>
+<section>
+<div>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-45">致谢</span></h2>
+</div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-46">此处介绍的研究由 Google Research、Google Deepmind 和 Google Cloud AI 的多个团队共同完成。我们感谢来自 Fleming Initiative 和 Imperial College London、Houston Methodist Hospital、Sequome 以及 Stanford University 的共同作者——José R Penadés、Tiago R D Costa、Vikram Dhillon、Eeshit Dhaval Vaishnav、Byron Lee、Jacob Blum 和 Gary Peltz。感谢 Subhashini Venugopalan 和 Yun Liu 对此处介绍的论文稿件提供详细反馈。我们也感谢各机构众多出色的科学家提供详尽的技术反馈和专家意见——请参阅我们的报告，了解为这项工作贡献意见与智慧的人们。我们还感谢团队成员 Resham Parikh、Taylor Goddu、Siyi Kou、Rachelle Sico、Amanda Ferber、Cat Kozlowski、Alison Lentz、KK Walker、Roma Ruparel、Jenn Sturgeon、Lauren Winer、Juanita Bawagan、Tori Milner、MK Blake、Kalyan Pamarthy 的支持。最后，我们也感谢 John Platt、Michael Brenner、Zoubin Ghahramani、Dale Webster、Joelle Barral、Michael Howell、Susan Thomas、Jason Freidenfelds、Karen DeSalvo、Vladimir Vuskovic、Greg Corrado、Ronit Levavi Morad、Ali Eslami、Anna Koivuniemi、Royal Hansen、Andy Berndt、Noam Shazeer、Oriol Vinyals、Burak Gokturk、Amin Vahdat、Katherine Chou、Avinatan Hassidim、Koray Kavukcuoglu、Pushmeet Kohli、Yossi Matias、James Manyika、Jeff Dean 和 Demis Hassabis 的支持。</span><i></i><i></i></p>
+</div>
+</div>
+</section>
+</div>
+<section>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-47"><a href="https://research.google/blog/label/generative-ai">生成式 AI（Generative AI）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-48"><a href="https://research.google/blog/label/health-bioscience">健康与生物科学（Health &amp; Bioscience）</a></span><a></a><div></div></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-49"><a href="https://research.google/blog/label/human-computer-interaction-and-visualization">人机交互与可视化（Human-Computer Interaction and Visualization）</a></span><a></a></li>
+</ul>
+</section>
+<section aria-label="脚注列表">
+<ol>
+</ol>
+</section>
+</div>
+<div>
+<div>
+<div>
+<section>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-50">快捷链接</span></h2>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-51"><a href="https://arxiv.org/abs/2502.18864">人工智能科研伙伴（AI co-scientist）论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-52"><a href="https://www.biorxiv.org/content/10.1101/2025.02.11.637232v1">基因转移（gene transfer）发现论文</a></span><a><span></span><span></span></a></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-53"><a href="https://www.cell.com/cell/fulltext/S0092-8674%2825%2900973-0?ref=sinodrugwatch.com">转移再发现（transfer re-discovery）论文</a></span><a><span></span><span></span></a></li>
+<li>
+<section id="js-quicklinks-share__list-fae8bdb8">
+<div>
+<ul>
+<li>
+<a href="https://twitter.com/intent/tweet?text=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="分享到 Twitter">
+</a>
+</li>
+<li>
+<a href="https://www.facebook.com/sharer/sharer.php?u=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="分享到 Facebook">
+</a>
+</li>
+<li>
+<a href="https://www.linkedin.com/shareArticle?url=https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/&amp;mini=true" title="分享到 LinkedIn">
+</a>
+</li>
+<li>
+<a href="mailto:name@example.com?subject=Check%20out%20this%20site&amp;body=Check%20out%20https%3A//research.google/blog/accelerating-scientific-breakthroughs-with-an-ai-co-scientist/" title="通过电子邮件发送">
+</a>
+</li>
+<li>
+<div>
+<div aria-label="获取可分享的链接" id="share-static-popover-trigger-fae8bdb8" title="获取可分享的链接">
+</div>
+<div id="share-popover-dialog-fae8bdb8">
+<div>
+</div>
+<div aria-label="关闭">
+              ×
+            </div>
+</div>
+</div>
+</li>
+</ul>
+</div>
+</section>
+</li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section>
+<div>
+<div>
+<h2><span class="zh-trans" lang="zh-CN" id="reading-54">其他值得关注的文章</span></h2>
+</div>
+<div>
+<ul>
+<li>
+<a href="https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/">
+<div>
+<div>
+<img alt="展示 MedGemma 2（26B 混合专家模型（Mixture of Experts，MoE）和 E4B）在 4 个类别中能力的示意图：2D 成像（2D imaging）、临床音频（clinical audio，通过 MedASR 实现，或由 E4B 原生支持）、文本与快速医疗互操作性资源（Fast Healthcare Interoperability Resources，FHIR）记录，以及智能体式工具调用（agentic tool calling）、代码生成（code generation）、依据锚定（grounding）和信息提取（extraction）。" loading="lazy" src="media/824a13a165469e726b276b69.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-55">2026 年 12 月 3 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-56">介绍 MedGemma 2：我们面向健康 AI 开发者、能力最强的开放模型（open model）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-57">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-58">健康与生物科学（Health &amp; Bioscience）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-59">机器智能（Machine Intelligence）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/bringing-climate-risk-into-focus-with-genfocal/">
+<div>
+<div>
+<img alt="一幅从太空观看地球的图像，以繁星点点的天空为背景。许多红色、橙色和黄色的波浪状线条在大西洋中部和加勒比地区上空交织成团，展示了飓风和热带风暴的意大利面条模型路径（spaghetti model paths），带有一个 spi" loading="lazy" src="media/bbddef31a0ba0b9fe266a03e.jpg">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-60">2026 年 11 月 30 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-61">借助 GenFocal 更清晰地认识气候风险（climate risk）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-62">气候与可持续性（Climate &amp; Sustainability）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-63">生成式 AI（Generative AI）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+<li>
+<a href="https://research.google/blog/verifiable-social-reasoning-for-llm-assistants/">
+<div>
+<div>
+<img alt="示意图展示了一位用户与一个社交网络（social network）相连接，该网络中包含一位怀有隐秘动机的人；与此同时，用户通过聊天气泡向 AI 助手（AI assistant）咨询。这幅图说明，助手只能通过用户了解事件。" loading="lazy" src="media/d4749d4c52bd5ed3aab46362.png">
+</div>
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-64">2026 年 11 月 25 日</span></p><span class="zh-trans" lang="zh-CN" id="reading-65">面向大语言模型助手（LLM Assistants）的可验证社会推理（Verifiable Social Reasoning）</span><span></span></div>
+<ul>
+<li><span class="zh-trans" lang="zh-CN" id="reading-66">生成式 AI（Generative AI）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-67">人机交互与可视化（Human-Computer Interaction and Visualization）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-68">机器智能（Machine Intelligence）·</span><span><span></span></span></li>
+<li><span class="zh-trans" lang="zh-CN" id="reading-69">自然语言处理（Natural Language Processing）</span><span></span></li>
+</ul>
+</div>
+</a>
+</li>
+</ul>
+</div>
+</div>
+</section>
+<div id="imageModal">
+<span>×</span>
+<span>❮</span>
+<span>❯</span>
+<div>
+<div>
+<img alt="AICoScientist-4-BestHypothesis" loading="lazy" src="media/2002d68ce81b07804ca846a9.png">
+</div>
+<div>
+<img alt="AICoScientist-9a-LiverFibrosis" loading="lazy" src="media/9482f76442735c964011ac75.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-70">比较基于 AI 科研伙伴（AI co-scientist）所建议的肝纤维化靶点（liver fibrosis targets）制定的治疗方案，与纤维化诱导剂（fibrosis inducer，阴性对照）和抑制剂（inhibitor，阳性对照）的效果。AI 科研伙伴建议的所有治疗方案均显示出有前景的活性（所有建议药物的 p 值（p-values）均 &lt;0.01），其中包括可能逆转疾病表型（disease phenotype）的候选药物。结果将在我们 Stanford University 合作者即将发布的一份报告中详细介绍。</span><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-3-Elo" loading="lazy" src="media/c34dbe8f9c7caea75e0b4b1a.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-71">按 Elo 评分（Elo rating）分组的人工智能科研伙伴（AI co-scientist，蓝线）与作为参照的 Gemini 2.0（红线）在 GPQA diamond 问题上的平均回答准确率。Elo 属于自动评估（auto-evaluation），并非基于独立的真实标准（ground truth）。</span><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-8-DoseResponse" loading="lazy" src="media/a8df9d89aa44200ae9d029db.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-72">AI 科研伙伴（AI co-scientist）预测可新用于治疗急性髓系白血病（acute myeloid leukemia，AML）的 3 种再利用药物（repurposing drugs）之一的剂量—反应曲线（<a href="https://www.merckmanuals.com/professional/clinical-pharmacology/pharmacodynamics/dose-response-relationships">dose-response curves</a>）。KIRA6 能够在具有临床相关性的浓度下抑制 KG-1（AML 细胞系）的细胞活力（viability）。能够在较低药物浓度下降低癌细胞活力具有多方面的优势，例如，这可以降低出现脱靶副作用（off-target side effects）的可能性。</span><a><i></i></a><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-1-Components" loading="lazy" src="media/35e8316e4b8552c9eaa7ef38.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-73">人工智能科研伙伴（AI co-scientist）多智能体（agent）系统（multi-agent system）中各个组件，以及系统与科学家之间交互范式（interaction paradigm）的示意图。</span><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-11-Table" loading="lazy" src="media/84225e68ec4a38b730770921.png">
+</div>
+<div>
+<img alt="AICoScientist-10-RediscoveryTimeline" loading="lazy" src="media/4cb9eeb461447d0577af4d98.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-74">AI 科研伙伴（AI co-scientist）重新发现一种新型基因转移机制（gene transfer mechanism）的时间线。蓝色：发现 cf-PICI 动员（mobilization）的实验研究流程时间线。红色：AI 科研伙伴的开发及其对这些关键发现的再现（在事先并不知晓这些发现的情况下）。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-5-Top10Hypothesis" loading="lazy" src="media/e2fa9031f497216eed3eccb7.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-75">随着系统投入更多时间进行计算，人工智能科研伙伴（AI co-scientist）的表现不断提升。这体现在其自动化 Elo 指标（automated Elo metric）逐渐提升，并超过其他基线（baselines）。上图：评分最高的假设的 Elo 变化。下图：排名前 10 个假设的平均 Elo 变化。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-6-Novelty" loading="lazy" src="media/504375a933ec048cff427039.png">
+</div>
+<div>
+<img alt="AICoScientist-7-Ranking" loading="lazy" src="media/5109797ba8d3e9933f73e0ab.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-76">人类专家认为，人工智能科研伙伴（AI co-scientist）的结果在新颖性（novelty）和影响力（impact）方面具有更高潜力（左图），且相较于其他模型，他们更偏好它的结果（右图）。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+<div>
+<img alt="AICoScientist-2-Overview" loading="lazy" src="media/c1976b08cb004b88f95d1e79.png">
+<div>
+<p><span class="zh-trans" lang="zh-CN" id="reading-77">人工智能科研伙伴（AI co-scientist）系统概览。专门智能体（agent）（红色方框，各自具有独特的角色和逻辑）；科学家的输入与反馈（蓝色方框）；系统信息流（深灰色箭头）；智能体之间的反馈（智能体区域内的红色箭头）。</span><i></i><b><i></i></b><i></i><b><i></i></b><i></i><b><i></i></b><i></i><b><i></i></b><i></i></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+</article></main></body></html>
