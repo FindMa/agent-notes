@@ -1,17 +1,42 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 490 179" width="490" height="179" role="img" aria-labelledby="figure-title figure-desc">
-<title id="figure-title">一次查数任务的智能体循环</title>
-<desc id="figure-desc">模型根据上下文判断。证据足够时给出解释，证据不足时调用工具，在权限范围内查数，将结果带回下一轮。</desc>
-<defs><marker id="arrow-tip" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#537966" stroke-width="1.6"/></marker></defs>
-<g fill="none" stroke="#537966" stroke-width="1.6" marker-end="url(#arrow-tip)">
-<path d="M158 39H324"/><path d="M90 111V70"/><path d="M330 140H164"/><path d="M158 55H231V123H325"/>
-</g>
-<g fill="#faf8f3"><rect x="190" y="27" width="99" height="21"/><rect x="183" y="75" width="96" height="23"/><rect x="198" y="128" width="89" height="24"/></g>
-<g font-family="system-ui, sans-serif" text-anchor="middle" fill="#435d51" font-size="15">
-<text x="239" y="43">证据已足够</text><text x="231" y="92">还需要查数</text><text x="241" y="145">返回结果</text>
-</g>
-<g font-family="system-ui, sans-serif" text-anchor="middle">
-<g><rect x="11" y="13" width="146" height="52" rx="6" fill="#285e50"/><text x="84" y="46" fill="white" font-size="18">模型判断下一步</text></g>
-<g><rect x="330" y="13" width="150" height="52" rx="6" fill="#eaf0e7" stroke="#a5b7a6"/><text x="405" y="46" fill="#234a3e" font-size="18">给出解释和证据</text></g>
-<g><rect x="330" y="112" width="150" height="53" rx="6" fill="#eaf0e7" stroke="#a5b7a6"/><text x="405" y="136" fill="#234a3e" font-size="17">调用查询工具</text><text x="405" y="155" fill="#536459" font-size="13">在授权范围内执行</text></g>
-<g><rect x="11" y="112" width="146" height="53" rx="6" fill="#eaf0e7" stroke="#a5b7a6"/><text x="84" y="136" fill="#234a3e" font-size="17">更新上下文</text><text x="84" y="155" fill="#536459" font-size="13">把结果带回下一轮</text></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 510" width="780" height="510" role="img" aria-labelledby="arch-title arch-desc">
+<title id="arch-title">单 Agent 参考架构</title>
+<desc id="arch-desc">调用方向运行框架提交任务。运行时把当前上下文发给语言模型，接收答复或工具请求。工具调度检查权限后调用执行端，返回值写入会话，供下一轮推理。会话状态、按需检索的记忆和技能说明用于组装上下文。观测记录运行过程，评测检查轨迹和结果。</desc>
+<defs>
+  <marker id="arch-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1L7 4L1 7" fill="none" stroke="#376754" stroke-width="1.4"/></marker>
+  <style>
+    .frame{fill:#edf3ee;stroke:#9cb3a2}.card{fill:#fffefa;stroke:#a6b9ac}.outer{fill:#f7f7f1;stroke:#b9c3b9}.wire{fill:none;stroke:#376754;stroke-width:1.6;marker-end:url(#arch-arrow)}.hint{fill:none;stroke:#799184;stroke-width:1.4;stroke-dasharray:4 3;marker-end:url(#arch-arrow)}
+    .arch-txt{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;fill:#223c31}.hd{font-size:19px;font-weight:650}.section-name{font-size:21px;font-weight:650}.sub{font-size:15px;fill:#42594d}.edge{font-size:14px;fill:#385847}.row-name{font-size:15px;font-weight:650}.on{fill:#fffefa}.on-sub{font-size:15px;fill:#e0eee6}
+  </style>
+</defs>
+<g class="arch-txt">
+  <g data-node="caller"><rect class="outer" x="19" y="12" width="283" height="46" rx="8"/><text class="hd" x="160" y="42" text-anchor="middle">用户 / 调用方</text></g>
+  <g data-node="model"><rect class="outer" x="478" y="12" width="283" height="46" rx="8"/><text class="hd" x="620" y="42" text-anchor="middle">语言模型（LLM）</text></g>
+  <rect class="frame" x="9" y="117" width="762" height="258" rx="12"/>
+  <g data-node="runtime"><path d="M21 117H759Q771 117 771 129V185H9V129Q9 117 21 117Z" fill="#275846"/>
+    <text x="28" y="147" class="section-name on">Agent 运行框架（Harness）</text>
+    <text x="29" y="171" class="on-sub">运行时（Runtime）推进循环，处理回复、暂停或结束本次任务</text>
+  </g>
+  <path class="wire" d="M63 59V114"/><text class="edge" x="72" y="93">任务</text>
+  <path class="wire" d="M202 115V61"/><text class="edge" x="211" y="93">最终答复</text>
+  <path class="wire" d="M497 114V61"/><text class="edge" x="506" y="93">本轮上下文</text>
+  <path class="wire" d="M622 59V114"/><text class="edge" x="631" y="93">回复或工具请求</text>
+  <path class="wire" d="M115 230V188"/><text class="edge" x="125" y="213">组装模型输入</text>
+  <path class="wire" d="M438 186V228"/><text class="edge" x="448" y="213">分派调用</text>
+  <path class="wire" d="M577 230V188"/><text class="edge" x="587" y="213">结果写回会话</text>
+  <rect class="card" x="23" y="231" width="360" height="132" rx="8"/>
+  <g data-node="context"><text class="hd" x="40" y="254">本轮上下文（Context）</text><text class="sub" x="40" y="277">包含指令、用户消息、工具定义与调用结果</text></g>
+  <g data-node="state"><text class="row-name" x="40" y="303">会话状态</text><text class="sub" x="124" y="303">恢复进度，选取相关历史</text></g>
+  <g data-node="memory"><text class="row-name" x="40" y="326">记忆</text><text class="sub" x="124" y="326">按需检索跨会话信息</text></g>
+  <g data-node="skill"><text class="row-name" x="40" y="349">技能</text><text class="sub" x="124" y="349">按任务加载操作说明</text></g>
+  <rect class="card" x="396" y="231" width="361" height="132" rx="8"/>
+  <g data-node="dispatch"><text class="hd" x="413" y="258">工具调度（Tool dispatch）</text>
+    <text class="sub" x="413" y="289">校验工具名与参数</text><text class="sub" x="413" y="316">检查权限，必要时请求人工批准</text>
+    <text class="sub" x="413" y="343">接收执行结果或错误</text></g>
+  <path class="hint" d="M71 376V425"/><text class="edge" x="82" y="407">运行事件</text>
+  <path class="wire" d="M457 364V425"/><text class="edge" x="467" y="407">调用</text>
+  <path class="wire" d="M612 427V366"/><text class="edge" x="622" y="407">结果或错误</text>
+  <g data-node="quality"><rect class="outer" x="23" y="428" width="360" height="70" rx="8"/><text class="hd" x="40" y="455">可观测性与评测</text>
+    <text class="sub" x="40" y="480">日志与追踪记录过程，评测检查轨迹和结果</text></g>
+  <g data-node="execution"><rect class="outer" x="396" y="428" width="361" height="70" rx="8"/><text class="hd" x="413" y="455">工具与执行环境</text>
+    <text class="sub" x="413" y="480">外部 API、搜索服务、沙箱中的代码执行器</text></g>
 </g></svg>
