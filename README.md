@@ -11,6 +11,8 @@
 
 [打开专题目录](https://findma.github.io/agent-notes/posts/anthropic-engineering/)。30 篇中文译文分为 7 个主题，点击标题可阅读译文和插图，每篇都附有 Anthropic 官方原文链接。
 
+翻译专业术语时，首次介绍用“中文（英文原词）”，英文取自该篇原文。导图中的术语节点也标出对应的英文。
+
 专题页面保存在 `content/anthropic-engineering/`。更新后运行 `npm run build` 和 `npm run check`，并一并提交 `docs/` 中的发布文件。
 
 ## 本地预览

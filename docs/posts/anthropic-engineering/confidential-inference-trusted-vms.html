@@ -145,21 +145,30 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
   .map-leaf{display:block;padding:5px 4px;line-height:1.55}
   .map-leaf .map-note{display:block}
 }
+/* Keep original English terms visible without changing the map's link targets. */
+.article-map .map-english {
+  display:block;
+  margin-top:2px;
+  color:inherit;
+  font:400 12px/1.35 var(--sans);
+  overflow-wrap:anywhere;
+}
+.article-map .map-note .map-english { display:inline; margin:0; }
 </style></head>
 <body><main><article class="reader" id="read-confidential-inference-trusted-vms"><nav class="readnav"><a class="back" href="index.html#entry-confidential-inference-trusted-vms">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/confidential-inference-trusted-vms" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="confidential-inference-trusted-vms--0">通过可信虚拟机实现机密推理</h1>
 <details open class="article-map" id="article-mind-map">
   <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
   <nav aria-label="文章思维导图">
-    <div class="map-tree"><a class="map-root" href="#confidential-inference-trusted-vms--1"><span>机密推理<br>信任谁？</span></a><ul class="map-branches">
+    <div class="map-tree"><a class="map-root" href="#confidential-inference-trusted-vms--1"><span>机密推理<br>信任谁？<span class="map-english" lang="en">Confidential Inference</span></span></a><ul class="map-branches">
       <li><a class="map-branch" href="#confidential-inference-trusted-vms--1"><span>数据路径</span><span class="map-note">找出需要接触明文的组件</span></a><ul class="map-leaves">
         <li><a class="map-leaf" href="#confidential-inference-trusted-vms--1-p3"><span>两类服务器</span><span class="map-note">API 层处理提示，推理层调用加速器</span></a></li>
-        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--1-p7"><span>可信加载器</span><span class="map-note">把能访问解密数据的代码范围缩小</span></a></li>
+        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--1-p7"><span>可信加载器<span class="map-english" lang="en">model loader and invoker</span></span><span class="map-note">把能访问解密数据的代码范围缩小</span></a></li>
       </ul></li>
       <li><a class="map-branch" href="#confidential-inference-trusted-vms--2"><span>验证环境</span><span class="map-note">先确认运行的是预期代码</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--2-p2"><span>隔离条件</span><span class="map-note">保护内存、禁用调试并提供密码学证明</span></a></li>
-        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--2-p5"><span>密钥决定</span><span class="map-note">由密钥服务器判断环境是否可信</span></a></li>
+        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--2-p2"><span>隔离条件</span><span class="map-note">保护内存、禁用调试并提供密码学证明<span class="map-english" lang="en">（Cryptographic proof）</span></span></a></li>
+        <li><a class="map-leaf" href="#confidential-inference-trusted-vms--2-p5"><span>密钥决定</span><span class="map-note">由密钥服务器<span class="map-english" lang="en">（keyserver）</span>判断环境是否可信</span></a></li>
       </ul></li>
-      <li><a class="map-branch" href="#confidential-inference-trusted-vms--4"><span>保护范围</span><span class="map-note">区别用户请求与模型权重</span></a><ul class="map-leaves">
+      <li><a class="map-branch" href="#confidential-inference-trusted-vms--4"><span>保护范围</span><span class="map-note">区别用户请求与模型权重<span class="map-english" lang="en">（model weights）</span></span></a><ul class="map-leaves">
         <li><a class="map-leaf" href="#confidential-inference-trusted-vms--4-p2"><span>请求流转</span><span class="map-note">梳理请求在处理前后的加密状态</span></a></li>
         <li><a class="map-leaf" href="#confidential-inference-trusted-vms--4-p3"><span>权重处理</span><span class="map-note">模型权重保持加密存储，在加载器内解密</span></a></li>
       </ul></li>
@@ -178,48 +187,48 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
 <dd>
 <ul>
 <li><a href="https://www.anthropic.com/search?topic=privacy">隐私</a></li>
-<li><a href="https://www.anthropic.com/search?topic=cybersecurity">网络安全</a></li>
+<li><a href="https://www.anthropic.com/search?topic=cybersecurity">网络安全（Cybersecurity）</a></li>
 <li><a href="https://www.anthropic.com/search?topic=safeguards">安全防护</a></li>
 <li><a href="https://www.anthropic.com/search?topic=partnerships">合作伙伴关系</a></li>
 </ul>
 </dd>
 </dl>
 <p>每天，数百万用户都会将敏感信息<a href="https://trust.anthropic.com/">托付</a>给 Claude——从专有代码到机密商业策略。在 Anthropic，我们正在研究和开发新技术，确保用户的信任有充分的依据——事实上，我们要让这份信任得到密码学的保障。</p>
-<p>“得到密码学的保障”是什么意思？在与 <a href="https://www.patternlabs.co/">Pattern Labs</a> 合作发布的一份<a href="https://assets.anthropic.com/m/c52125297b85a42/original/Confidential_Inference_Paper.pdf">新报告</a>中，我们介绍了机密推理的工作原理。机密推理是一组工具，我们可以用它们处理加密数据，并证明这些数据只有在能够证明自身可信的服务器内才可被读取。采用这些工具主要有两个原因：</p>
+<p>“得到密码学的保障”是什么意思？在与 <a href="https://www.patternlabs.co/">Pattern Labs</a> 合作发布的一份<a href="https://assets.anthropic.com/m/c52125297b85a42/original/Confidential_Inference_Paper.pdf">新报告</a>中，我们介绍了机密推理（Confidential Inference）的工作原理。机密推理是一组工具，我们可以用它们处理加密数据（encrypted data），并证明这些数据只有在能够证明自身可信的服务器内才可被读取。采用这些工具主要有两个原因：</p>
 <ul>
-<li>模型权重安全：我们可以将机密推理作为整体安全工作的一部分，保护 Claude 等前沿模型，抵御能力日益增强的威胁行为者，例如 RAND 最近发布的<a href="https://www.rand.org/pubs/research_reports/RRA2849-1.html">保障 AI 模型权重安全</a>报告中所描述的那些威胁行为者；</li>
+<li>模型权重安全（Model Weight Security）：我们可以将机密推理作为整体安全工作的一部分，保护 Claude 等前沿模型（frontier models），抵御能力日益增强的威胁行为者（threat actors），例如 RAND 最近发布的<a href="https://www.rand.org/pubs/research_reports/RRA2849-1.html">保障 AI 模型权重安全</a>报告中所描述的那些威胁行为者；</li>
 <li>用户安全：我们可以利用机密推理来证明，用户的敏感数据得到了隐私保护。</li>
 </ul>
 <p>我们分享这篇文章及随附的<a href="https://assets.anthropic.com/m/c52125297b85a42/original/Confidential_Inference_Paper.pdf">报告</a>，是为了说明什么是机密推理，以及它可能为用户带来哪些好处。我们也希望分享我们对相关系统安全性的思考。这只是对我们研究的简要介绍，旨在开启讨论；这项工作仍处于早期阶段，现在还无法预测它会如何发展为我们未来可能提供的具体设计或功能。</p>
 <p>下文将介绍实现机密推理的一些技术细节。核心要点是：我们正在构建的系统旨在帮助确保你的敏感数据始终处于加密状态，只有在必须处理的那一刻才会解密——而且即便如此，也只会在一个受到严格限制、可验证的环境中进行。</p>
-<h2 id="confidential-inference-trusted-vms--1">推理服务</h2>
-<p>机密推理的指导原则是：敏感数据除了在处理时，都应保持加密状态。为了落实这一原则，我们采用成熟的机密计算方法。这意味着，我们构建一条信任链，用以证明我们软件的安全性，再利用这份证明来执行规则，精确限定哪些软件可以使用加密密钥。</p>
-<p>对于用户数据，我们需要在两个环节处理敏感的明文（即未经加密，也未通过其他任何方式隐藏内容的文本）：</p>
+<h2 id="confidential-inference-trusted-vms--1">推理服务（Inference service）</h2>
+<p>机密推理的指导原则是：敏感数据除了在处理时，都应保持加密状态。为了落实这一原则，我们采用成熟的机密计算（confidential computing）方法。这意味着，我们构建一条信任链（chain of trust），用以证明我们软件的安全性，再利用这份证明来执行规则，精确限定哪些软件可以使用加密密钥（encryption keys）。</p>
+<p>对于用户数据，我们需要在两个环节处理敏感的明文（cleartext）（即未经加密，也未通过其他任何方式隐藏内容的文本）：</p>
 <ul id="confidential-inference-trusted-vms--1-p3">
-<li>API 服务器。它负责处理提示词，将其转换为 token，并执行 Claude API 请求背后的大部分逻辑；</li>
-<li>推理服务器。它在硬件加速器上运行 Claude 的“大脑”，根据提示词生成补全 token。</li>
+<li>API 服务器（API Server）。它负责处理提示词（prompt），将其转换为 token，并执行 Claude API 请求背后的大部分逻辑；</li>
+<li>推理服务器（Inference Server）。它在硬件加速器（hardware accelerators）上运行 Claude 的“大脑”，根据提示词生成补全 token（completion tokens）。</li>
 </ul>
-<p>对于模型权重，只有推理服务器会接收敏感数据。</p>
-<p id="confidential-inference-trusted-vms--1-p5">本文将重点介绍推理服务器——API 服务器的安全同样重要，但超出了本文的讨论范围。由于目前还不是所有加速器都完全支持机密计算，我们正在探索一种推理服务器实现方式：以一个小型、安全的“模型加载和调用程序”为基础，而这个程序可以在可信环境中运行。这个加载程序执行几项简单的任务：</p>
+<p>对于模型权重（model weights），只有推理服务器会接收敏感数据。</p>
+<p id="confidential-inference-trusted-vms--1-p5">本文将重点介绍推理服务器——API 服务器的安全同样重要，但超出了本文的讨论范围。由于目前还不是所有加速器都完全支持机密计算，我们正在探索一种推理服务器实现方式：以一个小型、安全的“模型加载和调用程序（model loader and invoker）”为基础，而这个程序可以在可信环境（trusted environment）中运行。这个加载程序执行几项简单的任务：</p>
 <ul>
 <li>接收加密数据，将其解密并发送给加速器；</li>
 <li>调用加速器，并将加密后的结果返回给调用方。</li>
 </ul>
 <p id="confidential-inference-trusted-vms--1-p7">只有“可信”的加载程序能够访问解密后的数据。系统的其余部分都是“不可信”的，但可以向加载程序发送请求。</p>
-<p>我们正在基于这一设计开发自己的系统实现。在这一实现中，推理服务器的大部分功能运行在“不可信”的一侧——这里的代码可能频繁变化，但这些变化无法影响整个系统的安全性。我们有一个小型的可信加载程序，运行在由虚拟机监控器隔离的独立虚拟机上。加载程序向推理服务器呈现为一个“虚拟加速器”，不依赖模型架构的具体细节。这个“虚拟加速器”只接受经过我们的安全持续集成服务器签名的程序，从而确保所有运行的代码都经过了多名工程师的审查。</p>
+<p>我们正在基于这一设计开发自己的系统实现。在这一实现中，推理服务器的大部分功能运行在“不可信”的一侧——这里的代码可能频繁变化，但这些变化无法影响整个系统的安全性。我们有一个小型的可信加载程序，运行在由虚拟机监控器（hypervisor）隔离的独立虚拟机（virtual machine）上。加载程序向推理服务器呈现为一个“虚拟加速器（virtual accelerator）”，不依赖模型架构（model architecture）的具体细节。这个“虚拟加速器”只接受经过我们的安全持续集成服务器（secure continuous integration server）签名的程序，从而确保所有运行的代码都经过了多名工程师的审查。</p>
 <p>最终，我们要确保：只要加载程序正确运行，<em>无论系统的其余部分做什么</em>，我们的保密要求都能得到满足。因此，确认加载程序正确运行至关重要。</p>
-<h2 id="confidential-inference-trusted-vms--2">可信环境</h2>
+<h2 id="confidential-inference-trusted-vms--2">可信环境（Trusted environment）</h2>
 <p>报告描述了加载程序在具备以下特定功能的机密计算环境中运行的方式：</p>
 <ol id="confidential-inference-trusted-vms--2-p2">
-<li>内存经过加密，并由硬件将其与其他工作负载隔离；</li>
+<li>内存经过加密，并由硬件将其与其他工作负载（workloads）隔离；</li>
 <li>调试功能已禁用；</li>
-<li>能够提供密码学证明，证明正在运行的是正确的代码。</li>
+<li>能够提供密码学证明（Cryptographic proof），证明正在运行的是正确的代码。</li>
 </ol>
-<p>第 (1) 项能够防御某些形式的物理攻击以及恶意虚拟机监控器，但要将加密的主机内存共享给加速器，所需的功能目前尚不成熟。我们会继续努力弥补这一缺口，但在此期间，我们将依靠计算服务提供商来维护数据中心的物理安全以及虚拟机监控器软件的安全。</p>
-<p>第 (2) 和第 (3) 项可以通过得到广泛支持的机密计算实践来实现，以可信平台模块（TPM）作为信任根。TPM 会度量启动过程的每个阶段，并报告一个代表最终结果的哈希值。这个哈希值构成一份证明，表明加载程序服务器按我们预期的方式进行了隔离，运行的是经过我们签名和审查的代码，并且已配置为禁用相关调试功能。密钥服务器可以检查这份证明，只有当接收方证明自身安全时，才会向其提供解密密钥。</p>
-<p id="confidential-inference-trusted-vms--2-p5">一个环境是否“可信”，最终由密钥服务器决定。我们也在探索其他机密计算模式，由其他参与方验证可信代码，并管理独立的密钥服务器。这可能让我们能够为每一份数据提供更强的保密保障。</p>
+<p>第 (1) 项能够防御某些形式的物理攻击（physical attack）以及恶意虚拟机监控器，但要将加密的主机内存（host memory）共享给加速器，所需的功能目前尚不成熟。我们会继续努力弥补这一缺口，但在此期间，我们将依靠计算服务提供商来维护数据中心（datacenter）的物理安全以及虚拟机监控器软件的安全。</p>
+<p>第 (2) 和第 (3) 项可以通过得到广泛支持的机密计算实践来实现，以可信平台模块（trusted platform module，TPM）作为信任根（root of trust）。TPM 会度量启动过程（boot process）的每个阶段，并报告一个代表最终结果的哈希值（hash）。这个哈希值构成一份证明，表明加载程序服务器（loader server）按我们预期的方式进行了隔离，运行的是经过我们签名和审查的代码，并且已配置为禁用相关调试功能。密钥服务器（keyserver）可以检查这份证明，只有当接收方证明自身安全时，才会向其提供解密密钥（decryption keys）。</p>
+<p id="confidential-inference-trusted-vms--2-p5">一个环境是否“可信”，最终由密钥服务器决定。我们也在探索其他机密计算模式，由其他参与方验证可信代码（trusted code），并管理独立的密钥服务器。这可能让我们能够为每一份数据提供更强的保密保障。</p>
 <h2 id="confidential-inference-trusted-vms--3">未来方向</h2>
-<p>随着前沿模型的能力不断增强，我们可能会发现，有必要在安全加载程序这一层加入更多防护措施。这可能包括在保存明文模型权重的服务器上额外施加一层<a href="https://www.anthropic.com/news/activating-asl3-protections">出口带宽限制</a>，或要求获得安全分类器的签名后才能运行推理。我们希望，介绍这一机密推理模式能够引发讨论，探讨还有哪些功能值得探索，以持续确保 Anthropic 环境的安全以及用户数据的保密性。</p>
+<p>随着前沿模型的能力不断增强，我们可能会发现，有必要在安全加载程序这一层加入更多防护措施。这可能包括在保存明文模型权重的服务器上额外施加一层<a href="https://www.anthropic.com/news/activating-asl3-protections">出口带宽限制（egress bandwidth limitations）</a>，或要求获得安全分类器（safety classifier）的签名后才能运行推理（inference）。我们希望，介绍这一机密推理模式能够引发讨论，探讨还有哪些功能值得探索，以持续确保 Anthropic 环境的安全以及用户数据的保密性。</p>
 <h2 id="confidential-inference-trusted-vms--4">结论</h2>
 <p>这项研究将推进我们持续开展的模型权重安全和用户数据保护工作。使用这一模式保护用户请求，旨在确保客户数据只会在具备更强硬件安全控制措施的环境中解密：：</p>
 <ul id="confidential-inference-trusted-vms--4-p2">
@@ -229,7 +238,7 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
 <li>生成结果在离开加载器之前会被加密，然后经由 API 服务器传回调用方。</li>
 </ul>
 <p id="confidential-inference-trusted-vms--4-p3">模型权重的处理则更简单：它们可以加密存储，在加载器中解密，并始终不离开加载器。</p>
-<p>硬件设计者（如果尚未<a href="https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/">这样做</a>）应考虑在芯片中加入机密计算能力。如果加速器配有硬件信任根，那么这类系统的信任边界就可以显著缩小。</p>
+<p>硬件设计者（如果尚未<a href="https://developer.nvidia.com/blog/confidential-computing-on-h100-gpus-for-secure-and-trustworthy-ai/">这样做</a>）应考虑在芯片中加入机密计算能力。如果加速器配有硬件信任根（hardware root of trust），那么这类系统的信任边界（trust boundary）就可以显著缩小。</p>
 <p>阅读<a href="https://assets.anthropic.com/m/c52125297b85a42/original/Confidential_Inference_Paper.pdf">完整报告</a>。</p>
 <h3 id="confidential-inference-trusted-vms--5">与我们共事</h3>
 <p>如果这番关于机密推理的讨论让你想与我们一起研究这些问题，请考虑申请<a href="https://www.anthropic.com/jobs">我们网站的招聘页面</a>上“安全”和“AI 研究与工程”板块中列出的某个空缺职位。</p></div><footer class="end"><a class="back" href="index.html#entry-confidential-inference-trusted-vms">← 返回目录</a></footer></article></main></body></html>

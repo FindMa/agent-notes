@@ -21,6 +21,17 @@ for(const f of htmls){
   if(new Set(ids).size!==ids.length)errors.push(`Duplicate ids: ${path.relative(root,f)}`);
   cache.set(f,new Set(ids));
 }
+// The original evals article uses three grader cards and a six-row comparison.
+const evalsHtml = fs.readFileSync(path.join(readerDir, 'demystifying-evals-for-ai-agents.html'), 'utf8');
+const evalTables = [...evalsHtml.matchAll(/<section [^>]*class="eval-table-card"[^>]*>([\s\S]*?)<\/section>/g)];
+const expectedLists = [[[6,6,3]], [[5,5,3]], [[5,3,3]], [[0,5,3],[0,3,4],[0,3,3],[0,3,5],[0,3,5],[0,3,4]]];
+const actualLists = evalTables.map(([,card]) => {
+  const body = card.match(/<tbody>([\s\S]*?)<\/tbody>/)?.[1] ?? '';
+  return [...body.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([,row]) =>
+    [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/g)].map(([,cell]) => (cell.match(/<li>/g) ?? []).length)
+  );
+});
+if (JSON.stringify(actualLists) !== JSON.stringify(expectedLists)) errors.push('Evals comparison tables do not match the original rows and columns');
 let localLinks=0;
 for(const f of htmls){
   const source=fs.readFileSync(f,'utf8');

@@ -144,3 +144,12 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
   .map-leaf{display:block;padding:5px 4px;line-height:1.55}
   .map-leaf .map-note{display:block}
 }
+/* Keep original English terms visible without changing the map's link targets. */
+.article-map .map-english {
+  display:block;
+  margin-top:2px;
+  color:inherit;
+  font:400 12px/1.35 var(--sans);
+  overflow-wrap:anywhere;
+}
+.article-map .map-note .map-english { display:inline; margin:0; }
