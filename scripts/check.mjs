@@ -32,6 +32,27 @@ const actualLists = evalTables.map(([,card]) => {
   );
 });
 if (JSON.stringify(actualLists) !== JSON.stringify(expectedLists)) errors.push('Evals comparison tables do not match the original rows and columns');
+// Preserve the numeric and textual comparisons in the original Engineering articles.
+const comparisonTables = {
+  'effective-harnesses-for-long-running-agents': [[5, 3]],
+  'harness-design-long-running-apps': [[3, 3], [4, 2], [9, 3]],
+  'swe-bench-sonnet': [[2, 5]],
+  'claude-think-tool': [[5, 6], [4, 6]],
+  'claude-code-auto-mode': [[3, 4]],
+  'how-we-contain-claude': [[4, 4]],
+  'claude-code-best-practices': [[4, 2]],
+};
+for (const [slug, expected] of Object.entries(comparisonTables)) {
+  const html = fs.readFileSync(path.join(readerDir, slug + '.html'), 'utf8');
+  const tables = [...html.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table>/g)];
+  if (tables.length !== expected.length) errors.push(slug + ': missing comparison table');
+  for (const [i, [rowCount, columnCount]] of expected.entries()) {
+    const rows = [...(tables[i]?.[1] ?? '').matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)];
+    if (rows.length !== rowCount || rows.some(([, row]) => (row.match(/<t[dh]\b/g) ?? []).length !== columnCount)) {
+      errors.push(slug + ': changed row or column count in comparison table ' + (i + 1));
+    }
+  }
+}
 let localLinks=0;
 for(const f of htmls){
   const source=fs.readFileSync(f,'utf8');

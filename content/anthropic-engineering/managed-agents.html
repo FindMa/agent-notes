@@ -1,27 +1,26 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>规模化扩展托管智能体：将大脑与双手解耦 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
-<body><main><article class="reader" id="read-managed-agents"><nav class="readnav"><a class="back" href="index.html#entry-managed-agents">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/managed-agents" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="managed-agents--0"><strong>规模化扩展托管智能体：</strong>将大脑与双手解耦</h1>
-<details open class="article-map" id="article-mind-map">
-  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
-  <nav aria-label="文章思维导图">
-    <div class="map-tree"><a class="map-root" href="#managed-agents--2"><span>托管智能体<br>怎样拆分？<span class="map-english" lang="en">Managed Agents</span></span></a><ul class="map-branches">
-      <li><a class="map-branch" href="#managed-agents--1"><span>单容器瓶颈</span><span class="map-note">状态和执行绑在一起</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#managed-agents--1-p2"><span>难以替换</span><span class="map-note">容器需要单独维护，故障会中断任务</span></a></li>
-        <li><a class="map-leaf" href="#managed-agents--1-p4"><span>环境假设</span><span class="map-note">运行框架默认资源与自己同处一个容器</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#managed-agents--2"><span>拆分职责</span><span class="map-note">运行框架与工具环境独立</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#managed-agents--2-p2"><span>远程执行</span><span class="map-note">把容器作为可调用的工具环境</span></a></li>
-        <li><a class="map-leaf" href="#managed-agents--2-p3"><span>故障恢复</span><span class="map-note">运行框架从外部会话日志<span class="map-english" lang="en">（session log）</span>恢复</span></a></li>
-        <li><a class="map-leaf" href="#managed-agents--2-p4"><span>凭据边界<span class="map-english" lang="en">security boundary</span></span><span class="map-note">隔开不可信代码与认证信息</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#managed-agents--3"><span>延伸能力</span><span class="map-note">会话比单个上下文活得更久</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#managed-agents--3-p3"><span>会话记录<span class="map-english" lang="en">session log</span></span><span class="map-note">保留窗口以外的历史，按需取回</span></a></li>
-        <li><a class="map-leaf" href="#managed-agents--4-p3"><span>按需启动</span><span class="map-note">用到工具时才启动执行环境<span class="map-english" lang="en">（execution environment）</span></span></a></li>
-        <li><a class="map-leaf" href="#managed-agents--4-p4"><span>多个环境</span><span class="map-note">一个智能体<span class="map-english" lang="en">（agents）</span>可以连接不同的执行环境</span></a></li>
-      </ul></li>
-    </ul></div>
-    <div class="map-cases"><b>设计缘由</b><a href="#managed-agents--5"><span>哪些接口需要长期保持稳定？</span></a></div>
-  </nav>
+<body><main><article class="reader" id="read-managed-agents"><nav class="readnav"><a class="back" href="index.html#entry-managed-agents">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/managed-agents" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="managed-agents--0"><strong>规模化扩展托管智能体：</strong>将大脑与双手解耦</h1><details class="article-map" id="article-mind-map" open="">
+<summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+<nav aria-label="文章思维导图">
+<div class="map-tree"><a class="map-root" href="#managed-agents--2"><span>托管智能体<br/>怎样拆分？<span class="map-english" lang="en">Managed Agents</span></span></a><ul class="map-branches">
+<li><a class="map-branch" href="#managed-agents--1"><span>单容器瓶颈</span><span class="map-note">状态和执行绑在一起</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#managed-agents--1-p2"><span>难以替换</span><span class="map-note">容器需要单独维护，故障会中断任务</span></a></li>
+<li><a class="map-leaf" href="#managed-agents--1-p4"><span>环境假设</span><span class="map-note">运行框架默认资源与自己同处一个容器</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#managed-agents--2"><span>拆分职责</span><span class="map-note">运行框架与工具环境独立</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#managed-agents--2-p2"><span>远程执行</span><span class="map-note">把容器作为可调用的工具环境</span></a></li>
+<li><a class="map-leaf" href="#managed-agents--2-p3"><span>故障恢复</span><span class="map-note">运行框架从外部会话日志<span class="map-english" lang="en">（session log）</span>恢复</span></a></li>
+<li><a class="map-leaf" href="#managed-agents--2-p4"><span>凭据边界<span class="map-english" lang="en">security boundary</span></span><span class="map-note">隔开不可信代码与认证信息</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#managed-agents--3"><span>延伸能力</span><span class="map-note">会话比单个上下文活得更久</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#managed-agents--3-p3"><span>会话记录<span class="map-english" lang="en">session log</span></span><span class="map-note">保留窗口以外的历史，按需取回</span></a></li>
+<li><a class="map-leaf" href="#managed-agents--4-p3"><span>按需启动</span><span class="map-note">用到工具时才启动执行环境<span class="map-english" lang="en">（execution environment）</span></span></a></li>
+<li><a class="map-leaf" href="#managed-agents--4-p4"><span>多个环境</span><span class="map-note">一个智能体<span class="map-english" lang="en">（agents）</span>可以连接不同的执行环境</span></a></li>
+</ul></li>
+</ul></div>
+<div class="map-cases"><b>设计缘由</b><a href="#managed-agents--5"><span>哪些接口需要长期保持稳定？</span></a></div>
+</nav>
 </details>
 <dl>
 <dt>发布日期</dt>

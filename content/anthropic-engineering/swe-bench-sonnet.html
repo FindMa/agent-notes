@@ -1,25 +1,24 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claude 3.5 Sonnet 将 SWE-bench Verified 的表现推向新高 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
-<body><main><article class="reader" id="read-swe-bench-sonnet"><nav class="readnav"><a class="back" href="index.html#entry-swe-bench-sonnet">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/swe-bench-sonnet" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="swe-bench-sonnet--0">Claude 3.5 Sonnet 将 SWE-bench Verified 的表现推向新高</h1>
-<details open class="article-map" id="article-mind-map">
-  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
-  <nav aria-label="文章思维导图">
-    <div class="map-tree"><a class="map-root" href="#swe-bench-sonnet--2"><span>修复代码<br>如何评测？</span></a><ul class="map-branches">
-      <li><a class="map-branch" href="#swe-bench-sonnet--2"><span>工具设计</span><span class="map-note">让模型自己选择操作</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#swe-bench-sonnet--2-p4"><span>命令执行<span class="map-english" lang="en">Bash Tool</span></span><span class="map-note">通过 Bash 检查环境并运行测试</span></a></li>
-        <li><a class="map-leaf" href="#swe-bench-sonnet--2-p6"><span>文件编辑<span class="map-english" lang="en">Edit Tool</span></span><span class="map-note">查看、创建和修改代码共用一个编辑工具</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#swe-bench-sonnet--4"><span>解题轨迹</span><span class="map-note">沿一个真实问题看反馈</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#swe-bench-sonnet--4-p4"><span>理解仓库</span><span class="map-note">先检查目录结构，再定位相关文件</span></a></li>
-        <li><a class="map-leaf" href="#swe-bench-sonnet--4-p7"><span>验证修改</span><span class="map-note">修改源码后再次运行检查</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#swe-bench-sonnet--3"><span>解释成绩</span><span class="map-note">把得分放回测试条件中</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#swe-bench-sonnet--3-p1"><span>模型对比</span><span class="map-note">用同一套脚手架比较不同版本</span></a></li>
-        <li><a class="map-leaf" href="#swe-bench-sonnet--5"><span>运行成本</span><span class="map-note">多轮工具交互增加耗时与 token 开销</span></a></li>
-      </ul></li>
-    </ul></div>
-    <div class="map-cases"><b>案例结果</b><a href="#swe-bench-sonnet--4-p8"><span>这次修改怎样通过测试？</span></a></div>
-  </nav>
+<body><main><article class="reader" id="read-swe-bench-sonnet"><nav class="readnav"><a class="back" href="index.html#entry-swe-bench-sonnet">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/swe-bench-sonnet" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="swe-bench-sonnet--0">Claude 3.5 Sonnet 将 SWE-bench Verified 的表现推向新高</h1><details class="article-map" id="article-mind-map" open="">
+<summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+<nav aria-label="文章思维导图">
+<div class="map-tree"><a class="map-root" href="#swe-bench-sonnet--2"><span>修复代码<br/>如何评测？</span></a><ul class="map-branches">
+<li><a class="map-branch" href="#swe-bench-sonnet--2"><span>工具设计</span><span class="map-note">让模型自己选择操作</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#swe-bench-sonnet--2-p4"><span>命令执行<span class="map-english" lang="en">Bash Tool</span></span><span class="map-note">通过 Bash 检查环境并运行测试</span></a></li>
+<li><a class="map-leaf" href="#swe-bench-sonnet--2-p6"><span>文件编辑<span class="map-english" lang="en">Edit Tool</span></span><span class="map-note">查看、创建和修改代码共用一个编辑工具</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#swe-bench-sonnet--4"><span>解题轨迹</span><span class="map-note">沿一个真实问题看反馈</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#swe-bench-sonnet--4-p4"><span>理解仓库</span><span class="map-note">先检查目录结构，再定位相关文件</span></a></li>
+<li><a class="map-leaf" href="#swe-bench-sonnet--4-p7"><span>验证修改</span><span class="map-note">修改源码后再次运行检查</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#swe-bench-sonnet--3"><span>解释成绩</span><span class="map-note">把得分放回测试条件中</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#swe-bench-sonnet--3-p1"><span>模型对比</span><span class="map-note">用同一套脚手架比较不同版本</span></a></li>
+<li><a class="map-leaf" href="#swe-bench-sonnet--5"><span>运行成本</span><span class="map-note">多轮工具交互增加耗时与 token 开销</span></a></li>
+</ul></li>
+</ul></div>
+<div class="map-cases"><b>案例结果</b><a href="#swe-bench-sonnet--4-p8"><span>这次修改怎样通过测试？</span></a></div>
+</nav>
 </details>
 <dl>
 <dt>发布于</dt>
@@ -74,8 +73,7 @@ Follow these steps to resolve the issue:
 4. Rerun your reproduce script and confirm that the error is fixed!
 5. Think about edgecases and make sure your fix handles them as well
 
-Your thinking should be thorough and so it's fine if it's very long.
-</code></pre>
+Your thinking should be thorough and so it's fine if it's very long.</code></pre>
 <p id="swe-bench-sonnet--2-p4">模型的第一个工具用于执行 Bash 命令。它的参数定义（schema）很简单，只接收要在环境中运行的命令。不过，工具描述（tool description）更为重要，其中为模型提供了更详细的说明，包括如何对输入进行转义、环境无法访问互联网，以及如何在后台运行命令。</p>
 <p>接下来，我们展示 Bash 工具的规范：</p>
 <pre><code>{
@@ -98,8 +96,7 @@ Your thinking should be thorough and so it's fine if it's very long.
        },
        "required": ["command"]
    }
-}
-</code></pre>
+}</code></pre>
 <p id="swe-bench-sonnet--2-p6">模型的第二个工具（编辑工具）要复杂得多，包含了模型查看、创建和编辑文件所需的全部功能。同样，我们的工具描述为模型提供了详细的使用说明。</p>
 <p>我们针对多种多样的智能体任务，在这些工具的描述和规范上投入了大量精力。我们通过测试，找出模型可能误解规范的各种情况，以及使用工具时可能遇到的陷阱，然后修改描述，提前避免这些问题。我们认为，面向模型设计工具接口（tool interfaces）时，应该投入更多精力，就像人们在面向人类设计工具接口时投入大量精力一样。</p>
 <p>下面的代码展示了我们编辑工具的描述：</p>
@@ -116,8 +113,7 @@ Notes for using the `str_replace` command:\n
 * The `old_str` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!\n
 * If the `old_str` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in `old_str` to make it unique\n
 * The `new_str` parameter should contain the edited lines that should replace the `old_str`",
-...
-</code></pre>
+...</code></pre>
 <p>对工具进行“防错”设计，是我们提升性能的一种方式。例如，智能体离开根目录（root directory）后，模型有时会弄错相对文件路径（relative file paths）。为避免这种情况，我们直接让工具始终要求使用绝对路径（absolute path）。</p>
 <p>我们尝试了几种不同的方式来指定对现有文件的编辑，其中字符串替换（string replacement）的可靠性最高：模型指定在给定文件中用 <code>new_str</code> 替换 <code>old_str</code>。只有当 <code>old_str</code> 恰好匹配一处时，才会执行替换。如果匹配数量多于或少于一处，就会向模型显示相应的错误消息，让它重试。</p>
 <p>下面展示了我们编辑工具的规范：</p>
@@ -160,21 +156,30 @@ Notes for using the `str_replace` command:\n
        },
        "required": ["command", "path"]
    }
-}
-</code></pre>
+}</code></pre>
 <h2 id="swe-bench-sonnet--3">结果</h2>
 <p id="swe-bench-sonnet--3-p1">总体而言，升级版 Claude 3.5 Sonnet 在推理、编程和数学能力上都强于我们的以往模型，以及<a href="https://solverai.com/">此前表现最佳的</a>模型。它在智能体能力方面也有所提升：工具和脚手架帮助这些增强的能力得到充分发挥。</p>
-<p>模型</p>
-<p><strong>Claude 3.5 Sonnet（新版）</strong></p>
-<p>此前的最佳模型</p>
-<p>Claude 3.5 Sonnet（旧版）</p>
-<p>Claude 3 Opus</p>
-<p>SWE-bench Verified 得分</p>
-<p>49%</p>
-<p>45%</p>
-<p>33%</p>
-<p>22%</p>
-<p>我们的部分模型在 SWE-bench Verified 上的得分，均使用了这套智能体脚手架。</p>
+<figure class="source-table" tabindex="0"><table>
+<thead>
+<tr>
+<th>模型</th>
+<th><strong>Claude 3.5 Sonnet（新版）</strong></th>
+<th>此前的最佳模型</th>
+<th>Claude 3.5 Sonnet（旧版）</th>
+<th>Claude 3 Opus</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SWE-bench Verified 得分</td>
+<td>49%</td>
+<td>45%</td>
+<td>33%</td>
+<td>22%</td>
+</tr>
+</tbody>
+</table><figcaption>我们的部分模型在 SWE-bench Verified 上的得分，均使用了这套智能体脚手架。</figcaption></figure>
+
 <h2 id="swe-bench-sonnet--4">智能体行为示例</h2>
 <p>运行基准测试时，我们使用 <a href="https://swe-agent.com/">SWE-Agent</a> 框架作为智能体代码的基础。在下面的日志中，我们将智能体的文本输出、工具调用（tool calls）和工具响应（tool responses）分别呈现为 THOUGHT、ACTION 和 OBSERVATION，尽管我们并不要求模型遵循固定顺序。</p>
 <p>下面的代码块将逐步展示 Sonnet 3.5 解决 SWE-bench 问题的一个典型案例。</p>
@@ -207,8 +212,7 @@ Expected to get the usual ridge regression model output, keeping the cross valid
 #### Actual Results
 TypeError: __init__() got an unexpected keyword argument 'store_cv_values'
 
-lm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.
-</code></pre>
+lm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.</code></pre>
 <p id="swe-bench-sonnet--4-p4">模型作出回应，并首先使用编辑工具查看仓库结构。你可以在 THOUGHT 和 ACTION 下分别看到模型的文本输出和工具调用参数（tool call arguments），并在 OBSERVATION 下看到工具输出的一部分：</p>
 <pre><code>THOUGHT:
 I'll help you implement the changes to satisfy the PR description. Let's follow the steps you outlined.
@@ -235,8 +239,7 @@ Here's the files and directories up to 2 levels deep in /repo, excluding hidden 
 /repo/sklearn/base.py
 /repo/sklearn/dummy.py
 /repo/sklearn/naive_bayes.py
-...
-</code></pre>
+...</code></pre>
 <p>现在，模型对仓库结构有了更深入的理解，于是使用 Edit 工具创建一个新脚本，用于复现问题并测试修复方案：</p>
 <pre><code>THOUGHT:
 Based on the repository structure, we'll need to modify the Ridge Classifier in the `sklearn/linear_model` directory.
@@ -262,8 +265,7 @@ rr = lm.RidgeClassifierCV(alphas=np.arange(0.1, 1000, 0.1), normalize=True,
                          store_cv_values=True).fit(x, y)
 
 OBSERVATION:
-File created successfully at: /repo/reproduce_error.py
-</code></pre>
+File created successfully at: /repo/reproduce_error.py</code></pre>
 <p>随后，模型使用 Bash 工具执行自己编写的脚本，成功复现了任务中的问题：</p>
 <pre><code>THOUGHT:
 Let's verify that we can reproduce the error:
@@ -275,8 +277,7 @@ OBSERVATION:
 Traceback (most recent call last):
   File "/repo/reproduce_error.py", line 10, in &lt;module&gt;
     store_cv_values=True).fit(x, y)
-TypeError: __init__() got an unexpected keyword argument 'store_cv_values'
-</code></pre>
+TypeError: __init__() got an unexpected keyword argument 'store_cv_values'</code></pre>
 <p id="swe-bench-sonnet--4-p7">此后，模型使用 Edit 工具修改仓库中的源代码（source code），并重新运行脚本，验证修改是否解决了问题：</p>
 <pre><code>THOUGHT:
 The error is reproducible. Looking at the code, I can see that the issue is that while the `RidgeClassifierCV` class inherits from `_BaseRidgeCV`, it fails to pass the `store_cv_values` parameter from its constructor through to the base class constructor.
@@ -304,8 +305,7 @@ new_str:
         super(RidgeClassifierCV, self).__init__(
             alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
             scoring=scoring, cv=cv, store_cv_values=store_cv_values)
-        self.class_weight = class_weight
-</code></pre>
+        self.class_weight = class_weight</code></pre>
 <p id="swe-bench-sonnet--4-p8">在这个具体示例中，模型执行了 12 个步骤后，认为自己已经可以提交结果。随后，任务的测试顺利通过，验证了模型的解决方案确实解决了问题。有些任务需要超过 100 轮交互，模型才会提交解决方案；在另一些任务中，模型则不断尝试，直到耗尽上下文窗口。</p>
 <p>通过对比更新后的 Claude 3.5 Sonnet 与旧模型的解题尝试，我们发现，更新后的 3.5 Sonnet 更频繁地进行自我纠正。它还表现出尝试多种不同解决方案的能力，而不是陷入反复犯同一个错误的困境。</p>
 <h2 id="swe-bench-sonnet--5">挑战</h2>

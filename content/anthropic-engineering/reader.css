@@ -153,3 +153,14 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
   overflow-wrap:anywhere;
 }
 .article-map .map-note .map-english { display:inline; margin:0; }
+.prose .source-table {max-width:100%;overflow-x:auto;margin:1.25em 0}
+.prose .source-table table {display:table;width:100%;font-size:.92em;line-height:1.55}
+.prose .source-table th {background:#eeeee7;vertical-align:top}
+.prose .source-table td {vertical-align:top;min-width:5em}
+.prose .source-table figcaption,.prose .source-figure figcaption {color:var(--muted);font-size:.9em;margin:.5em 0}
+.prose .source-figure {margin:1.3em 0}
+.prose video {display:block;width:100%;height:auto;max-height:75vh;background:#202420}
+.prose .gallery-tabs {display:flex;gap:.45rem;flex-wrap:wrap;margin:1em 0}
+.prose .gallery-tabs a {padding:.3em .7em;border:1px solid #b9c9bc;border-radius:.4em}
+.prose .gallery-tabs [aria-selected=true] {background:#265e51;color:white}
+.prose .source-gallery [hidden] {display:none}

@@ -154,29 +154,39 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
   overflow-wrap:anywhere;
 }
 .article-map .map-note .map-english { display:inline; margin:0; }
+.prose .source-table {max-width:100%;overflow-x:auto;margin:1.25em 0}
+.prose .source-table table {display:table;width:100%;font-size:.92em;line-height:1.55}
+.prose .source-table th {background:#eeeee7;vertical-align:top}
+.prose .source-table td {vertical-align:top;min-width:5em}
+.prose .source-table figcaption,.prose .source-figure figcaption {color:var(--muted);font-size:.9em;margin:.5em 0}
+.prose .source-figure {margin:1.3em 0}
+.prose video {display:block;width:100%;height:auto;max-height:75vh;background:#202420}
+.prose .gallery-tabs {display:flex;gap:.45rem;flex-wrap:wrap;margin:1em 0}
+.prose .gallery-tabs a {padding:.3em .7em;border:1px solid #b9c9bc;border-radius:.4em}
+.prose .gallery-tabs [aria-selected=true] {background:#265e51;color:white}
+.prose .source-gallery [hidden] {display:none}
 </style></head>
-<body><main><article class="reader" id="read-desktop-extensions"><nav class="readnav"><a class="back" href="index.html#entry-desktop-extensions">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/desktop-extensions" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="desktop-extensions--0"><strong>桌面扩展：</strong>为 Claude Desktop 一键安装 MCP 服务器</h1>
-<details open class="article-map" id="article-mind-map">
-  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
-  <nav aria-label="文章思维导图">
-    <div class="map-tree"><a class="map-root" href="#desktop-extensions--2"><span>桌面扩展<br>怎样安装？<span class="map-english" lang="en">Desktop Extensions</span></span></a><ul class="map-branches">
-      <li><a class="map-branch" href="#desktop-extensions--1"><span>解决安装</span><span class="map-note">把手工配置收进扩展包</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#desktop-extensions--2"><span>扩展包<span class="map-english" lang="en">Desktop Extensions</span></span><span class="map-note">把本地服务和所需配置一起分发</span></a></li>
-        <li><a class="map-leaf" href="#desktop-extensions--3"><span>运行架构</span><span class="map-note">看桌面客户端怎样加载并连接服务器</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#desktop-extensions--4"><span>制作扩展</span><span class="map-note">从清单到可测试的安装包</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#desktop-extensions--5"><span>声明清单<span class="map-english" lang="en">manifest</span></span><span class="map-note">描述入口、运行方式与扩展信息</span></a></li>
-        <li><a class="map-leaf" href="#desktop-extensions--6"><span>用户配置<span class="map-english" lang="en">user configuration</span></span><span class="map-note">声明安装时需要用户填写的参数</span></a></li>
-        <li><a class="map-leaf" href="#desktop-extensions--7"><span>打包</span><span class="map-note">将文件和依赖打成扩展包</span></a></li>
-        <li><a class="map-leaf" href="#desktop-extensions--8"><span>本地测试</span><span class="map-note">在桌面端安装并验证工具是否可用</span></a></li>
-      </ul></li>
-      <li><a class="map-branch" href="#desktop-extensions--15"><span>分发管理</span><span class="map-note">区分使用者和管理员的决定</span></a><ul class="map-leaves">
-        <li><a class="map-leaf" href="#desktop-extensions--16"><span>用户侧</span><span class="map-note">在系统钥匙串中保存敏感数据，审计已装扩展</span></a></li>
-        <li><a class="map-leaf" href="#desktop-extensions--17"><span>企业侧</span><span class="map-note">按组织策略管理可以使用的扩展</span></a></li>
-      </ul></li>
-    </ul></div>
-    <div class="map-cases"><b>扩展能力</b><a href="#desktop-extensions--10"><span>怎样兼容多个操作系统？</span></a> <a href="#desktop-extensions--13"><span>扩展目录怎样分发工具？</span></a></div>
-  </nav>
+<body><main><article class="reader" id="read-desktop-extensions"><nav class="readnav"><a class="back" href="index.html#entry-desktop-extensions">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/desktop-extensions" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="desktop-extensions--0"><strong>桌面扩展：</strong>为 Claude Desktop 一键安装 MCP 服务器</h1><details class="article-map" id="article-mind-map" open="">
+<summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+<nav aria-label="文章思维导图">
+<div class="map-tree"><a class="map-root" href="#desktop-extensions--2"><span>桌面扩展<br/>怎样安装？<span class="map-english" lang="en">Desktop Extensions</span></span></a><ul class="map-branches">
+<li><a class="map-branch" href="#desktop-extensions--1"><span>解决安装</span><span class="map-note">把手工配置收进扩展包</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#desktop-extensions--2"><span>扩展包<span class="map-english" lang="en">Desktop Extensions</span></span><span class="map-note">把本地服务和所需配置一起分发</span></a></li>
+<li><a class="map-leaf" href="#desktop-extensions--3"><span>运行架构</span><span class="map-note">看桌面客户端怎样加载并连接服务器</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#desktop-extensions--4"><span>制作扩展</span><span class="map-note">从清单到可测试的安装包</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#desktop-extensions--5"><span>声明清单<span class="map-english" lang="en">manifest</span></span><span class="map-note">描述入口、运行方式与扩展信息</span></a></li>
+<li><a class="map-leaf" href="#desktop-extensions--6"><span>用户配置<span class="map-english" lang="en">user configuration</span></span><span class="map-note">声明安装时需要用户填写的参数</span></a></li>
+<li><a class="map-leaf" href="#desktop-extensions--7"><span>打包</span><span class="map-note">将文件和依赖打成扩展包</span></a></li>
+<li><a class="map-leaf" href="#desktop-extensions--8"><span>本地测试</span><span class="map-note">在桌面端安装并验证工具是否可用</span></a></li>
+</ul></li>
+<li><a class="map-branch" href="#desktop-extensions--15"><span>分发管理</span><span class="map-note">区分使用者和管理员的决定</span></a><ul class="map-leaves">
+<li><a class="map-leaf" href="#desktop-extensions--16"><span>用户侧</span><span class="map-note">在系统钥匙串中保存敏感数据，审计已装扩展</span></a></li>
+<li><a class="map-leaf" href="#desktop-extensions--17"><span>企业侧</span><span class="map-note">按组织策略管理可以使用的扩展</span></a></li>
+</ul></li>
+</ul></div>
+<div class="map-cases"><b>扩展能力</b><a href="#desktop-extensions--10"><span>怎样兼容多个操作系统？</span></a> <a href="#desktop-extensions--13"><span>扩展目录怎样分发工具？</span></a></div>
+</nav>
 </details>
 <dl>
 <dt>发布日期</dt>
@@ -219,8 +229,7 @@ h1,h2,h3{line-height:1.4;text-wrap:pretty}
 npm install -g @example/mcp-server 
 # Edit ~/.claude/claude_desktop_config.json manually 
 # Restart Claude Desktop 
-# Hope it works
-</code></pre>
+# Hope it works</code></pre>
 <p><strong>之后：</strong></p>
 <ol>
 <li>下载一个 <code>.mcpb</code> 文件</li>
@@ -254,8 +263,7 @@ extension.mcpb (ZIP file)
 │   └── utils.py          # Additional modules
 ├── lib/                  # Bundled Python packages
 ├── requirements.txt      # Optional: Python dependencies list
-└── icon.png              # Optional: Extension icon
-</code></pre>
+└── icon.png              # Optional: Extension icon</code></pre>
 <p>桌面扩展中唯一必需的文件是 manifest.json。Claude Desktop 会处理所有复杂细节：</p>
 <ul>
 <li><strong>内置运行时（Built-in runtime）</strong>：我们随 Claude Desktop 一起提供 Node.js，消除了对外部运行时的依赖</li>
@@ -313,8 +321,7 @@ extension.mcpb (ZIP file)
       "required": true
     }
   }
-}
-</code></pre>
+}</code></pre>
 <p>一份包含大多数可选字段的完整 <code>manifest.json</code> 可能如下所示：</p>
 <pre><code>{
   "mcpb_version": "0.1",
@@ -400,16 +407,14 @@ extension.mcpb (ZIP file)
       "max": 100
     }
   }
-}
-</code></pre>
+}</code></pre>
 <p>如需查看扩展及其清单，请参阅 <a href="https://github.com/anthropics/dxt/tree/main/examples">MCPB 仓库中的示例</a>。</p>
 <p><code>manifest.json</code> 中所有必需字段和可选字段的完整规范，可以在我们的<a href="https://github.com/anthropics/dxt/blob/main/MANIFEST.md">开源工具链（open-source toolchain）</a>中找到。</p>
 <h2 id="desktop-extensions--4">构建你的第一个扩展</h2>
 <p>下面我们逐步介绍如何将现有的 MCP 服务器打包为桌面扩展。我们将以一个简单的文件系统服务器（file system server）为例。</p>
 <h3 id="desktop-extensions--5">第 1 步：创建清单</h3>
 <p>首先，为你的服务器初始化一个清单：</p>
-<pre><code>npx @anthropic-ai/mcpb init
-</code></pre>
+<pre><code>npx @anthropic-ai/mcpb init</code></pre>
 <p>这个交互式工具会询问有关你的服务器的信息，并生成一份完整的 manifest.json。如果你想快速生成最基本的 manifest.json，可以在运行命令时加上 --yes 参数。</p>
 <h3 id="desktop-extensions--6">第 2 步：处理用户配置</h3>
 <p>如果你的服务器需要用户输入（例如 API 密钥或允许访问的目录），请在清单中声明：</p>
@@ -422,8 +427,7 @@ extension.mcpb (ZIP file)
     "required": true,
     "default": ["${HOME}/Documents"]
   }
-}
-</code></pre>
+}</code></pre>
 <p>Claude Desktop 将会：</p>
 <ul>
 <li>显示易于使用的配置界面</li>
@@ -442,12 +446,10 @@ extension.mcpb (ZIP file)
       "ALLOWED_DIRECTORIES": "${user_config.allowed_directories}"
    }
    }
-}
-</code></pre>
+}</code></pre>
 <h3 id="desktop-extensions--7">第 3 步：打包扩展</h3>
 <p>将所有内容打包成一个 <code>.mcpb</code> 文件：</p>
-<pre><code>npx @anthropic-ai/mcpb pack
-</code></pre>
+<pre><code>npx @anthropic-ai/mcpb pack</code></pre>
 <p>此命令会：</p>
 <ol>
 <li>验证你的清单</li>
@@ -483,8 +485,7 @@ extension.mcpb (ZIP file)
       }
     }
   }
-}
-</code></pre>
+}</code></pre>
 <h3 id="desktop-extensions--11">动态配置（Dynamic configuration）</h3>
 <p>使用模板字面量来表示运行时值（runtime values）：</p>
 <ul>
@@ -506,8 +507,7 @@ extension.mcpb (ZIP file)
     "description": "Review code for best practices",
     "arguments": ["file_path"]
   }
-]
-</code></pre>
+]</code></pre>
 <h2 id="desktop-extensions--13">扩展目录（extension directory）</h2>
 <p>此次推出时，我们在 Claude Desktop 中内置了一个精选扩展目录。用户可以浏览、搜索并一键安装，无需在 GitHub 上搜索或审查代码。</p>
 <p>我们预计，桌面扩展规范（Desktop Extension specification）以及 macOS 和 Windows 版 Claude 中的实现都会随着时间推移而不断演进。我们也期待看到，人们通过扩展，以各种富有创意的方式拓展 Claude 的能力。</p>
@@ -556,8 +556,7 @@ extension.mcpb (ZIP file)
 <p><strong>面向 MCP 服务器开发者</strong>：阅读我们的<a href="https://github.com/anthropics/dxt">开发者文档</a>，或者直接在本地 MCP 服务器目录中运行以下命令，开始构建：</p>
 <pre><code>npm install -g @anthropic-ai/mcpb
 mcpb init
-mcpb pack
-</code></pre>
+mcpb pack</code></pre>
 <p><strong>面向 Claude Desktop 用户</strong>：更新到最新版本，然后在设置中找到“扩展”部分</p>
 <p><strong>面向企业</strong>：阅读我们的企业文档，了解部署选项</p>
 <h2 id="desktop-extensions--19">使用 Claude Code 构建</h2>
@@ -586,8 +585,7 @@ mcpb pack
    - Verify manifest loads correctly and host integration works
 
 Generate complete, production-ready code that can be immediately tested. Focus on defensive programming, clear error messages, and following the exact
-MCPB specifications to ensure compatibility with the ecosystem.
-</code></pre>
+MCPB specifications to ensure compatibility with the ecosystem.</code></pre>
 <h2 id="desktop-extensions--20">结语</h2>
 <p>桌面扩展从根本上改变了用户与本地 AI 工具交互的方式。通过消除安装过程中的阻碍，我们让每个人都能使用功能强大的 MCP 服务器，而不再仅限于开发者。</p>
 <p>在内部，我们正使用桌面扩展来分享处于高度实验阶段的 MCP 服务器，其中有些好玩，有些实用。一个团队做了实验，想看看我们的模型在直接连接到 GameBoy 时能玩到哪一步，类似于我们的<a href="https://www.anthropic.com/news/visible-extended-thinking">“Claude 玩 Pokémon”研究</a>。我们使用桌面扩展打包了一个扩展，它能启动广受欢迎的 <a href="https://github.com/Baekalfen/PyBoy">PyBoy</a> GameBoy 模拟器（GameBoy emulator），并让 Claude 接管操作。我们相信，将模型的能力与用户本地电脑上已有的工具、数据和应用程序连接起来，有着无数的可能性。</p>
