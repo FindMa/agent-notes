@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claude 3.5 Sonnet 将 SWE-bench Verified 的表现推向新高 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
+<body><main><article class="reader" id="read-swe-bench-sonnet"><nav class="readnav"><a class="back" href="index.html#entry-swe-bench-sonnet">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/swe-bench-sonnet" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="swe-bench-sonnet--0">Claude 3.5 Sonnet 将 SWE-bench Verified 的表现推向新高</h1>
+<dl>
+<dt>发布于</dt>
+<dd>2025 年 1 月 6 日</dd>
+<dt>团队</dt>
+<dd><a href="https://www.anthropic.com/engineering">工程</a></dd>
+<dt>主题</dt>
+<dd>
+<ul>
+<li><a href="https://www.anthropic.com/search?topic=benchmarks">基准测试</a></li>
+<li><a href="https://www.anthropic.com/search?topic=coding">编程</a></li>
+<li><a href="https://www.anthropic.com/search?topic=agents">智能体</a></li>
+<li><a href="https://www.anthropic.com/search?topic=tool-use">工具使用</a></li>
+<li><a href="https://www.anthropic.com/search?topic=claude-sonnet">Claude Sonnet</a></li>
+</ul>
+</dd>
+</dl>
+<p><em>我们的最新模型，也就是升级版 <a href="https://www.anthropic.com/news/3-5-models-and-computer-use">Claude 3.5 Sonnet</a>，在软件工程评测 SWE-bench Verified 中取得了 49% 的成绩，超过了此前表现最佳模型的 45%。本文介绍我们围绕该模型构建的“智能体”，旨在帮助开发者让 Claude 3.5 Sonnet 发挥最佳性能。</em></p>
+<p><a href="https://www.swebench.com/">SWE-bench</a> 是一项 AI 评测基准，用于评估模型完成实际软件工程任务的能力。具体来说，它测试模型能否解决热门开源 Python 仓库中的 GitHub 问题。对于基准中的每项任务，AI 模型都会获得一个配置好的 Python 环境，以及该问题解决前一刻的仓库检出版本（本地工作副本）。随后，模型需要理解、修改并测试代码，最后提交它提出的解决方案。</p>
+<p>每个解决方案都会依据关闭原始 GitHub 问题的拉取请求中的实际单元测试进行评分，以检验 AI 模型是否实现了与该 PR 的原始人类作者相同的功能。</p>
+<p>SWE-bench 评测的并非单独的 AI 模型，而是整个“智能体”系统。在这一语境下，“智能体”指的是 AI 模型及其周围的软件脚手架的组合。脚手架负责生成输入模型的提示词、解析模型输出以采取行动，并管理交互循环，将模型上一步操作的结果纳入下一次提示词。即使使用相同的底层 AI 模型，智能体在 SWE-bench 上的表现也可能因脚手架的不同而有显著差异。</p>
+<p>还有许多其他基准用于评测大语言模型的编程能力，但 SWE-bench 因以下几个原因而日益受到关注：</p>
+<ol>
+<li>它采用实际项目中的真实工程任务，而不是竞赛或面试类题目；</li>
+<li>它的成绩尚未达到饱和，仍有很大的提升空间。目前还没有模型在 SWE-bench Verified 上取得超过 50% 的任务完成率（不过，截至本文撰写时，升级版 Claude 3.5 Sonnet 已达到 49%）；</li>
+<li>它衡量的是整个“智能体”，而非单独的模型。开源开发者和初创公司通过优化脚手架，在同一模型的基础上大幅提升性能，已经取得了显著成效。</li>
+</ol>
+<p>需要注意的是，原始 SWE-bench 数据集包含一些任务，如果没有 GitHub 问题之外的额外背景信息（例如，应返回哪些特定错误消息），就不可能解决。<a href="https://openai.com/index/introducing-swe-bench-verified/">SWE-bench-Verified</a> 是 SWE-bench 中包含 500 个问题的子集，经过人工审核以确保这些问题可以解决，因此能最清晰地衡量编程智能体的表现。本文所讨论的就是这一基准。</p>
+<h2 id="swe-bench-sonnet--1">取得当前最佳成绩</h2>
+<h3 id="swe-bench-sonnet--2">使用工具的智能体</h3>
+<p>在为升级版 Claude 3.5 Sonnet 创建并优化智能体脚手架时，我们的设计理念是把尽可能多的控制权交给语言模型本身，同时尽量精简脚手架。这个智能体包含一份提示词、一个用于执行 bash 命令的 Bash 工具，以及一个用于查看和编辑文件及目录的编辑工具。我们会持续采样，直到模型判断自己已完成任务，或超出其 200k 的上下文长度限制。这套脚手架让模型能够自行判断该如何解决问题，而不是通过硬编码让它遵循某种特定模式或工作流。</p>
+<p>提示词概述了建议模型采用的方法，但对于这项任务而言，它并不冗长，也没有过多细节。模型可以自由选择如何从一个步骤推进到下一个步骤，而不必遵循严格、离散的步骤转换。如果你对 token 用量不敏感，明确鼓励模型生成较长的回复可能会有帮助。</p>
+<p>下面的代码展示了我们智能体脚手架中的提示词：</p>
+<pre><code>&lt;uploaded_files&gt;
+{location}
+&lt;/uploaded_files&gt;
+I've uploaded a python code repository in the directory {location} (not in /tmp/inputs). Consider the following PR description:
+
+&lt;pr_description&gt;
+{pr_description}
+&lt;/pr_description&gt;
+
+Can you help me implement the necessary changes to the repository so that the requirements specified in the &lt;pr_description&gt; are met?
+I've already taken care of all changes to any of the test files described in the &lt;pr_description&gt;. This means you DON'T have to modify the testing logic or any of the tests in any way!
+
+Your task is to make the minimal changes to non-tests files in the {location} directory to ensure the &lt;pr_description&gt; is satisfied.
+
+Follow these steps to resolve the issue:
+1. As a first step, it might be a good idea to explore the repo to familiarize yourself with its structure.
+2. Create a script to reproduce the error and execute it with `python &lt;filename.py&gt;` using the BashTool, to confirm the error
+3. Edit the sourcecode of the repo to resolve the issue
+4. Rerun your reproduce script and confirm that the error is fixed!
+5. Think about edgecases and make sure your fix handles them as well
+
+Your thinking should be thorough and so it's fine if it's very long.
+</code></pre>
+<p>模型的第一个工具用于执行 Bash 命令。它的参数定义很简单，只接收要在环境中运行的命令。不过，工具描述更为重要，其中为模型提供了更详细的说明，包括如何对输入进行转义、环境无法访问互联网，以及如何在后台运行命令。</p>
+<p>接下来，我们展示 Bash 工具的规范：</p>
+<pre><code>{
+   "name": "bash",
+   "description": "Run commands in a bash shell\n
+* When invoking this tool, the contents of the \"command\" parameter does NOT need to be XML-escaped.\n
+* You don't have access to the internet via this tool.\n
+* You do have access to a mirror of common linux and python packages via apt and pip.\n
+* State is persistent across command calls and discussions with the user.\n
+* To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.\n
+* Please avoid commands that may produce a very large amount of output.\n
+* Please run long lived commands in the background, e.g. 'sleep 10 &amp;' or start a server in the background.",
+   "input_schema": {
+       "type": "object",
+       "properties": {
+           "command": {
+               "type": "string",
+               "description": "The bash command to run."
+           }
+       },
+       "required": ["command"]
+   }
+}
+</code></pre>
+<p>模型的第二个工具（编辑工具）要复杂得多，包含了模型查看、创建和编辑文件所需的全部功能。同样，我们的工具描述为模型提供了详细的使用说明。</p>
+<p>我们针对多种多样的智能体任务，在这些工具的描述和规范上投入了大量精力。我们通过测试，找出模型可能误解规范的各种情况，以及使用工具时可能遇到的陷阱，然后修改描述，提前避免这些问题。我们认为，面向模型设计工具接口时，应该投入更多精力，就像人们在面向人类设计工具接口时投入大量精力一样。</p>
+<p>下面的代码展示了我们编辑工具的描述：</p>
+<pre><code>{
+   "name": "str_replace_editor",
+   "description": "Custom editing tool for viewing, creating and editing files\n
+* State is persistent across command calls and discussions with the user\n
+* If `path` is a file, `view` displays the result of applying `cat -n`. If `path` is a directory, `view` lists non-hidden files and directories up to 2 levels deep\n
+* The `create` command cannot be used if the specified `path` already exists as a file\n
+* If a `command` generates a long output, it will be truncated and marked with `&lt;response clipped&gt;` \n
+* The `undo_edit` command will revert the last edit made to the file at `path`\n
+\n
+Notes for using the `str_replace` command:\n
+* The `old_str` parameter should match EXACTLY one or more consecutive lines from the original file. Be mindful of whitespaces!\n
+* If the `old_str` parameter is not unique in the file, the replacement will not be performed. Make sure to include enough context in `old_str` to make it unique\n
+* The `new_str` parameter should contain the edited lines that should replace the `old_str`",
+...
+</code></pre>
+<p>对工具进行“防错”设计，是我们提升性能的一种方式。例如，智能体离开根目录后，模型有时会弄错相对文件路径。为避免这种情况，我们直接让工具始终要求使用绝对路径。</p>
+<p>我们尝试了几种不同的方式来指定对现有文件的编辑，其中字符串替换的可靠性最高：模型指定在给定文件中用 <code>new_str</code> 替换 <code>old_str</code>。只有当 <code>old_str</code> 恰好匹配一处时，才会执行替换。如果匹配数量多于或少于一处，就会向模型显示相应的错误消息，让它重试。</p>
+<p>下面展示了我们编辑工具的规范：</p>
+<pre><code>...
+   "input_schema": {
+       "type": "object",
+       "properties": {
+           "command": {
+               "type": "string",
+               "enum": ["view", "create", "str_replace", "insert", "undo_edit"],
+               "description": "The commands to run. Allowed options are: `view`, `create`, `str_replace`, `insert`, `undo_edit`."
+           },
+           "file_text": {
+               "description": "Required parameter of `create` command, with the content of the file to be created.",
+               "type": "string"
+           },
+           "insert_line": {
+               "description": "Required parameter of `insert` command. The `new_str` will be inserted AFTER the line `insert_line` of `path`.",
+               "type": "integer"
+           },
+           "new_str": {
+               "description": "Required parameter of `str_replace` command containing the new string. Required parameter of `insert` command containing the string to insert.",
+               "type": "string"
+           },
+           "old_str": {
+               "description": "Required parameter of `str_replace` command containing the string in `path` to replace.",
+               "type": "string"
+           },
+           "path": {
+               "description": "Absolute path to file or directory, e.g. `/repo/file.py` or `/repo`.",
+               "type": "string"
+           },
+           "view_range": {
+               "description": "Optional parameter of `view` command when `path` points to a file. If none is given, the full file is shown. If provided, the file will be shown in the indicated line number range, e.g. [11, 12] will show lines 11 and 12. Indexing at 1 to start. Setting `[start_line, -1]` shows all lines from `start_line` to the end of the file.",
+               "items": {
+                   "type": "integer"
+               },
+               "type": "array"
+           }
+       },
+       "required": ["command", "path"]
+   }
+}
+</code></pre>
+<h2 id="swe-bench-sonnet--3">结果</h2>
+<p>总体而言，升级版 Claude 3.5 Sonnet 在推理、编程和数学能力上都强于我们的以往模型，以及<a href="https://solverai.com/">此前表现最佳的</a>模型。它在智能体能力方面也有所提升：工具和脚手架帮助这些增强的能力得到充分发挥。</p>
+<p>模型</p>
+<p><strong>Claude 3.5 Sonnet（新版）</strong></p>
+<p>此前的最佳模型</p>
+<p>Claude 3.5 Sonnet（旧版）</p>
+<p>Claude 3 Opus</p>
+<p>SWE-bench Verified 得分</p>
+<p>49%</p>
+<p>45%</p>
+<p>33%</p>
+<p>22%</p>
+<p>我们的部分模型在 SWE-bench Verified 上的得分，均使用了这套智能体脚手架。</p>
+<h2 id="swe-bench-sonnet--4">智能体行为示例</h2>
+<p>运行基准测试时，我们使用 <a href="https://swe-agent.com/">SWE-Agent</a> 框架作为智能体代码的基础。在下面的日志中，我们将智能体的文本输出、工具调用和工具响应分别呈现为 THOUGHT、ACTION 和 OBSERVATION，尽管我们并不要求模型遵循固定顺序。</p>
+<p>下面的代码块将逐步展示 Sonnet 3.5 解决 SWE-bench 问题的一个典型案例。</p>
+<p>在第一个代码块中，你可以看到提供给模型的初始提示词的一部分，其中 <code>{pr_description}</code> 已填入某项 SWE-bench 任务的实际内容。关键在于，这项任务包含复现问题的步骤，这将为模型提供一个很有价值的排查起点。</p>
+<pre><code>&lt;uploaded_files&gt;
+/repo
+&lt;/uploaded_files&gt;
+I've uploaded a python code repository in the directory /repo (not in /tmp/inputs). Consider the following PR description:
+
+&lt;pr_description&gt;
+linear_model.RidgeClassifierCV's Parameter store_cv_values issue
+#### Description
+Parameter store_cv_values error on sklearn.linear_model.RidgeClassifierCV
+
+#### Steps/Code to Reproduce
+import numpy as np
+from sklearn import linear_model as lm
+
+#test database
+n = 100
+x = np.random.randn(n, 30)
+y = np.random.normal(size = n)
+
+rr = lm.RidgeClassifierCV(alphas = np.arange(0.1, 1000, 0.1), normalize = True, 
+                                         store_cv_values = True).fit(x, y)
+
+#### Expected Results
+Expected to get the usual ridge regression model output, keeping the cross validation predictions as attribute.
+
+#### Actual Results
+TypeError: __init__() got an unexpected keyword argument 'store_cv_values'
+
+lm.RidgeClassifierCV actually has no parameter store_cv_values, even though some attributes depends on it.
+</code></pre>
+<p>模型作出回应，并首先使用编辑工具查看仓库结构。你可以在 THOUGHT 和 ACTION 下分别看到模型的文本输出和工具调用参数，并在 OBSERVATION 下看到工具输出的一部分：</p>
+<pre><code>THOUGHT:
+I'll help you implement the changes to satisfy the PR description. Let's follow the steps you outlined.
+
+1. First, let's explore the repo structure:
+ACTION (str_replace_editor):
+command:
+view
+
+path:
+/repo
+
+OBSERVATION:
+Here's the files and directories up to 2 levels deep in /repo, excluding hidden items:
+/repo
+/repo/PULL_REQUEST_TEMPLATE.md
+/repo/ISSUE_TEMPLATE.md
+/repo/sklearn
+/repo/sklearn/decomposition
+/repo/sklearn/kernel_ridge.py
+/repo/sklearn/model_selection
+/repo/sklearn/covariance
+/repo/sklearn/cluster
+/repo/sklearn/base.py
+/repo/sklearn/dummy.py
+/repo/sklearn/naive_bayes.py
+...
+</code></pre>
+<p>现在，模型对仓库结构有了更深入的理解，于是使用 Edit 工具创建一个新脚本，用于复现问题并测试修复方案：</p>
+<pre><code>THOUGHT:
+Based on the repository structure, we'll need to modify the Ridge Classifier in the `sklearn/linear_model` directory.
+
+Let's create a script to reproduce the error:
+ACTION (str_replace_editor):
+command:
+create
+
+path:
+/repo/reproduce_error.py
+
+file_text:
+import numpy as np
+from sklearn import linear_model as lm
+
+#test database
+n = 100
+x = np.random.randn(n, 30)
+y = np.random.normal(size = n)
+
+rr = lm.RidgeClassifierCV(alphas=np.arange(0.1, 1000, 0.1), normalize=True, 
+                         store_cv_values=True).fit(x, y)
+
+OBSERVATION:
+File created successfully at: /repo/reproduce_error.py
+</code></pre>
+<p>随后，模型使用 Bash 工具执行自己编写的脚本，成功复现了任务中的问题：</p>
+<pre><code>THOUGHT:
+Let's verify that we can reproduce the error:
+ACTION (bash):
+command:
+python3 /repo/reproduce_error.py
+
+OBSERVATION:
+Traceback (most recent call last):
+  File "/repo/reproduce_error.py", line 10, in &lt;module&gt;
+    store_cv_values=True).fit(x, y)
+TypeError: __init__() got an unexpected keyword argument 'store_cv_values'
+</code></pre>
+<p>此后，模型使用 Edit 工具修改仓库中的源代码，并重新运行脚本，验证修改是否解决了问题：</p>
+<pre><code>THOUGHT:
+The error is reproducible. Looking at the code, I can see that the issue is that while the `RidgeClassifierCV` class inherits from `_BaseRidgeCV`, it fails to pass the `store_cv_values` parameter from its constructor through to the base class constructor.
+
+Let's fix this:
+ACTION (str_replace_editor):
+command:
+str_replace
+
+path:
+/repo/sklearn/linear_model/ridge.py
+
+old_str:
+    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+                 normalize=False, scoring=None, cv=None, class_weight=None):
+        super(RidgeClassifierCV, self).__init__(
+            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+            scoring=scoring, cv=cv)
+        self.class_weight = class_weight
+
+new_str:
+    def __init__(self, alphas=(0.1, 1.0, 10.0), fit_intercept=True,
+                 normalize=False, scoring=None, cv=None, class_weight=None,
+                 store_cv_values=False):
+        super(RidgeClassifierCV, self).__init__(
+            alphas=alphas, fit_intercept=fit_intercept, normalize=normalize,
+            scoring=scoring, cv=cv, store_cv_values=store_cv_values)
+        self.class_weight = class_weight
+</code></pre>
+<p>在这个具体示例中，模型执行了 12 个步骤后，认为自己已经可以提交结果。随后，任务的测试顺利通过，验证了模型的解决方案确实解决了问题。有些任务需要超过 100 轮交互，模型才会提交解决方案；在另一些任务中，模型则不断尝试，直到耗尽上下文窗口。</p>
+<p>通过对比更新后的 Claude 3.5 Sonnet 与旧模型的解题尝试，我们发现，更新后的 3.5 Sonnet 更频繁地进行自我纠正。它还表现出尝试多种不同解决方案的能力，而不是陷入反复犯同一个错误的困境。</p>
+<h2 id="swe-bench-sonnet--5">挑战</h2>
+<p>SWE-bench Verified 是一项强大的评测，但运行起来也比简单的单轮评测更复杂。以下是我们使用它时遇到的一些挑战，其他 AI 开发者也可能遇到这些挑战。</p>
+<ol>
+<li><strong>耗时与高昂的 token 成本。</strong> 上面的示例来自一个经过 12 个步骤成功完成的案例。然而，在许多成功的运行中，模型需要数百轮交互才能解决问题，并消耗超过 100k 个 token。更新后的 Claude 3.5 Sonnet 十分执着：在时间足够的情况下，它往往能找到解决问题的办法，但代价可能很高；</li>
+<li><strong>评分。</strong> 在检查失败的任务时，我们发现，有些情况下模型的行为是正确的，但环境配置存在问题，或者安装补丁被应用了两次。解决这些系统问题，对于准确了解 AI 智能体的表现至关重要。</li>
+<li><strong>隐藏测试。</strong> 由于模型无法看到用于给它评分的测试，它常常会“以为”自己已经成功，实际上任务却失败了。有些失败是因为模型在错误的抽象层次上解决了问题（做了临时修补，而没有进行更深入的重构）。另一些失败则让人觉得不太公平：模型解决了问题，却不符合原始任务中的单元测试要求。</li>
+<li><strong>多模态。</strong> 尽管更新后的 Claude 3.5 Sonnet 具备出色的视觉和多模态能力，我们并未实现让它查看保存在文件系统中或通过 URL 引用的文件的方式。这使得某些任务（尤其是来自 Matplotlib 的任务）的调试格外困难，也容易导致模型产生幻觉。这里显然有一些开发者可以轻松着手的改进机会，而 SWE-bench 也已经推出了一项新的<a href="https://www.swebench.com/multimodal.html">专注于多模态任务的评测</a>。我们期待在不久的将来看到开发者借助 Claude 在这项评测中取得更高的分数。</li>
+</ol>
+<p>升级后的 Claude 3.5 Sonnet 仅凭一个简单的提示词和两个通用工具，就在 SWE-bench Verified 上取得了 49% 的成绩，超过了此前的最佳成绩（45%）。我们有信心，使用新版 Claude 3.5 Sonnet 的开发者很快就会找到新的、更好的方法，在我们这里初步展示的成果基础上，进一步提高 SWE-bench 的分数。</p>
+<h2 id="swe-bench-sonnet--6">作者与致谢</h2>
+<h3 id="swe-bench-sonnet--7">致谢</h3>
+<p>Erik Schluntz 优化了 SWE-bench 智能体，并撰写了这篇博客文章。Simon Biggs、Dawn Drain 和 Eric Christiansen 协助实现了这项基准测试。Shauna Kravec、Dawn Drain、Felipe Rosso、Nova DasSarma、Ven Chandrasekaran 以及许多其他人参与了 Claude 3.5 Sonnet 的训练，使其在智能体编程方面表现出色。</p></div><footer class="end"><a class="back" href="index.html#entry-swe-bench-sonnet">← 返回目录</a></footer></article></main></body></html>

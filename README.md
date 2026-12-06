@@ -7,6 +7,12 @@
 - 互动总览：https://findma.github.io/agent-notes/posts/pi-harness/pi-overview.html
 - 仓库：https://github.com/FindMa/agent-notes
 
+## Anthropic Engineering 专题
+
+[打开专题目录](https://findma.github.io/agent-notes/posts/anthropic-engineering/)。30 篇中文译文分为 7 个主题，点击标题可阅读译文和插图，每篇都附有 Anthropic 官方原文链接。
+
+专题页面保存在 `content/anthropic-engineering/`。更新后运行 `npm run build` 和 `npm run check`，并一并提交 `docs/` 中的发布文件。
+
 ## 本地预览
 
 需要 Node.js 20 或以上及 Python 3：
