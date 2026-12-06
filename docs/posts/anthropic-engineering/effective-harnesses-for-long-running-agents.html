@@ -1,6 +1,26 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>面向长期运行智能体的高效运行框架（harness） · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-effective-harnesses-for-long-running-agents"><nav class="readnav"><a class="back" href="index.html#entry-effective-harnesses-for-long-running-agents">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="effective-harnesses-for-long-running-agents--0">面向长期运行智能体的高效运行框架（harness）</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#effective-harnesses-for-long-running-agents--1"><span>会话交接<br>怎么做？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#effective-harnesses-for-long-running-agents--3"><span>准备环境</span><span class="map-note">让下一轮能接手</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--4"><span>功能清单</span><span class="map-note">逐项记录功能是否通过，用清单交代剩余工作</span></a></li>
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--7"><span>恢复现场</span><span class="map-note">开工前读进度记录和提交历史</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#effective-harnesses-for-long-running-agents--5"><span>逐项实现</span><span class="map-note">一次推进一个可验收功能</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--5-p1"><span>控制范围</span><span class="map-note">避免一次做太多，留下半成品</span></a></li>
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--6"><span>端到端测试</span><span class="map-note">像用户一样操作应用，验证功能确实可用</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#effective-harnesses-for-long-running-agents--8"><span>处理失败</span><span class="map-note">检查交接出了什么问题</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--1"><span>失败表现</span><span class="map-note">识别过早宣布完成和耗尽上下文的情况</span></a></li>
+        <li><a class="map-leaf" href="#effective-harnesses-for-long-running-agents--9"><span>后续探索</span><span class="map-note">哪些任务还需要专门的智能体？</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>回到方法</b><a href="#effective-harnesses-for-long-running-agents--3"><span>每次会话如何管理环境？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2025 年 11 月 26 日</dd>
@@ -50,7 +70,7 @@
 </code></pre>
 <p>我们通过提示词要求编码智能体只能修改 passes 字段的状态来编辑这个文件，并使用措辞强烈的指示，例如“删除或修改测试是不可接受的，因为这可能导致功能缺失或存在缺陷”。经过一些实验后，我们最终选择用 JSON 来存储这份清单，因为相比 Markdown 文件，模型对 JSON 文件进行不当修改或覆盖的可能性更低。</p>
 <h3 id="effective-harnesses-for-long-running-agents--5">逐步推进</h3>
-<p>有了这套初始环境脚手架，我们随后要求下一轮编码智能体一次只处理一个功能。事实证明，这种逐步推进的方式对于解决智能体倾向于一次做太多事情的问题至关重要。</p>
+<p id="effective-harnesses-for-long-running-agents--5-p1">有了这套初始环境脚手架，我们随后要求下一轮编码智能体一次只处理一个功能。事实证明，这种逐步推进的方式对于解决智能体倾向于一次做太多事情的问题至关重要。</p>
 <p>即使已经开始逐步推进工作，模型在修改代码后让环境保持整洁，仍然至关重要。在实验中，我们发现，引导模型这样做的最佳方式是要求它将完成的改动提交到 git，附上描述清楚的提交信息，并在进度文件中写下工作进展摘要。这让模型能够使用 git 撤销有问题的代码改动，并恢复代码库可正常工作的状态。</p>
 <p>这些方法也提高了效率，因为智能体不再需要猜测此前发生了什么，也不必花时间设法让应用的基本功能重新运行起来。</p>
 <h3 id="effective-harnesses-for-long-running-agents--6">测试</h3>

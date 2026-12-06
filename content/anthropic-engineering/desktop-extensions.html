@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>桌面扩展：为 Claude Desktop 一键安装 MCP 服务器 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-desktop-extensions"><nav class="readnav"><a class="back" href="index.html#entry-desktop-extensions">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/desktop-extensions" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="desktop-extensions--0"><strong>桌面扩展：</strong>为 Claude Desktop 一键安装 MCP 服务器</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#desktop-extensions--2"><span>桌面扩展<br>怎样安装？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#desktop-extensions--1"><span>解决安装</span><span class="map-note">把手工配置收进扩展包</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#desktop-extensions--2"><span>扩展包</span><span class="map-note">把本地服务和所需配置一起分发</span></a></li>
+        <li><a class="map-leaf" href="#desktop-extensions--3"><span>运行架构</span><span class="map-note">看桌面客户端怎样加载并连接服务器</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#desktop-extensions--4"><span>制作扩展</span><span class="map-note">从清单到可测试的安装包</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#desktop-extensions--5"><span>声明清单</span><span class="map-note">描述入口、运行方式与扩展信息</span></a></li>
+        <li><a class="map-leaf" href="#desktop-extensions--6"><span>用户配置</span><span class="map-note">声明安装时需要用户填写的参数</span></a></li>
+        <li><a class="map-leaf" href="#desktop-extensions--7"><span>打包</span><span class="map-note">将文件和依赖打成扩展包</span></a></li>
+        <li><a class="map-leaf" href="#desktop-extensions--8"><span>本地测试</span><span class="map-note">在桌面端安装并验证工具是否可用</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#desktop-extensions--15"><span>分发管理</span><span class="map-note">区分使用者和管理员的决定</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#desktop-extensions--16"><span>用户侧</span><span class="map-note">在系统钥匙串中保存敏感数据，审计已装扩展</span></a></li>
+        <li><a class="map-leaf" href="#desktop-extensions--17"><span>企业侧</span><span class="map-note">按组织策略管理可以使用的扩展</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>扩展能力</b><a href="#desktop-extensions--10"><span>怎样兼容多个操作系统？</span></a> <a href="#desktop-extensions--13"><span>扩展目录怎样分发工具？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2025 年 6 月 26 日</dd>

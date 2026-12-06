@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>面向长时间应用开发的智能体运行框架（harness）设计 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-harness-design-long-running-apps"><nav class="readnav"><a class="back" href="index.html#entry-harness-design-long-running-apps">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/harness-design-long-running-apps" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="harness-design-long-running-apps--0">面向长时间应用开发的智能体运行框架（harness）设计</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#harness-design-long-running-apps--1"><span>长任务怎样<br>兼顾质量？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#harness-design-long-running-apps--1"><span>定位失误</span><span class="map-note">长任务容易偏离目标</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--1-p3"><span>上下文交接</span><span class="map-note">比较重置上下文和就地压缩的取舍</span></a></li>
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--1-p5"><span>自评偏差</span><span class="map-note">生成器容易高估自己的作品</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#harness-design-long-running-apps--4"><span>拆分角色</span><span class="map-note">让生成和验收各有依据</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--4-p3"><span>规划器</span><span class="map-note">把简短需求展开成可执行规格</span></a></li>
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--4-p5"><span>评估器</span><span class="map-note">实际使用生成的应用，找出功能缺陷</span></a></li>
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--2"><span>设计评分</span><span class="map-note">用明示标准和样例校准对前端的判断</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#harness-design-long-running-apps--6"><span>简化框架</span><span class="map-note">重新验证各环节的价值</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--7"><span>移除冲刺</span><span class="map-note">模型变化后，重新试验任务切分粒度</span></a></li>
+        <li><a class="map-leaf" href="#harness-design-long-running-apps--8"><span>验证新版</span><span class="map-note">用浏览器音频工作站检验简化后的框架</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>运行实例</b><a href="#harness-design-long-running-apps--5"><span>第一版框架实际跑出了什么？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2026 年 3 月 24 日</dd>
@@ -23,9 +44,9 @@
 <h2 id="harness-design-long-running-apps--1">朴素实现为何效果不佳</h2>
 <p>我们此前已经证明，运行框架设计会显著影响长时间智能体编程的成效。在早先的一次<a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">实验</a>中，我们使用初始化智能体将产品规格拆解为任务列表，再由编程智能体逐项实现任务，每次完成一个功能，然后通过交接产物将上下文传递到后续会话。更广泛的开发者社区也逐渐形成了类似的认识，例如“<a href="https://ghuntley.com/ralph/">Ralph Wiggum</a>”方法就使用钩子或脚本，让智能体持续循环迭代。</p>
 <p>但有些问题始终存在。对于更复杂的任务，智能体仍然容易随着时间推移而偏离轨道。在拆解这一问题时，我们观察到智能体执行这类任务时的两种常见失败模式。</p>
-<p>第一种是，在处理长任务时，随着上下文窗口逐渐填满，模型往往会失去连贯性（参见我们关于<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程</a>的文章）。有些模型还会表现出“上下文焦虑”：当它们接近自己认为的上下文上限时，就开始过早收尾。上下文重置可以解决这两个问题：彻底清空上下文窗口，启动一个全新的智能体，同时通过结构化交接传递前一个智能体的状态和后续步骤。</p>
+<p id="harness-design-long-running-apps--1-p3">第一种是，在处理长任务时，随着上下文窗口逐渐填满，模型往往会失去连贯性（参见我们关于<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">上下文工程</a>的文章）。有些模型还会表现出“上下文焦虑”：当它们接近自己认为的上下文上限时，就开始过早收尾。上下文重置可以解决这两个问题：彻底清空上下文窗口，启动一个全新的智能体，同时通过结构化交接传递前一个智能体的状态和后续步骤。</p>
 <p>这与上下文压缩不同。压缩会就地总结对话中较早的部分，让同一个智能体能够基于缩短后的历史继续工作。虽然压缩保留了连续性，却没有让智能体从全新状态开始，因此上下文焦虑仍可能持续存在。重置提供了一个全新的起点，代价是交接产物必须包含足够的状态信息，让下一个智能体能够顺利接续工作。在此前的测试中，我们发现 Claude Sonnet 4.5 的上下文焦虑十分明显，仅靠上下文压缩不足以让它在长任务中取得出色表现，因此上下文重置成为运行框架设计中不可或缺的一环。这解决了核心问题，但也会给每次运行框架带来额外的编排复杂度、token 开销和延迟。</p>
-<p>第二个问题是自我评估，我们此前还没有处理过。当被要求评估自己产出的工作时，智能体往往会自信满满地称赞自己的成果——即便在人类观察者看来，其质量显然平平。这一问题在设计等主观任务中尤为突出，因为这类任务没有类似于可验证软件测试的二元检查。一个布局给人的感觉是精致还是千篇一律，需要主观判断，而智能体在给自己的作品打分时，一贯倾向于正面评价。</p>
+<p id="harness-design-long-running-apps--1-p5">第二个问题是自我评估，我们此前还没有处理过。当被要求评估自己产出的工作时，智能体往往会自信满满地称赞自己的成果——即便在人类观察者看来，其质量显然平平。这一问题在设计等主观任务中尤为突出，因为这类任务没有类似于可验证软件测试的二元检查。一个布局给人的感觉是精致还是千篇一律，需要主观判断，而智能体在给自己的作品打分时，一贯倾向于正面评价。</p>
 <p>然而，即使任务的结果可以验证，智能体有时仍会在完成任务的过程中表现出欠佳的判断力，影响自身表现。事实证明，将负责执行工作的智能体与负责评判的智能体分开，是解决这一问题的有效手段。分开本身并不会立即消除这种评分偏宽的倾向；评估智能体仍然是一个 LLM，而 LLM 倾向于对 LLM 生成的输出给出宽松评价。不过，调整一个独立的评估智能体，让它保持质疑，比让生成智能体批判自己的工作要容易得多。一旦有了这种外部反馈，生成智能体就有了可据以迭代的具体依据。</p>
 <h2 id="harness-design-long-running-apps--2">前端设计：让主观质量可以评分</h2>
 <p>我首先在前端设计上开展实验，因为自我评估问题在这里最为明显。在没有任何干预的情况下，Claude 通常倾向于采用稳妥、可预见的布局：技术上能正常工作，视觉上却乏善可陈。</p>
@@ -50,9 +71,9 @@
 <h3 id="harness-design-long-running-apps--4">架构</h3>
 <p>在我们此前的<a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">长时运行智能体框架（harness）</a>中，我们通过一个初始化智能体、一个每次只处理一项功能的编程智能体，以及会话之间的上下文重置，实现了跨多个会话的连贯编程。上下文重置是一个关键突破：这套框架使用的是 Sonnet 4.5，它表现出了前文提到的“上下文焦虑”倾向。构建一个在上下文重置后仍能良好运作的智能体运行框架，是让模型始终专注于任务的关键。Opus 4.5 本身就基本消除了这种行为，因此我能够从这套框架中完全移除上下文重置。智能体在整个构建过程中都在一个连续会话中运行，由 <a href="https://platform.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK</a> 的自动压缩机制处理期间不断增长的上下文。</p>
 <p>在这项工作中，我以原始运行框架为基础，构建了一个由三个智能体组成的系统，每个智能体都针对我在此前运行中观察到的一项具体不足。系统包含以下智能体角色：</p>
-<p><strong>规划器：</strong> 我们此前的长时运行智能体框架要求用户预先提供详细的规格说明。我希望将这一步自动化，因此创建了一个规划智能体，它接收一个只有 1 到 4 句话的简单提示，并将其扩展为完整的产品规格说明。我在提示中要求它大胆设定范围，重点关注产品背景和高层技术设计，而不是具体的技术实现细节。之所以强调这一点，是因为我担心，如果规划器试图预先规定细粒度的技术细节，并在其中某处出错，规格说明中的错误就会层层传递到后续实现中。规定智能体需要交付哪些成果，再让它们在工作过程中自行确定实现路径，似乎是更明智的做法。我还要求规划器寻找机会，将 AI 功能融入产品规格说明中。（示例见文末附录。）</p>
+<p id="harness-design-long-running-apps--4-p3"><strong>规划器：</strong> 我们此前的长时运行智能体框架要求用户预先提供详细的规格说明。我希望将这一步自动化，因此创建了一个规划智能体，它接收一个只有 1 到 4 句话的简单提示，并将其扩展为完整的产品规格说明。我在提示中要求它大胆设定范围，重点关注产品背景和高层技术设计，而不是具体的技术实现细节。之所以强调这一点，是因为我担心，如果规划器试图预先规定细粒度的技术细节，并在其中某处出错，规格说明中的错误就会层层传递到后续实现中。规定智能体需要交付哪些成果，再让它们在工作过程中自行确定实现路径，似乎是更明智的做法。我还要求规划器寻找机会，将 AI 功能融入产品规格说明中。（示例见文末附录。）</p>
 <p><strong>生成器：</strong> 此前运行框架中每次只处理一项功能的方式，在范围管理上效果很好。我在这里采用了类似的模式，要求生成器按冲刺周期开展工作，每次从规格说明中选取一项功能。在每个冲刺周期中，生成器都使用 React、Vite、FastAPI 和 SQLite（后来改为 PostgreSQL）技术栈实现应用，并按要求在每个冲刺周期结束时先自行评估工作，再交给 QA。它还可以使用 git 进行版本控制。</p>
-<p><strong>评估器：</strong> 此前的运行框架生成的应用往往看起来令人印象深刻，但真正使用时仍然存在实际的缺陷。为了发现这些问题，评估器使用 Playwright MCP，像用户一样在运行中的应用里逐项点击操作，测试 UI 功能、API 端点和数据库状态。随后，它结合发现的缺陷，以及一组借鉴前端实验制定的标准，对每个冲刺周期的成果进行评分。这些标准在这里经过了调整，涵盖产品深度、功能、视觉设计和代码质量。每项标准都有一个必须达到的阈值，只要有任何一项低于阈值，该轮冲刺就会被判定为失败，生成器也会收到关于具体问题的详细反馈。</p>
+<p id="harness-design-long-running-apps--4-p5"><strong>评估器：</strong> 此前的运行框架生成的应用往往看起来令人印象深刻，但真正使用时仍然存在实际的缺陷。为了发现这些问题，评估器使用 Playwright MCP，像用户一样在运行中的应用里逐项点击操作，测试 UI 功能、API 端点和数据库状态。随后，它结合发现的缺陷，以及一组借鉴前端实验制定的标准，对每个冲刺周期的成果进行评分。这些标准在这里经过了调整，涵盖产品深度、功能、视觉设计和代码质量。每项标准都有一个必须达到的阈值，只要有任何一项低于阈值，该轮冲刺就会被判定为失败，生成器也会收到关于具体问题的详细反馈。</p>
 <p>在每个冲刺周期开始前，生成器和评估器会协商一份冲刺契约：在编写任何代码之前，就这部分工作怎样才算“完成”达成一致。设置这一步，是因为产品规格说明有意保持在较高层次，而我希望有一个步骤来衔接用户故事与可测试的实现。生成器提出它要构建什么，以及如何验证是否成功；评估器则审查这一提案，确保生成器构建的是正确的东西。双方反复讨论，直到达成一致。</p>
 <p>智能体通过文件进行通信：一个智能体写入文件，另一个智能体读取后，在同一文件中回复，或者写入一个新文件，再由前一个智能体读取。随后，生成器按照双方达成一致的契约进行构建，再将工作交给 QA。这样既能让工作忠实于规格说明，也能避免过早规定过多实现细节。</p>
 <h3 id="harness-design-long-running-apps--5">运行智能体框架（harness）</h3>

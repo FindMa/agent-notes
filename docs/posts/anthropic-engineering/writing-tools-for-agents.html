@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>与智能体协作，为智能体编写有效的工具 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-writing-tools-for-agents"><nav class="readnav"><a class="back" href="index.html#entry-writing-tools-for-agents">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/writing-tools-for-agents" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="writing-tools-for-agents--0">与智能体协作，为智能体编写有效的工具</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#writing-tools-for-agents--2"><span>工具怎样<br>变得好用？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#writing-tools-for-agents--2"><span>先跑原型</span><span class="map-note">观察智能体如何实际用工具</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#writing-tools-for-agents--3"><span>构建原型</span><span class="map-note">让工具尽快进入真实的交互循环</span></a></li>
+        <li><a class="map-leaf" href="#writing-tools-for-agents--5"><span>编写任务</span><span class="map-note">用接近真实工作的任务检验工具</span></a></li>
+        <li><a class="map-leaf" href="#writing-tools-for-agents--7"><span>分析结果</span><span class="map-note">结合调用轨迹找出反复出现的误用</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#writing-tools-for-agents--9"><span>设计接口</span><span class="map-note">让模型选得准、读得懂</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#writing-tools-for-agents--10"><span>选择能力</span><span class="map-note">按任务需要设计工具粒度</span></a></li>
+        <li><a class="map-leaf" href="#writing-tools-for-agents--11"><span>命名空间</span><span class="map-note">帮助模型区分相似工具</span></a></li>
+        <li><a class="map-leaf" href="#writing-tools-for-agents--14"><span>工具描述</span><span class="map-note">说明适用场景、参数和使用约束</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#writing-tools-for-agents--12"><span>控制返回值</span><span class="map-note">只提供下一步要用的信息</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#writing-tools-for-agents--12-p1"><span>有意义的字段</span><span class="map-note">返回便于理解和使用的上下文</span></a></li>
+        <li><a class="map-leaf" href="#writing-tools-for-agents--13"><span>限制长度</span><span class="map-note">控制响应占用的 token，保留关键字段</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>迭代方法</b><a href="#writing-tools-for-agents--8"><span>怎样和智能体一起修改工具？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布于</dt>
 <dd>2025 年 9 月 11 日</dd>
@@ -109,7 +131,7 @@
 <p>我们发现，采用前缀还是后缀来设置命名空间，会对工具使用评测产生不可忽视的影响。不同 LLM 受到的影响各不相同，我们建议你根据自己的评测结果选择命名方案。</p>
 <p>智能体可能调用错误的工具，调用正确的工具却传入错误的参数，调用的工具太少，或错误地处理工具响应。有选择地实现那些名称能体现任务自然划分方式的工具，既能减少加载到智能体上下文中的工具及工具描述数量，也能将智能体执行任务所需的计算从其上下文中转移到工具调用本身。这会降低智能体整体的出错风险。</p>
 <h3 id="writing-tools-for-agents--12">让工具返回有意义的上下文</h3>
-<p>同样，工具在实现时应注意，只向智能体返回信息价值高的内容。应优先考虑信息与上下文的相关性，而非灵活性，并避免返回底层技术标识符，例如 <code>uuid</code>、<code>256px_image_url</code>、<code>mime_type</code>。相比之下，<code>name</code>、<code>image_url</code> 和 <code>file_type</code> 这样的字段更有可能直接为智能体后续的操作和回答提供依据。</p>
+<p id="writing-tools-for-agents--12-p1">同样，工具在实现时应注意，只向智能体返回信息价值高的内容。应优先考虑信息与上下文的相关性，而非灵活性，并避免返回底层技术标识符，例如 <code>uuid</code>、<code>256px_image_url</code>、<code>mime_type</code>。相比之下，<code>name</code>、<code>image_url</code> 和 <code>file_type</code> 这样的字段更有可能直接为智能体后续的操作和回答提供依据。</p>
 <p>相比含义晦涩的标识符，智能体在理解和处理自然语言名称、术语或标识符时，往往也表现得好得多。我们发现，仅仅将任意字母数字组成的 UUID 转换为语义更明确、更容易理解的语言表达（甚至只是改用从 0 开始编号的 ID 方案），就能通过减少幻觉，显著提高 Claude 在检索任务中的准确性。</p>
 <p>在某些情况下，智能体可能需要灵活地处理同时包含自然语言和技术标识符的输出，哪怕只是为了发起后续工具调用，例如 <code>search_user(name=’jane’)</code> → <code>send_message(id=12345)</code>。你可以在工具中提供一个简单的 <code>response_format</code> 枚举参数，同时支持这两种输出，让智能体能够控制工具返回 <code>“concise”</code> 还是 <code>“detailed”</code> 响应（见下图）。</p>
 <p>你还可以添加更多格式，以提供更大的灵活性，类似于 GraphQL，让你能够精确选择希望接收哪些信息。下面是一个用于控制工具响应详细程度的 ResponseFormat 枚举示例：</p>

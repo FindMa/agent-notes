@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>“think” 工具：让 Claude 在复杂的工具使用场景中停下来思考 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-claude-think-tool"><nav class="readnav"><a class="back" href="index.html#entry-claude-think-tool">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/claude-think-tool" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="claude-think-tool--0"><strong>“think” 工具：</strong>让 Claude 在复杂的工具使用场景中停下来思考</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#claude-think-tool--1"><span>何时让模型<br>停下来想？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#claude-think-tool--1"><span>工具作用</span><span class="map-note">在两次行动间整理信息</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-think-tool--1-p2"><span>时机差异</span><span class="map-note">区分答复前的扩展思考与工具调用中的停顿</span></a></li>
+        <li><a class="map-leaf" href="#claude-think-tool--1-p3"><span>适用信号</span><span class="map-note">拿到新信息后，还要按复杂规则决定行动</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-think-tool--2"><span>实验依据</span><span class="map-note">比较有无工具和提示的配置</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-think-tool--4"><span>航空任务</span><span class="map-note">观察领域提示对航空客服任务的影响</span></a></li>
+        <li><a class="map-leaf" href="#claude-think-tool--5"><span>零售任务</span><span class="map-note">比较同一工具在另一组规则下的表现</span></a></li>
+        <li><a class="map-leaf" href="#claude-think-tool--7"><span>代码任务</span><span class="map-note">看 SWE-bench 上的实验结果</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-think-tool--9"><span>使用方式</span><span class="map-note">把提示写到合适的位置</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-think-tool--10"><span>领域示例</span><span class="map-note">示范在关键决策前应核对哪些条件</span></a></li>
+        <li><a class="map-leaf" href="#claude-think-tool--11"><span>系统提示</span><span class="map-note">把复杂且常用的指导放进系统提示词</span></a></li>
+        <li><a class="map-leaf" href="#claude-think-tool--12"><span>适用边界</span><span class="map-note">判断简单场景是否值得额外调用</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>读实验</b><a href="#claude-think-tool--3"><span>作者怎样设置对照组？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布时间</dt>
 <dd>2025 年 3 月 20 日</dd>
@@ -28,8 +50,8 @@
 <p>在本文中，我们将探讨如何在不同应用中实现“think” 工具，并根据经过验证的基准测试结果，为开发者提供实用指导。</p>
 <h2 id="claude-think-tool--1">什么是“think” 工具？</h2>
 <p>通过“think” 工具，我们让 Claude 能够在得出最终答案的过程中增加一个思考步骤，并为这个步骤提供专用空间。</p>
-<p>虽然听起来与扩展思考相似，但它是一个不同的概念。扩展思考关注的是 Claude 在开始生成回复之前所做的思考。启用扩展思考后，Claude 会在采取行动之前深入考虑并反复完善自己的计划。而“think” 工具让 Claude 在开始生成回复之后增加一个步骤，停下来思考自己是否已经掌握了继续推进所需的全部信息。这在执行长串工具调用，或与用户进行包含多个步骤的长对话时尤其有帮助。</p>
-<p>因此，“think” 工具更适合这样的场景：Claude 无法仅凭用户的提问就获得组织回复所需的全部信息，还需要处理外部信息，例如工具调用结果中的信息。Claude 使用“think” 工具进行的推理不如扩展思考所能实现的推理全面，而是更侧重于模型发现的<em>新</em>信息。</p>
+<p id="claude-think-tool--1-p2">虽然听起来与扩展思考相似，但它是一个不同的概念。扩展思考关注的是 Claude 在开始生成回复之前所做的思考。启用扩展思考后，Claude 会在采取行动之前深入考虑并反复完善自己的计划。而“think” 工具让 Claude 在开始生成回复之后增加一个步骤，停下来思考自己是否已经掌握了继续推进所需的全部信息。这在执行长串工具调用，或与用户进行包含多个步骤的长对话时尤其有帮助。</p>
+<p id="claude-think-tool--1-p3">因此，“think” 工具更适合这样的场景：Claude 无法仅凭用户的提问就获得组织回复所需的全部信息，还需要处理外部信息，例如工具调用结果中的信息。Claude 使用“think” 工具进行的推理不如扩展思考所能实现的推理全面，而是更侧重于模型发现的<em>新</em>信息。</p>
 <p>对于较简单的工具使用场景，例如无需按顺序执行的工具调用或直接遵循指令，我们建议使用扩展思考。在编程、数学和物理等用例中，如果不需要 Claude 调用工具，扩展思考也很有用。当 Claude 需要调用复杂工具、在长串工具调用中仔细分析工具输出、在规则繁多且有详细指导规范的环境中开展工作，或者需要依次做出决策，而每一步都建立在之前的步骤之上且出错代价高昂时，“think” 工具更为适合。</p>
 <p>下面是一个使用 <a href="https://arxiv.org/abs/2406.12045">τ-Bench</a> 标准工具规范格式的实现示例：</p>
 <pre><code>{

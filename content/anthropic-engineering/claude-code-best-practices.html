@@ -1,6 +1,29 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Claude Code：智能体编程最佳实践 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-claude-code-best-practices"><nav class="readnav"><a class="back" href="index.html#entry-claude-code-best-practices">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/claude-code-best-practices" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="claude-code-best-practices--0"><strong>Claude Code：</strong>智能体编程最佳实践</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#claude-code-best-practices--10"><span>如何协作<br>写好代码？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#claude-code-best-practices--1"><span>准备项目</span><span class="map-note">把长期约定和工具放到位</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-best-practices--2"><span>项目说明</span><span class="map-note">在 CLAUDE.md 中写下常用命令和仓库约定</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--4"><span>工具授权</span><span class="map-note">按项目需要维护工具允许列表</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--8"><span>连接 MCP</span><span class="map-note">接入开发流程中需要的外部服务</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-code-best-practices--10"><span>执行任务</span><span class="map-note">让过程留下可检查的结果</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-best-practices--11"><span>先做计划</span><span class="map-note">探索代码，确定方案，再实现和提交</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--12"><span>测试驱动</span><span class="map-note">先写测试，再让实现通过测试</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--13"><span>用图像验证</span><span class="map-note">把界面截图用于下一轮改进</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-code-best-practices--19"><span>控制上下文</span><span class="map-note">在长任务中保持方向</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-best-practices--24"><span>及时纠偏</span><span class="map-note">尽早指出偏差，避免沿错误方向继续实现</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--26"><span>检查清单</span><span class="map-note">把复杂任务的进度放进可回看的草稿</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-best-practices--32"><span>独立检查</span><span class="map-note">由另一个 Claude 检验代码</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>扩展工作流</b><a href="#claude-code-best-practices--29"><span>怎样分流 issue？</span></a> <a href="#claude-code-best-practices--34"><span>如何用 Git 工作树并行开发？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2025 年 4 月 18 日</dd>

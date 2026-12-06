@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>面向 AI 智能体的有效上下文工程 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-effective-context-engineering-for-ai-agents"><nav class="readnav"><a class="back" href="index.html#entry-effective-context-engineering-for-ai-agents">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/effective-context-engineering-for-ai-agents" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="effective-context-engineering-for-ai-agents--0">面向 AI 智能体的有效上下文工程</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#effective-context-engineering-for-ai-agents--1"><span>上下文<br>怎样组织？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#effective-context-engineering-for-ai-agents--2"><span>注意力有限</span><span class="map-note">进入窗口的信息需要取舍</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--1"><span>概念边界</span><span class="map-note">从写一条提示词，扩展到管理每轮输入</span></a></li>
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--3"><span>选择材料</span><span class="map-note">一起考虑系统提示、工具、示例与历史</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#effective-context-engineering-for-ai-agents--4"><span>按需检索</span><span class="map-note">让智能体决定何时取资料</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--4-p3"><span>检索策略</span><span class="map-note">比较预先检索和执行期间查找的方式</span></a></li>
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--4-p4"><span>即时取用</span><span class="map-note">借助轻量线索，在需要时加载内容</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#effective-context-engineering-for-ai-agents--5"><span>长任务记忆</span><span class="map-note">控制历史占用的空间</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--6"><span>上下文压缩</span><span class="map-note">保留关键决策，压缩冗余的历史信息</span></a></li>
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--7"><span>结构化笔记</span><span class="map-note">在窗口之外记录后续仍需使用的状态</span></a></li>
+        <li><a class="map-leaf" href="#effective-context-engineering-for-ai-agents--8"><span>子智能体</span><span class="map-note">让独立窗口处理子任务，带回精炼结果</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>文中结论</b><a href="#effective-context-engineering-for-ai-agents--9"><span>怎样判断该保留哪些信息？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2025 年 9 月 29 日</dd>
@@ -46,8 +67,8 @@
 <h2 id="effective-context-engineering-for-ai-agents--4">上下文检索与智能体搜索</h2>
 <p>在<a href="https://www.anthropic.com/research/building-effective-agents">构建有效的 AI 智能体</a>一文中，我们着重说明了基于 LLM 的工作流与智能体之间的区别。自那篇文章发表以来，我们逐渐倾向于采用一个关于智能体的<a href="https://simonwillison.net/2025/Sep/18/agents/">简单定义</a>：在循环中自主使用工具的 LLM。</p>
 <p>在与客户共同工作的过程中，我们看到整个领域正在逐渐趋向这一简单范式。随着底层模型能力增强，智能体的自主程度也可以随之提高：更聪明的模型使智能体能够独立探索复杂微妙的问题空间，并从错误中恢复。</p>
-<p>我们现在看到，工程师在为智能体设计上下文时，思路正在发生转变。如今，许多 AI 原生应用会在推理前采用某种基于嵌入的检索方式，为智能体提供推理所需的重要上下文。随着这个领域转向更具智能体自主性的做法，我们越来越多地看到，团队开始用“即时”上下文策略来增强这些检索系统。</p>
-<p>采用“即时”方式构建的智能体，会维护轻量的标识符（文件路径、已保存的查询、网页链接等），并在运行时通过工具，利用这些引用将数据动态加载到上下文中，而不是预先处理所有相关数据。Anthropic 的智能体编程解决方案 <a href="https://www.anthropic.com/claude-code">Claude Code</a> 就采用这种方式，对大型数据库进行复杂的数据分析。模型可以编写有针对性的查询、保存结果，并使用 head 和 tail 等 Bash 命令分析大量数据，全程无需将完整的数据对象加载到上下文中。这种方式与人类认知相似：我们通常不会记住整套资料，而是借助文件系统、收件箱和书签等外部组织与索引系统，按需检索相关信息。</p>
+<p id="effective-context-engineering-for-ai-agents--4-p3">我们现在看到，工程师在为智能体设计上下文时，思路正在发生转变。如今，许多 AI 原生应用会在推理前采用某种基于嵌入的检索方式，为智能体提供推理所需的重要上下文。随着这个领域转向更具智能体自主性的做法，我们越来越多地看到，团队开始用“即时”上下文策略来增强这些检索系统。</p>
+<p id="effective-context-engineering-for-ai-agents--4-p4">采用“即时”方式构建的智能体，会维护轻量的标识符（文件路径、已保存的查询、网页链接等），并在运行时通过工具，利用这些引用将数据动态加载到上下文中，而不是预先处理所有相关数据。Anthropic 的智能体编程解决方案 <a href="https://www.anthropic.com/claude-code">Claude Code</a> 就采用这种方式，对大型数据库进行复杂的数据分析。模型可以编写有针对性的查询、保存结果，并使用 head 和 tail 等 Bash 命令分析大量数据，全程无需将完整的数据对象加载到上下文中。这种方式与人类认知相似：我们通常不会记住整套资料，而是借助文件系统、收件箱和书签等外部组织与索引系统，按需检索相关信息。</p>
 <p>除了提高存储效率，这些引用的元数据还提供了一种高效调整行为的机制，无论这些元数据是明确提供的，还是可直观推知的。对于在文件系统中操作的智能体而言，<code>tests</code> 文件夹中的 <code>test_utils.py</code> 文件，与位于 <code>src/core_logic/</code> 中的同名文件，所暗示的用途并不相同。文件夹层级、命名约定和时间戳都提供了重要线索，帮助人类和智能体理解应当如何以及何时使用这些信息。</p>
 <p>让智能体自主浏览和检索数据，也能实现渐进式披露——换句话说，让智能体通过探索逐步发现相关上下文。每一次交互都会产生上下文，为下一步决策提供依据：文件大小暗示复杂程度；命名约定提示用途；时间戳可以作为相关性的间接指标。智能体可以逐层建立理解，在工作记忆中只保留必要的信息，并通过记笔记等策略让更多信息持久保存。这种自行管理上下文窗口的方式，让智能体能够专注于相关的信息子集，避免淹没在全面却可能无关的信息中。</p>
 <p>当然，这里存在一个取舍：运行时探索比检索预先计算好的数据更慢。不仅如此，还需要有明确设计取向、经过周密思考的工程工作，才能确保 LLM 拥有合适的工具和启发式方法，有效探索其信息空间。如果缺少恰当引导，智能体可能会因为误用工具、沿着无效路径不断探索，或未能识别关键信息而浪费上下文。</p>

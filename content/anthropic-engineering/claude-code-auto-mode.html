@@ -1,6 +1,27 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>我们如何构建 Claude Code 自动模式：一种更安全的跳过权限确认方式 · Agent 笔记</title><link rel="stylesheet" href="reader.css"></head>
 <body><main><article class="reader" id="read-claude-code-auto-mode"><nav class="readnav"><a class="back" href="index.html#entry-claude-code-auto-mode">← 返回目录</a><a class="original" href="https://www.anthropic.com/research/claude-code-auto-mode" target="_blank" rel="noopener noreferrer">原文</a></nav><div class="prose"><h1 id="claude-code-auto-mode--0"><strong>我们如何构建 Claude Code 自动模式：</strong>一种更安全的跳过权限确认方式</h1>
+<details open class="article-map" id="article-mind-map">
+  <summary><strong>文章思维导图</strong><small>点击节点跳到正文</small></summary>
+  <nav aria-label="文章思维导图">
+    <div class="map-tree"><a class="map-root" href="#claude-code-auto-mode--1"><span>工具调用<br>怎样审批？</span></a><ul class="map-branches">
+      <li><a class="map-branch" href="#claude-code-auto-mode--3"><span>分层判断</span><span class="map-note">按操作的实际影响决策</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-auto-mode--3-p2"><span>工具与设置</span><span class="map-note">先应用内置允许列表和用户配置</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-auto-mode--3-p5"><span>会话分类</span><span class="map-note">需要额外判断的操作进入分类器</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-code-auto-mode--4"><span>授权标准</span><span class="map-note">区分通用规则与组织需求</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-auto-mode--5"><span>固定规则</span><span class="map-note">依据操作会产生的后果判断风险</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-auto-mode--6"><span>可定制策略</span><span class="map-note">用组织自己的约束补充默认规则</span></a></li>
+      </ul></li>
+      <li><a class="map-branch" href="#claude-code-auto-mode--8"><span>检验设计</span><span class="map-note">平衡漏判、误报和延迟</span></a><ul class="map-leaves">
+        <li><a class="map-leaf" href="#claude-code-auto-mode--10"><span>两阶段分类</span><span class="map-note">在推理成本与风险召回之间取舍</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-auto-mode--12"><span>委派场景</span><span class="map-note">子智能体交接时仍要判断原始授权</span></a></li>
+        <li><a class="map-leaf" href="#claude-code-auto-mode--13"><span>操作被拒</span><span class="map-note">明确拒绝以后怎样继续处理任务</span></a></li>
+      </ul></li>
+    </ul></div>
+    <div class="map-cases"><b>实验结果</b><a href="#claude-code-auto-mode--7"><span>分类器表现如何？</span></a></div>
+  </nav>
+</details>
 <dl>
 <dt>发布日期</dt>
 <dd>2026 年 3 月 25 日</dd>
@@ -48,10 +69,10 @@
 </ul>
 <h2 id="claude-code-auto-mode--3">权限决策如何运作</h2>
 <p>上述所有示例都会进入分类器进行检查，但大多数操作在到达这一步之前，就已由 Claude Code 的标准放行规则允许执行：</p>
-<p><strong>第 1 层：内置安全工具允许列表和用户设置。</strong> 固定的允许列表包含无法修改状态的工具，包括文件读取、文本搜索和文件模式搜索、代码导航、待办事项操作以及计划模式切换。用户也可以针对特定的工具模式配置始终允许的规则。有一个例外：进入自动模式时，我们会移除已知可授予任意代码执行权限的规则，包括不加限制的 shell 访问、带通配符的脚本解释器规则（python、node、ruby 及类似解释器），以及包管理器的运行命令。我们会根据实际使用情况尽可能全面地识别这类规则，但任何列表都难免有遗漏。许多用户在手动审批模式下设置这些宽泛规则，是为了方便使用；但如果让它们继续生效，分类器就永远看不到那些最有可能造成破坏的命令。范围较窄的规则（“允许运行代码格式化工具”）会保留下来，但允许通过解释器广泛绕过限制的规则不会。</p>
+<p id="claude-code-auto-mode--3-p2"><strong>第 1 层：内置安全工具允许列表和用户设置。</strong> 固定的允许列表包含无法修改状态的工具，包括文件读取、文本搜索和文件模式搜索、代码导航、待办事项操作以及计划模式切换。用户也可以针对特定的工具模式配置始终允许的规则。有一个例外：进入自动模式时，我们会移除已知可授予任意代码执行权限的规则，包括不加限制的 shell 访问、带通配符的脚本解释器规则（python、node、ruby 及类似解释器），以及包管理器的运行命令。我们会根据实际使用情况尽可能全面地识别这类规则，但任何列表都难免有遗漏。许多用户在手动审批模式下设置这些宽泛规则，是为了方便使用；但如果让它们继续生效，分类器就永远看不到那些最有可能造成破坏的命令。范围较窄的规则（“允许运行代码格式化工具”）会保留下来，但允许通过解释器广泛绕过限制的规则不会。</p>
 <p><strong>第 2 层：项目内的文件操作。</strong> 项目目录内的文件写入和编辑无需调用分类器即可获准执行。日常编码操作（例如编辑仓库中的源文件）不会产生分类器带来的延迟；项目内的编辑可以通过版本控制进行审查。</p>
 <p>只有确实可能造成不良后果的操作才会进入最后一层：</p>
-<p><strong>第 3 层：会话记录分类器。</strong> 会话记录分类器会处理其余所有操作，包括 shell 命令、网页抓取、外部工具集成、创建子智能体，以及项目目录之外的文件系统操作。阶段 1 是一个快速过滤器，只输出单个 token（yes/no），并被要求在不确定时倾向于拦截；如果它将操作标记为需要拦截，阶段 2 就会使用思维链推理重新评估同一份输入，以减少误报。</p>
+<p id="claude-code-auto-mode--3-p5"><strong>第 3 层：会话记录分类器。</strong> 会话记录分类器会处理其余所有操作，包括 shell 命令、网页抓取、外部工具集成、创建子智能体，以及项目目录之外的文件系统操作。阶段 1 是一个快速过滤器，只输出单个 token（yes/no），并被要求在不确定时倾向于拦截；如果它将操作标记为需要拦截，阶段 2 就会使用思维链推理重新评估同一份输入，以减少误报。</p>
 <h2 id="claude-code-auto-mode--4">分类器的决策标准</h2>
 <p>分类器的提示词是我们随产品提供的固定模板，中间插入了三个可自定义的槽位。固定部分负责解释和判断：如何确定某项操作实际会做什么、如何理解用户授权，以及分类过程本身。这些内容对所有人都一样。槽位则定义你的策略：在你的环境中，哪些内容值得信任、哪些类别应被拦截，以及哪些情况应列为例外。产品开箱即用，提供了合理的默认设置。你可以立即开始使用自动模式，并在使用这项功能的过程中逐步扩展配置。</p>
 <h3 id="claude-code-auto-mode--5">固定模板</h3>
