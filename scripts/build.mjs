@@ -13,7 +13,19 @@ const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 for(const post of posts)if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(post.slug))throw new Error(`Invalid slug: ${post.slug}`);
 fs.mkdirSync(path.join(out,'assets'),{recursive:true});
 for(const topic of topics){
-  fs.cpSync(path.join(root,'content',topic.slug),path.join(out,'posts',topic.slug),{recursive:true});
+  const sourceDir=path.join(root,'content',topic.slug);
+  const outputDir=path.join(out,'posts',topic.slug);
+  fs.cpSync(sourceDir,outputDir,{recursive:true});
+  if(topic.slug!=='anthropic-engineering')continue;
+
+  // Keep the published article and its diagram layout in the same cache entry.
+  const css=fs.readFileSync(path.join(sourceDir,'reader.css'),'utf8');
+  const link='<link rel="stylesheet" href="reader.css">';
+  for(const file of fs.readdirSync(sourceDir).filter(name=>name.endsWith('.html'))){
+    const article=fs.readFileSync(path.join(sourceDir,file),'utf8');
+    if(!article.includes(link))throw new Error(`Reader stylesheet link missing in ${file}`);
+    fs.writeFileSync(path.join(outputDir,file),article.replace(link,()=>`<style>${css}</style>`));
+  }
 }
 const seriesRoot=path.join(out,'posts/pi-harness');
 fs.mkdirSync(path.join(seriesRoot,'chapters'),{recursive:true});

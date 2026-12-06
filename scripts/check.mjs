@@ -10,8 +10,13 @@ const walk=dir=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirector
 const files=walk(docs);
 const htmls=files.filter(f=>f.endsWith('.html'));
 const cache=new Map();
+const readerDir=path.join(docs,'posts','anthropic-engineering');
+const readerCss=fs.readFileSync(path.join(root,'content','anthropic-engineering','reader.css'),'utf8');
 for(const f of htmls){
   const source=fs.readFileSync(f,'utf8');
+  if(path.dirname(f)===readerDir && !source.includes(`<style>${readerCss}</style>`)){
+    errors.push(`Reader page missing its current embedded stylesheet: ${path.relative(docs,f)}`);
+  }
   const ids=[...source.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   if(new Set(ids).size!==ids.length)errors.push(`Duplicate ids: ${path.relative(root,f)}`);
   cache.set(f,new Set(ids));
